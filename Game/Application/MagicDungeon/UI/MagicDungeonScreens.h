@@ -73,6 +73,8 @@ namespace app
 			int32_t level   = 1;
 			int32_t hp      = 0;
 			int32_t maxHp   = 1;
+			int32_t mp      = 0;
+			int32_t maxMp   = 0;
 			int32_t exp     = 0;   // 今のレベルで貯めた量
 			int32_t nextExp = 0;   // 今のレベルの必要量。0 以下は最大レベル(「MAX」と出す)
 		};
@@ -80,11 +82,35 @@ namespace app
 
 
 
+		/** HUD のスロット欄の数(04 §2。レイアウト JSON の Slot*0〜Slot*2) */
+		static constexpr int HUD_SLOT_COUNT = 3;
+
+
 		/**
-		 * インゲームの画面(04 §2)。Lv・HP バー・経験値バー(数値つき)・通知欄・敵の頭上の文字・操作説明。
-		 * 値は InGameState から SetHud / SetNotifications / SetFloatingTexts で受け取る(画面クラスは ECS を読まない。02 §7)。
+		 * HUD に渡すスロット 1 つ(InGameState が MagicInventoryComponent と魔法表から作る)
+		 */
+		struct HudSlot
+		{
+			bool              hasMagic = false;                         // false は空のスロット(「-」)
+			std::string       name;                                     // 魔法名
+			aq::math::Vector4 color    = { 0.6f, 0.6f, 0.6f, 1.0f };   // 属性色(枠の色)
+			float             cooldown = 0.0f;                          // 再使用待ちの残り [秒]。0 より大きい間は暗くして秒数を出す
+			bool              lackMp   = false;                         // MP が足りない(名前を赤くする)
+		};
+
+
+
+
+		/**
+		 * インゲームの画面(04 §2)。Lv・HP バー・MP バー・経験値バー(数値つき)・スロット欄・画面下の案内・通知欄・
+		 * 敵の頭上の文字・操作説明。
+		 * 値は InGameState から SetHud / SetSlots / SetPrompt / SetNotifications / SetFloatingTexts で受け取る
+		 * (画面クラスは ECS を読まない。02 §7)。
 		 * 要素の名前(レイアウト JSON): LevelText、HpBarFill(HP の割合で幅を変える画像)、HpText、
-		 * ExpBarFill(経験値の割合で幅を変える画像)、ExpText、Notice0〜Notice2、Float0〜Float15
+		 * MpBarFill(MP の割合で幅を変える画像)、MpText、ExpBarFill(経験値の割合で幅を変える画像)、ExpText、
+		 * スロット i(0〜2)ごとに SlotFrame{i}(属性色の枠)・SlotInner{i}(枠の内側。選択中は小さくして枠を太く見せる)・
+		 * SlotName{i}・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)、Prompt(画面下の案内)、
+		 * Notice0〜Notice2、Float0〜Float15
 		 */
 		class HudScreen : public aq::ui::UIScreen
 		{
@@ -97,8 +123,27 @@ namespace app
 			aq::ui::UIObject* expBarFill_ = nullptr;
 			aq::ui::UIObject* expText_    = nullptr;
 
+			/** MP の表示 */
+			aq::ui::UIObject* mpBarFill_  = nullptr;
+			aq::ui::UIObject* mpText_     = nullptr;
+
 			/** 前回表示した状態(変わったときだけ文字を作り直す)。level が -1 は未表示 */
-			HudStatus shownStatus_ = { -1, -1, -1, -1, -1 };
+			HudStatus shownStatus_ = { -1, -1, -1, -1, -1, -1, -1 };
+
+			/** スロット欄の要素(上から順にレイアウト JSON の SlotFrame / SlotInner / SlotName / SlotDim / SlotCool) */
+			aq::ui::UIObject* slotFrames_[HUD_SLOT_COUNT]    = {};
+			aq::ui::UIObject* slotInners_[HUD_SLOT_COUNT]    = {};
+			aq::ui::UIObject* slotNames_[HUD_SLOT_COUNT]     = {};
+			aq::ui::UIObject* slotDims_[HUD_SLOT_COUNT]      = {};
+			aq::ui::UIObject* slotCooldowns_[HUD_SLOT_COUNT] = {};
+
+			/** スロット欄に出している文字(変わったときだけ書き直す)。秒数は 0.1 秒単位の整数で、-1 は未表示 */
+			std::string shownSlotNames_[HUD_SLOT_COUNT];
+			int32_t     shownSlotCooldownTenths_[HUD_SLOT_COUNT] = { -1, -1, -1 };
+
+			/** 画面下の案内(「[Space] 開ける」など)と、出している文字 */
+			aq::ui::UIObject* promptText_ = nullptr;
+			std::string       shownPrompt_;
 
 			/** 通知欄の行(上から Notice0〜Notice2) */
 			aq::ui::UIObject* notificationTexts_[HUD_NOTIFICATION_COUNT] = {};
@@ -120,8 +165,21 @@ namespace app
 		public:
 			void OnEnter() override;
 
-			/** 「Lv n」、HP バーと数値(「HP 52/70」)、経験値バーと数値(「EXP 12/30」。最大レベルは「EXP MAX」)を更新する */
+			/**
+			 * 「Lv n」、HP バーと数値(「HP 52/70」)、MP バーと数値(「MP 14/29」)、
+			 * 経験値バーと数値(「EXP 12/30」。最大レベルは「EXP MAX」)を更新する
+			 */
 			void SetHud(const HudStatus& status);
+
+			/**
+			 * スロット欄を更新する(04 §2)。slots は HUD_SLOT_COUNT 個、selectedSlot は選択中のスロット(0〜2)。
+			 * 属性色の枠と魔法名。選択中は枠を太く大きくする。空は「-」。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。
+			 * MP が足りない魔法は名前を赤くする
+			 */
+			void SetSlots(const HudSlot* slots, const int selectedSlot);
+
+			/** 画面下の案内を出す。空文字なら隠す */
+			void SetPrompt(const char* text);
 
 			/**
 			 * 通知欄を更新する。lines は古い順に count 行(HUD_NOTIFICATION_COUNT まで)。

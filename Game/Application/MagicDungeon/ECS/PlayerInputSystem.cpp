@@ -37,18 +37,32 @@ namespace app
 				look.x = std::fmax(-1.0f, std::fmin(1.0f, look.x));
 				look.y = std::fmax(-1.0f, std::fmin(1.0f, look.y));
 
-				// TODO(P4): 調べる入力の割り当てを見直す(01 §1)。P1 は Confirm(Space / パッド A)。
+				// 調べる(Space / パッド A。01 §1 の Confirm)。
 				const bool interact = input.IsTriggered(GameAction::Confirm);
 
-				// 物理攻撃(Enter / マウス左 / パッド X)。
+				// 物理攻撃(Enter / マウス左 / パッド X)と魔法(G / マウス右 / パッド B)。
 				const bool attack = input.IsTriggered(GameAction::Attack);
+				const bool cast   = input.IsTriggered(GameAction::CastMagic);
 
-				aq::ecs::Foreach<PlayerInputComponent>([&move, &look, interact, attack](const aq::ecs::Entity&, PlayerInputComponent* playerInput)
+				// スロットの直接指定(1〜3)と前後(パッド LB / RB)。同じフレームに複数押したら番号の大きい方 / 打ち消し。
+				int32_t slotSelect = 0;
+				if (input.IsTriggered(GameAction::Slot1)) { slotSelect = 1; }
+				if (input.IsTriggered(GameAction::Slot2)) { slotSelect = 2; }
+				if (input.IsTriggered(GameAction::Slot3)) { slotSelect = 3; }
+
+				int32_t slotStep = 0;
+				if (input.IsTriggered(GameAction::SlotPrev)) { slotStep -= 1; }
+				if (input.IsTriggered(GameAction::SlotNext)) { slotStep += 1; }
+
+				aq::ecs::Foreach<PlayerInputComponent>([&](const aq::ecs::Entity&, PlayerInputComponent* playerInput)
 					{
 						playerInput->move              = move;
 						playerInput->look              = look;
 						playerInput->interactTriggered = interact;
 						playerInput->attackTriggered   = attack;
+						playerInput->castTriggered     = cast;
+						playerInput->slotSelect        = slotSelect;
+						playerInput->slotStep          = slotStep;
 					});
 			}
 		}

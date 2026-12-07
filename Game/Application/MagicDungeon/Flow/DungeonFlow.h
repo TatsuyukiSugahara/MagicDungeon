@@ -11,6 +11,7 @@ namespace app
 		struct DungeonData;
 		struct EnemyTable;
 		struct GrowthTable;
+		struct MagicTable;
 
 
 		/**
@@ -77,14 +78,16 @@ namespace app
 			/**
 			 * ダンジョンのワールドを作る(02 §8.2)。メインスレッドの System の外で呼ぶので、遅延コマンドを使わずに作る。
 			 * 前のワールドは呼ぶ前に DestroyWorld で壊しておくこと。
-			 * ダンジョンの敵の種類は、呼ぶ前に敵表にあることを確かめておくこと(無い敵は作らない)。
+			 * ダンジョンの敵の種類と宝箱の中身の魔法は、呼ぶ前に敵表・魔法表にあることを確かめておくこと
+			 * (無い敵は作らない。無い魔法の宝箱は中身なしになる)。
 			 */
 			void CreateWorld(const std::shared_ptr<const DungeonData>& dungeon,
 			                 const std::shared_ptr<const EnemyTable>&  enemyTable,
-			                 const std::shared_ptr<const GrowthTable>& growth);
+			                 const std::shared_ptr<const GrowthTable>& growth,
+			                 const std::shared_ptr<const MagicTable>&  magicTable);
 
 			/**
-			 * ワールドを壊す(02 §8.3)。一覧のエンティティと、System が途中で作った頭上の文字の破棄を積み、
+			 * ワールドを壊す(02 §8.3)。一覧のエンティティと、System が途中で作った頭上の文字・弾・演出の破棄を積み、
 			 * セッションを空にし、レンダースレッドと GPU を待ってから確定する。
 			 * ワールドが無ければ何もしない。
 			 */

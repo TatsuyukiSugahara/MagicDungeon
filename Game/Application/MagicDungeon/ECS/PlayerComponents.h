@@ -14,7 +14,6 @@ namespace app
 			/**
 			 * プレイヤーの入力(md 版。02 §3.2)。PlayerInputSystem が GameInput から毎フレーム写す。
 			 * AquaDash の同名の Component とは名前空間で分ける。
-			 * 魔法・スロットの押下は P4 で足す。
 			 */
 			class PlayerInputComponent : public aq::ecs::IComponent
 			{
@@ -32,6 +31,15 @@ namespace app
 
 				/** 物理攻撃(Attack)を押したフレームか */
 				bool attackTriggered = false;
+
+				/** 魔法(CastMagic)を押したフレームか */
+				bool castTriggered = false;
+
+				/** スロットの直接指定(Slot1〜Slot3)。0 は指定なし、1〜3 はそのスロット(人間向けの番号) */
+				int32_t slotSelect = 0;
+
+				/** スロットの前後切り替え(SlotPrev = -1 / なし = 0 / SlotNext = +1) */
+				int32_t slotStep = 0;
 
 
 			public:
@@ -100,9 +108,9 @@ namespace app
 			/**
 			 * プレイヤーのステータスと戦闘の状態(02 §3.2)。
 			 * 初期値はワールド作成時に rules::StatsAtLevel(1) から入れる(DungeonFlow::CreateWorld)。
-			 * 無敵の残り時間と再使用待ちを減らすのは PlayerControlSystem、HP を減らし無敵を付けるのと、
-			 * 経験値・レベル・ステータスを書き換えるのは CombatSystem。
-			 * MP の消費と回復は P4(maxMp / mp は持つが P3 では使わない)。
+			 * 無敵の残り時間と再使用待ちを減らすのと、MP の消費と自然回復は PlayerControlSystem、
+			 * HP を減らし無敵を付けるのと、経験値・レベル・ステータスを書き換えるのは CombatSystem、
+			 * 宝箱で持っている魔法を引いたときの MP 全回復は InteractSystem。
 			 */
 			class PlayerStatsComponent : public aq::ecs::IComponent
 			{
@@ -117,9 +125,12 @@ namespace app
 				int32_t hp    = 1;
 				int32_t maxHp = 1;
 
-				/** 現在 MP と最大 MP(01 §6.1。P4 で使う) */
+				/** 現在 MP と最大 MP(01 §6.1) */
 				int32_t mp    = 0;
 				int32_t maxMp = 0;
+
+				/** MP の自然回復(mpRegenPerSec。01 §2.2)の、まだ 1 に満たない端数 */
+				float mpRegenCarry = 0.0f;
 
 				/** 攻撃力・魔力・防御力(01 §6.1) */
 				float attack  = 0.0f;

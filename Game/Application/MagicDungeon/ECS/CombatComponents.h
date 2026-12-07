@@ -102,7 +102,8 @@ namespace app
 			 * PlayerControlSystem / EnemyAISystem が書き、同じフレームの CombatSystem が読んで「なし」に戻す。
 			 * エンティティを作らないので、遅延コマンドを待たずに同じフレームで判定できる。
 			 * ダメージは受ける側の防御力で変わるので、ここには攻撃力を入れ、CombatSystem が rules の式で計算する。
-			 * 属性は P5 で足す。
+			 * プレイヤーの攻撃は物理(扇)か、魔法の Cone(扇)/ Nova(円)。魔法のときは magicIndex と magicPower を持ち、
+			 * attack に魔力を入れる(rules::CalcMagicDamage)。属性は P5 で足す。
 			 */
 			class AttackIntentComponent : public aq::ecs::IComponent
 			{
@@ -125,8 +126,17 @@ namespace app
 				/** 扇の全幅 [度]。扇だけ */
 				float angleDeg = 0.0f;
 
-				/** 攻撃する側の攻撃力(ダメージは CombatSystem が受ける側の防御力から計算する) */
+				/**
+				 * 攻撃する側の攻撃力(ダメージは CombatSystem が受ける側の防御力から計算する)。
+				 * 魔法(magicIndex が 0 以上)のときは魔力(PlayerStats.magic)
+				 */
 				float attack = 0.0f;
+
+				/** 魔法の攻撃なら MagicTable の添字、物理(殴り・敵の攻撃)なら -1 */
+				int32_t magicIndex = -1;
+
+				/** 魔法の power(magicIndex が 0 以上のときだけ使う) */
+				float magicPower = 0.0f;
 
 				/** 攻撃の通し番号。書く側が攻撃のたびに 1 足す(0 は使わない) */
 				uint32_t serial = 0;

@@ -110,28 +110,32 @@ namespace app
 			auto& context = aq::ecs::EntityContext::Get();
 
 			// 02 §6 の表の順に一列につなぐ(同じ Component を書く System を並走させないため)。
-			// P2 に無い System(#5 Projectile・#8 Interact・#10 Door)は飛ばし、後のフェーズで間に差し込む。
+			// P4 に無い System(#10 Door)は飛ばし、P5 で間に差し込む。EffectSystem(魔法の演出の寿命)は 02 §6 の表に無く、最後に置く。
 			context.AddSystem<ecs::PlayerInputSystem>();
 			context.AddSystem<ecs::PlayerControlSystem,   ecs::PlayerInputSystem>();
 			context.AddSystem<ecs::EnemyAISystem,         ecs::PlayerControlSystem>();
 			context.AddSystem<ecs::MovementSystem,        ecs::EnemyAISystem>();
-			context.AddSystem<ecs::CombatSystem,          ecs::MovementSystem>();
+			context.AddSystem<ecs::ProjectileSystem,      ecs::MovementSystem>();
+			context.AddSystem<ecs::CombatSystem,          ecs::ProjectileSystem>();
 			context.AddSystem<ecs::PlayerHealthSystem,    ecs::CombatSystem>();
-			context.AddSystem<ecs::StairsSystem,          ecs::PlayerHealthSystem>();
+			context.AddSystem<ecs::InteractSystem,        ecs::PlayerHealthSystem>();
+			context.AddSystem<ecs::StairsSystem,          ecs::InteractSystem>();
 			context.AddSystem<ecs::DungeonCameraSystem,   ecs::StairsSystem>();
 			context.AddSystem<ecs::PlayerAnimationSystem, ecs::DungeonCameraSystem>();
 			context.AddSystem<ecs::FloatingTextSystem,    ecs::PlayerAnimationSystem>();
+			context.AddSystem<ecs::EffectSystem,          ecs::FloatingTextSystem>();
 
 			// エンジンの System との順: 動かした Transform をワールド変換へ、切り替えたアニメをその
 			// フレームのアニメ更新へ、動かしたカメラをそのフレームの描画へ載せる。
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::MovementSystem>();
+			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::ProjectileSystem>();
 			context.AddDependency<aq::ecs::AnimationSystem,            ecs::PlayerAnimationSystem>();
 			context.AddDependency<aq::ecs::RenderSystem,               ecs::DungeonCameraSystem>();
 
 			// 自動確認用(AquaDash の System が混ざっていないこと。02 §9)。
 			aq::StartupMark("[md] 登録した System: PlayerInputSystem -> PlayerControlSystem -> EnemyAISystem -> MovementSystem"
-			                " -> CombatSystem -> PlayerHealthSystem -> StairsSystem -> DungeonCameraSystem -> PlayerAnimationSystem"
-			                " -> FloatingTextSystem(+ エンジン標準)");
+			                " -> ProjectileSystem -> CombatSystem -> PlayerHealthSystem -> InteractSystem -> StairsSystem"
+			                " -> DungeonCameraSystem -> PlayerAnimationSystem -> FloatingTextSystem -> EffectSystem(+ エンジン標準)");
 		}
 	}
 }

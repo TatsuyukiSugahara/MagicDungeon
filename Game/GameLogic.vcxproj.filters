@@ -85,6 +85,21 @@
     <ClCompile Include="Application\MagicDungeon\Rules\Growth.cpp">
       <Filter>Rules</Filter>
     </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\Data\MagicTable.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\Rules\Magic.cpp">
+      <Filter>Rules</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\ECS\ProjectileSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\ECS\InteractSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\ECS\EffectSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application\stdafx.h" />
@@ -134,6 +149,18 @@
     </ClInclude>
     <ClInclude Include="Application\MagicDungeon\Rules\Growth.h">
       <Filter>Rules</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\MagicDungeon\Data\MagicTable.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\MagicDungeon\Rules\Magic.h">
+      <Filter>Rules</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\MagicDungeon\ECS\MagicComponents.h">
+      <Filter>ECS</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\MagicDungeon\ECS\Interaction.h">
+      <Filter>ECS</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

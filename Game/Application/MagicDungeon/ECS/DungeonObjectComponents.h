@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 
 
 namespace app
@@ -24,8 +25,8 @@ namespace app
 
 
 			/**
-			 * 宝箱(02 §3.3)。P1 では置くだけの印で、開けられない。
-			 * 中身の魔法と「開いたか」は P4 で足す。見た目は同じエンティティの BoxStaticMeshComponent
+			 * 宝箱(02 §3.3)。InteractSystem が開け、中身の魔法を rules::AcquireMagic で渡す。
+			 * 見た目は同じエンティティの BoxStaticMeshComponent(開いたら暗い色にする)
 			 */
 			class ChestComponent : public aq::ecs::IComponent
 			{
@@ -34,6 +35,12 @@ namespace app
 			public:
 				/** 宝箱 ID(地図の文字 'a'〜'z') */
 				char chestId = 0;
+
+				/** 中身の魔法(MagicTable の添字)。-1 は中身なし(作成時に決める) */
+				int32_t magicIndex = -1;
+
+				/** 開いたか。開いた宝箱はもう開けられない(01 §7) */
+				bool opened = false;
 
 
 			public:

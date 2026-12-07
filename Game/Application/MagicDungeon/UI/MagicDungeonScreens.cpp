@@ -6,12 +6,38 @@
 #include "UI/Component/UITextComponent.h"
 #include "UI/Component/UITransformComponent.h"
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include <string>
 
 namespace app
 {
 	namespace md
 	{
+		namespace
+		{
+			/** スロット 1 つの大きさ [px](レイアウト JSON の SlotFrame と同じ値) */
+			static const aq::math::Vector2 SLOT_SIZE = { 220.0f, 90.0f };
+
+			/** 枠の太さ [px]。選択中は太くし、枠ごと少し大きくする(04 §2「選択中は太枠」) */
+			static constexpr float SLOT_BORDER          = 3.0f;
+			static constexpr float SLOT_BORDER_SELECTED = 8.0f;
+			static constexpr float SLOT_SELECTED_GROW   = 12.0f;
+
+			/** 空のスロットの枠の色と、選んでいないスロットの枠の濃さ(属性色に掛ける) */
+			static const aq::math::Vector4 SLOT_EMPTY_COLOR    = { 0.45f, 0.45f, 0.45f, 1.0f };
+			static constexpr float         SLOT_UNSELECTED_RATE = 0.7f;
+
+			/** 魔法名の色(通常・MP が足りない・空) */
+			static const aq::math::Vector4 SLOT_NAME_COLOR       = { 1.0f, 1.0f, 1.0f, 1.0f };
+			static const aq::math::Vector4 SLOT_NAME_LACK_COLOR  = { 1.0f, 0.3f, 0.3f, 1.0f };
+			static const aq::math::Vector4 SLOT_NAME_EMPTY_COLOR = { 0.6f, 0.6f, 0.6f, 1.0f };
+
+			/** 空のスロットに出す文字(atlas に U+2212 の「−」が無いので ASCII のハイフン) */
+			static const char* SLOT_EMPTY_TEXT = "-";
+		}
+
+
 		/**
 		 * インゲームの画面
 		 */
@@ -20,9 +46,24 @@ namespace app
 			levelText_   = Resolve(FindHandle("LevelText"));
 			hpBarFill_   = Resolve(FindHandle("HpBarFill"));
 			hpText_      = Resolve(FindHandle("HpText"));
+			mpBarFill_   = Resolve(FindHandle("MpBarFill"));
+			mpText_      = Resolve(FindHandle("MpText"));
 			expBarFill_  = Resolve(FindHandle("ExpBarFill"));
 			expText_     = Resolve(FindHandle("ExpText"));
-			shownStatus_ = { -1, -1, -1, -1, -1 };
+			promptText_  = Resolve(FindHandle("Prompt"));
+			shownStatus_ = { -1, -1, -1, -1, -1, -1, -1 };
+			shownPrompt_.clear();
+
+			for (int i = 0; i < HUD_SLOT_COUNT; ++i) {
+				const std::string index = std::to_string(i);
+				slotFrames_[i]    = Resolve(FindHandle("SlotFrame" + index));
+				slotInners_[i]    = Resolve(FindHandle("SlotInner" + index));
+				slotNames_[i]     = Resolve(FindHandle("SlotName" + index));
+				slotDims_[i]      = Resolve(FindHandle("SlotDim" + index));
+				slotCooldowns_[i] = Resolve(FindHandle("SlotCool" + index));
+				shownSlotNames_[i].clear();
+				shownSlotCooldownTenths_[i] = -1;
+			}
 
 			for (int i = 0; i < HUD_NOTIFICATION_COUNT; ++i) {
 				const std::string name = "Notice" + std::to_string(i);
@@ -42,9 +83,10 @@ namespace app
 				}
 			}
 
-			// 入場時は頭上の文字と通知を出さない。
+			// 入場時は頭上の文字・通知・案内を出さない。
 			SetFloatingTexts(nullptr, 0);
 			SetNotifications(nullptr, 0);
+			SetPrompt("");
 		}
 
 
@@ -74,6 +116,22 @@ namespace app
 				}
 			}
 
+			// MP
+			if (status.mp != shownStatus_.mp || status.maxMp != shownStatus_.maxMp) {
+				if (mpBarFill_) {
+					if (auto* image = mpBarFill_->GetComponent<aq::ui::UIImageComponent>()) {
+						image->fillAmount = (status.maxMp > 0)
+						                  ? std::clamp(static_cast<float>(status.mp) / static_cast<float>(status.maxMp), 0.0f, 1.0f)
+						                  : 0.0f;
+					}
+				}
+				if (mpText_) {
+					if (auto* text = mpText_->GetComponent<aq::ui::UITextComponent>()) {
+						text->content = "MP " + std::to_string(status.mp) + "/" + std::to_string(status.maxMp);
+					}
+				}
+			}
+
 			// 経験値(今のレベルの必要量に対する割合。最大レベルは満タンで「MAX」)
 			if (status.exp != shownStatus_.exp || status.nextExp != shownStatus_.nextExp) {
 				const bool isMax = status.nextExp <= 0;
@@ -94,6 +152,97 @@ namespace app
 			}
 
 			shownStatus_ = status;
+		}
+
+
+		void HudScreen::SetSlots(const HudSlot* slots, const int selectedSlot)
+		{
+			if (slots == nullptr) { return; }
+
+			for (int i = 0; i < HUD_SLOT_COUNT; ++i) {
+				const HudSlot& slot     = slots[i];
+				const bool     selected = (i == selectedSlot);
+				const bool     cooling  = slot.hasMagic && slot.cooldown > 0.0f;
+
+				// 枠: 属性色(空は灰)。選択中は枠ごと大きくし、内側を小さくして太枠に見せる。選んでいない枠は少し暗くする。
+				const float grow   = selected ? SLOT_SELECTED_GROW : 0.0f;
+				const float border = selected ? SLOT_BORDER_SELECTED : SLOT_BORDER;
+				if (slotFrames_[i]) {
+					if (auto* transform = slotFrames_[i]->GetComponent<aq::ui::UITransformComponent>()) {
+						transform->sizeDelta = { SLOT_SIZE.x + grow, SLOT_SIZE.y + grow };
+					}
+					if (auto* image = slotFrames_[i]->GetComponent<aq::ui::UIImageComponent>()) {
+						aq::math::Vector4 color = slot.hasMagic ? slot.color : SLOT_EMPTY_COLOR;
+						if (!selected) {
+							color.x *= SLOT_UNSELECTED_RATE;
+							color.y *= SLOT_UNSELECTED_RATE;
+							color.z *= SLOT_UNSELECTED_RATE;
+						}
+						color.w     = 1.0f;
+						image->color = color;
+					}
+				}
+				if (slotInners_[i]) {
+					if (auto* transform = slotInners_[i]->GetComponent<aq::ui::UITransformComponent>()) {
+						transform->sizeDelta = { SLOT_SIZE.x + grow - border * 2.0f, SLOT_SIZE.y + grow - border * 2.0f };
+					}
+				}
+
+				// 魔法名(空は「-」)。MP が足りなければ赤くする。
+				if (slotNames_[i]) {
+					if (auto* text = slotNames_[i]->GetComponent<aq::ui::UITextComponent>()) {
+						const std::string& name = slot.hasMagic ? slot.name : std::string(SLOT_EMPTY_TEXT);
+						if (shownSlotNames_[i] != name) {
+							text->content      = name;
+							shownSlotNames_[i] = name;
+						}
+						text->color = !slot.hasMagic ? SLOT_NAME_EMPTY_COLOR
+						            : slot.lackMp    ? SLOT_NAME_LACK_COLOR
+						                             : SLOT_NAME_COLOR;
+					}
+				}
+
+				// 再使用待ち: 暗幕と残り秒数(小数 1 桁。0.0 と出さないよう 0.1 秒単位で切り上げる)。
+				if (slotDims_[i]) {
+					if (auto* transform = slotDims_[i]->GetComponent<aq::ui::UITransformComponent>()) {
+						transform->active    = cooling;
+						transform->sizeDelta = { SLOT_SIZE.x + grow, SLOT_SIZE.y + grow };
+					}
+				}
+				if (slotCooldowns_[i]) {
+					auto* transform = slotCooldowns_[i]->GetComponent<aq::ui::UITransformComponent>();
+					if (transform) { transform->active = cooling; }
+
+					const int32_t tenths = cooling ? static_cast<int32_t>(std::ceil(slot.cooldown * 10.0f)) : -1;
+					if (cooling && tenths != shownSlotCooldownTenths_[i]) {
+						if (auto* text = slotCooldowns_[i]->GetComponent<aq::ui::UITextComponent>()) {
+							char buffer[16];
+							std::snprintf(buffer, sizeof(buffer), "%d.%d", tenths / 10, tenths % 10);
+							text->content = buffer;
+						}
+					}
+					shownSlotCooldownTenths_[i] = tenths;
+				}
+			}
+		}
+
+
+		void HudScreen::SetPrompt(const char* text)
+		{
+			if (!promptText_) { return; }
+
+			const bool show = (text != nullptr && text[0] != '\0');
+			if (auto* transform = promptText_->GetComponent<aq::ui::UITransformComponent>()) {
+				transform->active = show;
+			}
+			if (!show) { return; }
+
+			if (shownPrompt_ != text) {
+				if (auto* component = promptText_->GetComponent<aq::ui::UITextComponent>()) {
+					component->content = text;
+				}
+				shownPrompt_ = text;
+			}
 		}
 
 

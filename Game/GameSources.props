@@ -31,6 +31,11 @@
     <ClCompile Include="Application\MagicDungeon\ECS\PlayerHealthSystem.cpp" />
     <ClCompile Include="Application\MagicDungeon\ECS\FloatingTextSystem.cpp" />
     <ClCompile Include="Application\MagicDungeon\Rules\Growth.cpp" />
+    <ClCompile Include="Application\MagicDungeon\Data\MagicTable.cpp" />
+    <ClCompile Include="Application\MagicDungeon\Rules\Magic.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\ProjectileSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\InteractSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\EffectSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application\GameModule.h" />
@@ -53,5 +58,9 @@
     <ClInclude Include="Application\MagicDungeon\Rules\Combat.h" />
     <ClInclude Include="Application\MagicDungeon\ECS\CombatComponents.h" />
     <ClInclude Include="Application\MagicDungeon\Rules\Growth.h" />
+    <ClInclude Include="Application\MagicDungeon\Data\MagicTable.h" />
+    <ClInclude Include="Application\MagicDungeon\Rules\Magic.h" />
+    <ClInclude Include="Application\MagicDungeon\ECS\MagicComponents.h" />
+    <ClInclude Include="Application\MagicDungeon\ECS\Interaction.h" />
   </ItemGroup>
 </Project>

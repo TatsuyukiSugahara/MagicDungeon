@@ -2,6 +2,7 @@
 #include "MagicDungeon/Data/DungeonData.h"
 #include "MagicDungeon/Data/EnemyTable.h"
 #include "MagicDungeon/Data/GrowthTable.h"
+#include "MagicDungeon/Data/MagicTable.h"
 #include "MagicDungeon/Rules/GridCollision.h"
 #include <cstdint>
 #include <memory>
@@ -33,6 +34,9 @@ namespace app
 				/** 読み込んだ敵表(Enemy.json)と成長表(Growth.json)。ワールドが無い間は空 */
 				std::shared_ptr<const EnemyTable>  enemyTable;
 				std::shared_ptr<const GrowthTable> growth;
+
+				/** 読み込んだ魔法表(Magic.json)。魔法は表の添字で指す。ワールドが無い間は空 */
+				std::shared_ptr<const MagicTable>  magicTable;
 
 				/** プレイヤーのハンドル */
 				aq::ecs::EntityHandle playerHandle;

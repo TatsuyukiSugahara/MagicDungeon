@@ -31,7 +31,7 @@ namespace app
 
 		/**
 		 * ローディング。入るときに前のワールドを壊す(02 §8.3)。ロード画面を数フレーム見せてから
-		 * ダンジョン・敵表・成長表の JSON を読み、ワールドを作って InGame へ遷移する。読めなければタイトルへ戻す。
+		 * ダンジョン・敵表・成長表・魔法表の JSON を読み、ワールドを作って InGame へ遷移する。読めなければタイトルへ戻す。
 		 */
 		class LoadingState : public IDungeonState
 		{
@@ -51,7 +51,8 @@ namespace app
 
 
 		/**
-		 * インゲーム。毎フレーム PlayerStatsComponent と FloatingTextComponent を読んで HUD に渡す(02 §7)。
+		 * インゲーム。毎フレーム PlayerStatsComponent・MagicInventoryComponent・FloatingTextComponent と魔法表を読んで
+		 * HUD に渡す(02 §7)。画面下の案内は ecs::FindInteractTarget(InteractSystem と同じ条件)で決める。
 		 * NotificationComponent から通知を取り出し、通知欄に出す(最大 3 行、4 秒で消える。04 §2)。
 		 * DungeonResultComponent を読み、結果が出ていればクリア / ゲームオーバーへ遷移する。
 		 */

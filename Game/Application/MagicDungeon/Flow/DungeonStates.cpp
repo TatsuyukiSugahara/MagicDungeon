@@ -3,13 +3,18 @@
 #include "MagicDungeon/Data/DungeonData.h"
 #include "MagicDungeon/Data/EnemyTable.h"
 #include "MagicDungeon/Data/GrowthTable.h"
+#include "MagicDungeon/Data/MagicTable.h"
 #include "MagicDungeon/ECS/CombatComponents.h"
 #include "MagicDungeon/ECS/DungeonSessionComponent.h"
+#include "MagicDungeon/ECS/Interaction.h"
+#include "MagicDungeon/ECS/MagicComponents.h"
 #include "MagicDungeon/ECS/PlayerComponents.h"
+#include "MagicDungeon/Rules/Magic.h"
 #include "MagicDungeon/Rules/Growth.h"
 #include "MagicDungeon/UI/MagicDungeonScreens.h"
 #include "Core/AppHost.h"
 #include "Rendering/Pipeline/Passes/ShadowPass.h"
+#include <cmath>
 #include <string>
 
 namespace app
@@ -24,9 +29,14 @@ namespace app
 			/** どのダンジョンを読むか(03 §1) */
 			static const char* DUNGEON_LIST_PATH = "Assets/MagicDungeon/Dungeons/DungeonList.json";
 
-			/** 敵表と成長表(03 §1) */
+			/** 敵表・成長表・魔法表(03 §1) */
 			static const char* ENEMY_TABLE_PATH  = "Assets/MagicDungeon/Data/Enemy.json";
 			static const char* GROWTH_TABLE_PATH = "Assets/MagicDungeon/Data/Growth.json";
+			static const char* MAGIC_TABLE_PATH  = "Assets/MagicDungeon/Data/Magic.json";
+
+			/** 画面下の案内(04 §2。キーは 01 §1 の割り当て) */
+			static const char* PROMPT_OPEN_CHEST = "[Space] 開ける";
+			static const char* PROMPT_STAIRS     = "[Space] 降りる";
 
 			/** スティック上下をカーソル移動として拾うしきい値 */
 			static constexpr float STICK_EDGE = 0.5f;
@@ -73,7 +83,31 @@ namespace app
 
 
 			/**
-			 * HUD に Lv・HP・経験値と頭上の文字を渡す(02 §7。画面クラスは ECS を読まない)。
+			 * HUD のスロット欄に渡す値を作る(04 §2)。魔法名・属性色・再使用待ちの残り・MP が足りないか
+			 */
+			void BuildHudSlots(const rules::MagicInventory& inventory, const MagicTable& magicTable, const int32_t mp,
+			                   HudSlot (&slots)[HUD_SLOT_COUNT])
+			{
+				for (int i = 0; i < HUD_SLOT_COUNT; ++i) {
+					HudSlot& slot = slots[i];
+					slot = HudSlot();
+
+					const int magicIndex = (i < rules::MAGIC_SLOT_COUNT) ? inventory.slots[i] : -1;
+					if (magicIndex < 0 || magicIndex >= static_cast<int>(magicTable.magics.size())) { continue; }
+
+					const MagicDef& def        = magicTable.magics[static_cast<size_t>(magicIndex)];
+					const int       ownedIndex = rules::FindOwned(inventory, magicIndex);
+					slot.hasMagic = true;
+					slot.name     = def.name;
+					slot.color    = ecs::GetAttributeColor(def.attribute);
+					slot.cooldown = (ownedIndex >= 0) ? inventory.cooldown[ownedIndex] : 0.0f;
+					slot.lackMp   = mp < static_cast<int32_t>(std::lround(def.mpCost));
+				}
+			}
+
+
+			/**
+			 * HUD に Lv・HP・MP・経験値・スロット欄・画面下の案内と頭上の文字を渡す(02 §7。画面クラスは ECS を読まない)。
 			 * 頭上の文字は、メインカメラを写した Camera に Update() を呼んで、このフレームのカメラ位置の行列で投影する
 			 * (メインカメラの行列は CameraManager::UpdateAll まで 1 フレーム前のまま。04 §2)。
 			 */
@@ -81,11 +115,14 @@ namespace app
 			{
 				auto& context = aq::ecs::EntityContext::Get();
 
-				if (const auto* stats = context.GetComponent<ecs::PlayerStatsComponent>(session.playerHandle)) {
+				const auto* stats = context.GetComponent<ecs::PlayerStatsComponent>(session.playerHandle);
+				if (stats != nullptr) {
 					HudStatus status;
 					status.level = stats->level;
 					status.hp    = stats->hp;
 					status.maxHp = stats->maxHp;
+					status.mp    = stats->mp;
+					status.maxMp = stats->maxMp;
 					status.exp   = stats->exp;
 					// 最大レベルでは必要量を出さない(0 で「MAX」。nextExp(maxLevel) は使わない。03 §3)。
 					status.nextExp = (session.growth && stats->level < session.growth->maxLevel)
@@ -93,6 +130,26 @@ namespace app
 					               : 0;
 					hud.SetHud(status);
 				}
+
+				// スロット欄(04 §2)。
+				const auto* magicInventory = context.GetComponent<ecs::MagicInventoryComponent>(session.playerHandle);
+				if (magicInventory != nullptr && stats != nullptr && session.magicTable) {
+					HudSlot slots[HUD_SLOT_COUNT];
+					BuildHudSlots(magicInventory->inventory, *session.magicTable, stats->mp, slots);
+					hud.SetSlots(slots, magicInventory->inventory.selectedSlot);
+				}
+
+				// 画面下の案内。InteractSystem と同じ条件(ecs::FindInteractTarget)で、調べる入力が何に効くかを出す。
+				const char* prompt = "";
+				if (const auto* transform = context.GetComponent<aq::ecs::TransformComponent>(session.playerHandle)) {
+					const ecs::InteractQuery query = ecs::FindInteractTarget(session, transform->position.x, transform->position.z);
+					if (query.target == ecs::InteractTarget::Chest) {
+						prompt = PROMPT_OPEN_CHEST;
+					} else if (query.target == ecs::InteractTarget::Stairs) {
+						prompt = PROMPT_STAIRS;
+					}
+				}
+				hud.SetPrompt(prompt);
 
 				HudFloatingText texts[HUD_FLOATING_TEXT_COUNT];
 				int             count = 0;
@@ -159,17 +216,19 @@ namespace app
 
 			auto& screens = aq::ui::UIContext::Get().Screens();
 
-			// DungeonList → ダンジョン → Enemy.json → Growth.json を、メインスレッドで同期で読む(小さいので待ちは短い)。
+			// DungeonList → ダンジョン → Enemy.json → Growth.json → Magic.json を、メインスレッドで同期で読む(小さいので待ちは短い)。
 			// TODO: データ JSON が増えたら ThreadPool のジョブで読み、終わるまでロード画面を描き続ける(02 §8.1)。
 			std::string dungeonPath;
 			std::string error;
 			auto        dungeon    = std::make_shared<DungeonData>();
 			auto        enemyTable = std::make_shared<EnemyTable>();
 			auto        growth     = std::make_shared<GrowthTable>();
+			auto        magicTable = std::make_shared<MagicTable>();
 			bool        loaded     = LoadDungeonListStart(DUNGEON_LIST_PATH, dungeonPath, error)
 			                      && LoadDungeonData(dungeonPath, *dungeon, error)
 			                      && LoadEnemyTable(ENEMY_TABLE_PATH, *enemyTable, error)
-			                      && LoadGrowthTable(GROWTH_TABLE_PATH, *growth, error);
+			                      && LoadGrowthTable(GROWTH_TABLE_PATH, *growth, error)
+			                      && LoadMagicTable(MAGIC_TABLE_PATH, *magicTable, error);
 
 			// ダンジョンの敵の種類が敵表にあるか(03 §1「ID が見つからない」は読み込みエラー)。
 			if (loaded) {
@@ -177,6 +236,17 @@ namespace app
 					if (enemyTable->Find(dungeon->enemies[i].type) != nullptr) { continue; }
 					error  = dungeonPath + ": enemies[" + std::to_string(i) + "].type: 敵の種類 '" + dungeon->enemies[i].type
 					       + "' が " + ENEMY_TABLE_PATH + " に無い";
+					loaded = false;
+					break;
+				}
+			}
+
+			// 宝箱の中身の魔法が魔法表にあるか(敵の種類と同じく、見つからなければ読み込みエラー)。
+			if (loaded) {
+				for (size_t i = 0; i < dungeon->chests.size(); ++i) {
+					if (magicTable->IndexOf(dungeon->chests[i].magic) >= 0) { continue; }
+					error  = dungeonPath + ": chests[" + std::to_string(i) + "].magic: 魔法 '" + dungeon->chests[i].magic
+					       + "' が " + MAGIC_TABLE_PATH + " に無い";
 					loaded = false;
 					break;
 				}
@@ -190,7 +260,7 @@ namespace app
 				return;
 			}
 
-			flow.CreateWorld(dungeon, enemyTable, growth);
+			flow.CreateWorld(dungeon, enemyTable, growth, magicTable);
 
 			screens.Replace(SCREEN_HUD);
 			flow.ChangeState(std::make_unique<InGameState>());

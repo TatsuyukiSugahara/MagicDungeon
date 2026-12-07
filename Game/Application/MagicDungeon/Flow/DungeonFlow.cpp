@@ -3,10 +3,12 @@
 #include "MagicDungeon/Data/DungeonData.h"
 #include "MagicDungeon/Data/EnemyTable.h"
 #include "MagicDungeon/Data/GrowthTable.h"
+#include "MagicDungeon/Data/MagicTable.h"
 #include "MagicDungeon/ECS/CombatComponents.h"
 #include "MagicDungeon/ECS/DungeonObjectComponents.h"
 #include "MagicDungeon/ECS/DungeonSessionComponent.h"
 #include "MagicDungeon/ECS/DungeonSystems.h"
+#include "MagicDungeon/ECS/MagicComponents.h"
 #include "MagicDungeon/ECS/PlayerComponents.h"
 #include "MagicDungeon/Flow/DungeonStates.h"
 #include "MagicDungeon/Rules/Growth.h"
@@ -262,9 +264,10 @@ namespace app
 
 		void DungeonFlow::CreateWorld(const std::shared_ptr<const DungeonData>& dungeon,
 		                              const std::shared_ptr<const EnemyTable>&  enemyTable,
-		                              const std::shared_ptr<const GrowthTable>& growth)
+		                              const std::shared_ptr<const GrowthTable>& growth,
+		                              const std::shared_ptr<const MagicTable>&  magicTable)
 		{
-			if (!dungeon || !enemyTable || !growth) { return; }
+			if (!dungeon || !enemyTable || !growth || !magicTable) { return; }
 
 			auto& context = aq::ecs::EntityContext::Get();
 			auto* session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_);
@@ -300,14 +303,25 @@ namespace app
 				worldEntities_.push_back(CreateInstancedBoxes("MDWalls", std::move(wallPoints)));
 			}
 
-			// 宝箱と階段の印(P1 は置くだけ。宝箱を開けるのは P4)。
+			// 宝箱と階段の印。宝箱の中身は chests 配列の魔法 ID を魔法表の添字にして持たせる(開けるのは InteractSystem)。
 			for (int y = 0; y < data.height; ++y) {
 				for (int x = 0; x < data.width; ++x) {
 					const char tile = data.TileAt(x, y);
 					if (tile >= 'a' && tile <= 'z') {
+						int32_t magicIndex = -1;
+						for (const auto& chestData : data.chests) {
+							if (chestData.id == tile) {
+								magicIndex = magicTable->IndexOf(chestData.magic);
+								break;
+							}
+						}
+
 						const aq::math::Vector3 position(data.TileCenterX(x), CHEST_SIZE.y * 0.5f, data.TileCenterZ(y));
-						auto entity = CreateMarkerBox<ecs::ChestComponent>("MDChest", position, CHEST_SIZE, CHEST_COLOR);
-						entity.GetComponent<ecs::ChestComponent>()->chestId = tile;
+						auto  entity = CreateMarkerBox<ecs::ChestComponent>("MDChest", position, CHEST_SIZE, CHEST_COLOR);
+						auto* chest  = entity.GetComponent<ecs::ChestComponent>();
+						chest->chestId    = tile;
+						chest->magicIndex = magicIndex;
+						chest->opened     = false;
 						worldEntities_.push_back(entity.GetHandle());
 					} else if (tile == 'G') {
 						const aq::math::Vector3 position(data.TileCenterX(x), STAIRS_HEIGHT * 0.5f, data.TileCenterZ(y));
@@ -386,7 +400,9 @@ namespace app
 					ecs::MoverComponent,
 					ecs::PlayerStatsComponent,
 					ecs::NotificationComponent,
-					ecs::AttackIntentComponent>();
+					ecs::AttackIntentComponent,
+					ecs::MagicInventoryComponent,
+					ecs::InteractComponent>();
 
 				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
 				transform->position = startPosition;
@@ -417,8 +433,13 @@ namespace app
 				stats->SetStats(rules::StatsAtLevel(1, *growth));
 				stats->hp              = stats->maxHp;
 				stats->mp              = stats->maxMp;
+				stats->mpRegenCarry    = 0.0f;
 				stats->invincibleTimer = 0.0f;
 				stats->meleeCooldown   = 0.0f;
+
+				// 魔法は持たずに始める(所持もスロットも空。選択中はスロット 1)。
+				entity.GetComponent<ecs::MagicInventoryComponent>()->inventory = rules::MagicInventory();
+				entity.GetComponent<ecs::InteractComponent>()->stairsTriggered = false;
 
 				entity.GetComponent<ecs::AttackIntentComponent>()->owner = ecs::AttackOwner::Player;
 #ifdef AQ_DEBUG_IMGUI
@@ -455,6 +476,7 @@ namespace app
 				session->dungeon        = dungeon;
 				session->enemyTable     = enemyTable;
 				session->growth         = growth;
+				session->magicTable     = magicTable;
 				session->playerHandle   = playerHandle;
 				BuildBlockedTiles(data, session->blockedTiles);
 			}
@@ -472,8 +494,8 @@ namespace app
 		{
 			if (worldEntities_.empty()) { return; }
 
-			// 1. 一覧のハンドルの破棄を積む。System が途中で作った頭上の文字(FloatingTextComponent)も、
-			//    一覧に入っていないので同じく積む(02 §8.3)。TODO(P4): ProjectileComponent を持つものも積む。
+			// 1. 一覧のハンドルの破棄を積む。System が途中で作った頭上の文字(FloatingTextComponent)・弾(ProjectileComponent)・
+			//    魔法の演出(EffectComponent)も、一覧に入っていないので同じく積む(02 §8.3)。
 			auto& context = aq::ecs::EntityContext::Get();
 			for (const auto& handle : worldEntities_) {
 				if (context.IsValid(handle)) {
@@ -486,12 +508,21 @@ namespace app
 				{
 					context.RequestDestroyEntity(entity.GetHandle());
 				});
+			aq::ecs::Foreach<ecs::ProjectileComponent>([&context](const aq::ecs::Entity& entity, ecs::ProjectileComponent*)
+				{
+					context.RequestDestroyEntity(entity.GetHandle());
+				});
+			aq::ecs::Foreach<ecs::EffectComponent>([&context](const aq::ecs::Entity& entity, ecs::EffectComponent*)
+				{
+					context.RequestDestroyEntity(entity.GetHandle());
+				});
 
 			// 2. セッションのデータとハンドルを空にする。
 			if (auto* session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_)) {
 				session->dungeon.reset();
 				session->enemyTable.reset();
 				session->growth.reset();
+				session->magicTable.reset();
 				session->playerHandle = aq::ecs::EntityHandle();
 				session->blockedTiles.clear();
 			}

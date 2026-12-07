@@ -19,9 +19,11 @@ add_executable(MagicDungeonTest
 	"${MD_APP_DIR}/Rules/Combat.cpp"
 	"${MD_APP_DIR}/Rules/GridCollision.cpp"
 	"${MD_APP_DIR}/Rules/Growth.cpp"
+	"${MD_APP_DIR}/Rules/Magic.cpp"
 	"${MD_APP_DIR}/Data/DungeonData.cpp"
 	"${MD_APP_DIR}/Data/EnemyTable.cpp"
-	"${MD_APP_DIR}/Data/GrowthTable.cpp")
+	"${MD_APP_DIR}/Data/GrowthTable.cpp"
+	"${MD_APP_DIR}/Data/MagicTable.cpp")
 
 target_link_libraries(MagicDungeonTest PRIVATE aqEngine)
 

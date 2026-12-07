@@ -4,6 +4,9 @@
 #include "EnemyTable.h"
 #include "GrowthTable.h"
 #include "Growth.h"
+#include "Magic.h"
+#include "MagicTable.h"
+#include "DungeonData.h"
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -583,6 +586,332 @@ static void TestGrowthValidation()
 }
 
 
+// ---- T7 / T8 魔法の所持とスロット -----------------------------------------
+namespace
+{
+	/** slots と選択中スロットを指定した所持状態を作る。所持リストは slots の魔法を番号順に入れる */
+	rules::MagicInventory MakeInv(const int s0, const int s1, const int s2, const int selected = 0)
+	{
+		rules::MagicInventory inv;
+		inv.slots[0] = s0; inv.slots[1] = s1; inv.slots[2] = s2;
+		inv.selectedSlot = selected;
+		for (int i = 0; i < 3; ++i)
+		{
+			if (inv.slots[i] >= 0) { inv.owned[inv.ownedCount] = inv.slots[i]; inv.cooldown[inv.ownedCount] = 1.5f; ++inv.ownedCount; }
+		}
+		return inv;
+	}
+
+	bool SameInv(const rules::MagicInventory& a, const rules::MagicInventory& b)
+	{
+		if (a.ownedCount != b.ownedCount || a.selectedSlot != b.selectedSlot) { return false; }
+		for (int i = 0; i < rules::MAGIC_OWNED_MAX; ++i)
+		{
+			if (a.owned[i] != b.owned[i] || a.cooldown[i] != b.cooldown[i]) { return false; }
+		}
+		for (int i = 0; i < rules::MAGIC_SLOT_COUNT; ++i)
+		{
+			if (a.slots[i] != b.slots[i]) { return false; }
+		}
+		return true;
+	}
+}
+
+static void TestAcquireMagic()
+{
+	Section("T7 AcquireMagic");
+	using rules::AcquireResult;
+
+	// 空のとき: スロット 0 に入り、選択中になる
+	{
+		rules::MagicInventory inv;
+		inv.selectedSlot = 2;   // 最初の 1 つ目は、入ったスロットを選択中にする
+		const rules::AcquireOutcome o = rules::AcquireMagic(inv, 3);
+		CHECK(o.result == AcquireResult::SlotAssigned && o.slot == 0);
+		CHECK(inv.ownedCount == 1 && inv.owned[0] == 3);
+		CHECK(inv.slots[0] == 3 && inv.slots[1] == -1 && inv.slots[2] == -1);
+		CHECK(inv.selectedSlot == 0);
+		CHECK(rules::FindOwned(inv, 3) == 0 && rules::FindOwned(inv, 4) == -1);
+	}
+	// 2 つ目は次のスロット。選択中は変えない
+	{
+		rules::MagicInventory inv;
+		rules::AcquireMagic(inv, 3);
+		const rules::AcquireOutcome o = rules::AcquireMagic(inv, 1);
+		CHECK(o.result == AcquireResult::SlotAssigned && o.slot == 1);
+		CHECK(inv.slots[0] == 3 && inv.slots[1] == 1 && inv.slots[2] == -1);
+		CHECK(inv.selectedSlot == 0);
+		CHECK(inv.ownedCount == 2 && inv.owned[0] == 3 && inv.owned[1] == 1);
+		CHECK(rules::FindOwned(inv, 1) == 1);
+	}
+	// 空きが 1 つ(末尾)
+	{
+		rules::MagicInventory inv = MakeInv(0, 1, -1, 1);
+		const rules::AcquireOutcome o = rules::AcquireMagic(inv, 2);
+		CHECK(o.result == AcquireResult::SlotAssigned && o.slot == 2);
+		CHECK(inv.slots[0] == 0 && inv.slots[1] == 1 && inv.slots[2] == 2);
+		CHECK(inv.selectedSlot == 1);     // 選択中は変えない
+		CHECK(inv.ownedCount == 3 && inv.owned[2] == 2);
+	}
+	// 空きが 1 つ(先頭)
+	{
+		rules::MagicInventory inv = MakeInv(-1, 1, 2, 2);
+		const rules::AcquireOutcome o = rules::AcquireMagic(inv, 0);
+		CHECK(o.result == AcquireResult::SlotAssigned && o.slot == 0);
+		CHECK(inv.slots[0] == 0 && inv.slots[1] == 1 && inv.slots[2] == 2);
+		CHECK(inv.selectedSlot == 2);
+	}
+	// 満杯: 所持リストだけに足す
+	{
+		rules::MagicInventory inv = MakeInv(0, 1, 2, 1);
+		const rules::AcquireOutcome o = rules::AcquireMagic(inv, 4);
+		CHECK(o.result == AcquireResult::ListOnly && o.slot == -1);
+		CHECK(inv.slots[0] == 0 && inv.slots[1] == 1 && inv.slots[2] == 2);
+		CHECK(inv.ownedCount == 4 && inv.owned[3] == 4);
+		CHECK(inv.selectedSlot == 1);
+		CHECK(rules::FindOwned(inv, 4) == 3);
+	}
+	// すでに持っている: 何も変えない
+	{
+		const rules::MagicInventory before = MakeInv(0, -1, 2, 2);
+		rules::MagicInventory inv = before;
+		const rules::AcquireOutcome o = rules::AcquireMagic(inv, 2);
+		CHECK(o.result == AcquireResult::AlreadyOwned);
+		CHECK(SameInv(inv, before));
+		// スロットに入っていない所持魔法(ListOnly で持った分)でも同じ
+		rules::MagicInventory full = MakeInv(0, 1, 2, 0);
+		rules::AcquireMagic(full, 5);
+		const rules::MagicInventory before2 = full;
+		CHECK(rules::AcquireMagic(full, 5).result == AcquireResult::AlreadyOwned);
+		CHECK(SameInv(full, before2));
+	}
+}
+
+static void TestAcquireMagicSlots()
+{
+	Section("T8 スロットの空き・再使用待ち・所持の上限");
+	using rules::AcquireResult;
+
+	// 真ん中だけ空き → スロット 1(画面ではスロット 2)
+	{
+		rules::MagicInventory inv = MakeInv(0, -1, 2, 2);
+		const rules::AcquireOutcome o = rules::AcquireMagic(inv, 4);
+		CHECK(o.result == AcquireResult::SlotAssigned && o.slot == 1);
+		CHECK(inv.slots[0] == 0 && inv.slots[1] == 4 && inv.slots[2] == 2);
+		CHECK(inv.selectedSlot == 2);
+	}
+	// 再使用待ちは新しい魔法の分が 0(以前の値が残っていても)
+	{
+		rules::MagicInventory inv = MakeInv(0, -1, 2, 0);
+		inv.cooldown[2] = 9.0f;   // 未使用の添字に残骸があっても 0 にする
+		rules::AcquireMagic(inv, 4);
+		CHECK(inv.ownedCount == 3 && inv.owned[2] == 4);
+		CHECK(inv.cooldown[2] == 0.0f);
+		CHECK(inv.cooldown[0] == 1.5f && inv.cooldown[1] == 1.5f);   // ほかの魔法の分は変わらない
+	}
+	// 6 種を全部取ると ownedCount = 6。7 つ目は足されない
+	{
+		rules::MagicInventory inv;
+		for (int m = 0; m < 6; ++m)
+		{
+			const rules::AcquireOutcome o = rules::AcquireMagic(inv, m);
+			CHECK(o.result == (m < 3 ? AcquireResult::SlotAssigned : AcquireResult::ListOnly));
+		}
+		CHECK(inv.ownedCount == 6);
+		for (int m = 0; m < 6; ++m) { CHECK(inv.owned[m] == m); }
+		CHECK(inv.slots[0] == 0 && inv.slots[1] == 1 && inv.slots[2] == 2 && inv.selectedSlot == 0);
+
+		const rules::MagicInventory before = inv;
+		const rules::AcquireOutcome o = rules::AcquireMagic(inv, 6);
+		CHECK(o.result == AcquireResult::ListOnly && o.slot == -1);
+		CHECK(SameInv(inv, before));
+		CHECK(rules::FindOwned(inv, 6) == -1);
+		CHECK(rules::AcquireMagic(inv, 5).result == AcquireResult::AlreadyOwned);
+	}
+	// 所持が上限で空きスロットがあっても足さない(通常は起きないが安全側)
+	{
+		rules::MagicInventory inv;
+		for (int m = 0; m < 6; ++m) { inv.owned[m] = m; }
+		inv.ownedCount = 6;
+		const rules::MagicInventory before = inv;
+		CHECK(rules::AcquireMagic(inv, 7).result == AcquireResult::ListOnly);
+		CHECK(SameInv(inv, before) && inv.slots[0] == -1);
+	}
+}
+
+
+// ---- 魔法表(Magic.json)と評価用ダンジョン -------------------------------
+namespace
+{
+	std::string MagicJson(const std::string& entries) { return "{ \"magics\": [ " + entries + " ] }"; }
+
+	const char* const GOOD_PROJ =
+		"{ \"id\": \"A\", \"name\": \"a\", \"attribute\": \"Fire\", \"shape\": \"Projectile\", \"power\": 10, \"mpCost\": 4, \"cooldown\": 0.5, "
+		"\"speed\": 10, \"range\": 8, \"radius\": 0.4 }";
+
+	bool MagicFails(const std::string& json, const char* expectInError)
+	{
+		MagicTable t;
+		std::string error;
+		const bool ok = LoadMagicTable(WriteTemp("bad_magic.json", json), t, error);
+		if (ok) { return false; }
+		if (error.find(expectInError) == std::string::npos) { std::printf("    エラー文に '%s' が無い: %s\n", expectInError, error.c_str()); return false; }
+		return true;
+	}
+
+	/** 共通項目 + 形ごとの項目 1 つ分の JSON を作る */
+	std::string MagicEntry(const char* attr, const char* shape, const std::string& extra, const char* mpCost = "4")
+	{
+		return std::string("{ \"id\": \"A\", \"name\": \"a\", \"attribute\": \"") + attr + "\", \"shape\": \"" + shape +
+			"\", \"power\": 10, \"mpCost\": " + mpCost + ", \"cooldown\": 0.5" + (extra.empty() ? "" : ", " + extra) + " }";
+	}
+
+	bool LoadsOk(const std::string& json)
+	{
+		MagicTable t;
+		std::string error;
+		const bool ok = LoadMagicTable(WriteTemp("ok_magic.json", json), t, error);
+		if (!ok) { std::printf("    エラー: %s\n", error.c_str()); }
+		return ok;
+	}
+}
+
+static void TestMagicTable()
+{
+	Section("Magic.json");
+	MagicTable t;
+	std::string error;
+	const bool ok = LoadMagicTable(DataPath("Magic.json"), t, error);
+	if (!ok) { std::printf("  エラー: %s\n", error.c_str()); }
+	CHECK(ok);
+	CHECK(t.magics.size() == 6);
+
+	struct Row { const char* id; const char* attr; MagicShape shape; float power, mp, cd, speed, range, radius, angle; };
+	static const Row ROWS[] = {
+		{ "FireBall",   "Fire",    MagicShape::Projectile, 12, 4, 0.6f, 14, 12, 0.4f, 0 },
+		{ "WindCutter", "Wind",    MagicShape::Cone,       10, 5, 0.8f, 0, 4, 0, 70 },
+		{ "IceLance",   "Ice",     MagicShape::Projectile, 14, 5, 0.8f, 18, 14, 0.3f, 0 },
+		{ "Thunder",    "Thunder", MagicShape::Cone,       16, 7, 1.2f, 0, 5, 0, 40 },
+		{ "Holy",       "Light",   MagicShape::Nova,       14, 8, 1.5f, 0, 3.5f, 0, 0 },
+		{ "DarkOrb",    "Dark",    MagicShape::Projectile, 16, 6, 1.0f, 10, 10, 0.6f, 0 },
+	};
+	for (const Row& r : ROWS)
+	{
+		const int idx = t.IndexOf(r.id);
+		CHECK(idx >= 0);
+		if (idx < 0) { continue; }
+		const MagicDef& m = t.magics[static_cast<size_t>(idx)];
+		CHECK(m.attribute == r.attr && m.shape == r.shape);
+		CHECK(Near(m.power, r.power) && Near(m.mpCost, r.mp) && Near(m.cooldown, r.cd));
+		CHECK(Near(m.speed, r.speed) && Near(m.range, r.range) && Near(m.radius, r.radius) && Near(m.angle, r.angle));
+	}
+	CHECK(t.IndexOf("Nothing") == -1);
+	CHECK(t.IndexOf("FireBall") == 0 && t.IndexOf("DarkOrb") == 5);
+
+	// 正しい最小の入力(Cone / Nova / mpCost 0 は可)
+	CHECK(LoadsOk(MagicJson(GOOD_PROJ)));
+	CHECK(LoadsOk(MagicJson(MagicEntry("Wind", "Cone", "\"range\": 4, \"angle\": 70"))));
+	CHECK(LoadsOk(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3"))));
+	CHECK(LoadsOk(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3", "0"))));
+	CHECK(LoadsOk(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"speed\": 5"))));   // 形に使わない項目は無視する
+
+	// 壊した入力
+	const std::string proj = GOOD_PROJ;
+	CHECK(MagicFails("{ }", "magics"));
+	CHECK(MagicFails("{ \"magics\": {} }", "magics"));
+	CHECK(MagicFails("これは JSON ではない", "ファイル全体"));
+	CHECK(MagicFails("{ \"magics\": [], \"bogus\": 1 }", "bogus"));
+	CHECK(MagicFails(MagicJson("5"), "magics[0]"));
+	// 必須項目なし
+	CHECK(MagicFails(MagicJson("{ \"name\": \"a\", \"attribute\": \"Fire\", \"shape\": \"Nova\", \"power\": 1, \"mpCost\": 1, \"cooldown\": 1, \"range\": 1 }"), "magics[0].id"));
+	CHECK(MagicFails(MagicJson("{ \"id\": \"A\", \"attribute\": \"Fire\", \"shape\": \"Nova\", \"power\": 1, \"mpCost\": 1, \"cooldown\": 1, \"range\": 1 }"), "name"));
+	CHECK(MagicFails(MagicJson("{ \"id\": \"A\", \"name\": \"a\", \"shape\": \"Nova\", \"power\": 1, \"mpCost\": 1, \"cooldown\": 1, \"range\": 1 }"), "attribute"));
+	CHECK(MagicFails(MagicJson("{ \"id\": \"A\", \"name\": \"a\", \"attribute\": \"Fire\", \"power\": 1, \"mpCost\": 1, \"cooldown\": 1, \"range\": 1 }"), "shape"));
+	CHECK(MagicFails(MagicJson("{ \"id\": \"A\", \"name\": \"a\", \"attribute\": \"Fire\", \"shape\": \"Nova\", \"mpCost\": 1, \"cooldown\": 1, \"range\": 1 }"), "power"));
+	CHECK(MagicFails(MagicJson("{ \"id\": \"A\", \"name\": \"a\", \"attribute\": \"Fire\", \"shape\": \"Nova\", \"power\": 1, \"cooldown\": 1, \"range\": 1 }"), "mpCost"));
+	CHECK(MagicFails(MagicJson("{ \"id\": \"A\", \"name\": \"a\", \"attribute\": \"Fire\", \"shape\": \"Nova\", \"power\": 1, \"mpCost\": 1, \"range\": 1 }"), "cooldown"));
+	// attribute
+	CHECK(MagicFails(MagicJson(MagicEntry("None", "Nova", "\"range\": 3")), "attribute"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Water", "Nova", "\"range\": 3")), "Water"));
+	// shape
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Beam", "\"range\": 3")), "Beam"));
+	// 形ごとの必須項目
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", "\"range\": 8, \"radius\": 0.4")), "speed"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", "\"speed\": 8, \"radius\": 0.4")), "range"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", "\"speed\": 8, \"range\": 8")), "radius"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Wind", "Cone", "\"angle\": 70")), "range"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Wind", "Cone", "\"range\": 4")), "angle"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "")), "range"));
+	// id
+	CHECK(MagicFails(MagicJson(proj + ", " + proj), "重複"));
+	CHECK(MagicFails(MagicJson("{ \"id\": \"\", \"name\": \"a\", \"attribute\": \"Fire\", \"shape\": \"Nova\", \"power\": 1, \"mpCost\": 1, \"cooldown\": 1, \"range\": 1 }"), "id"));
+	// 型違い・範囲
+	CHECK(MagicFails(MagicJson("{ \"id\": \"A\", \"name\": \"a\", \"attribute\": \"Fire\", \"shape\": \"Nova\", \"power\": \"x\", \"mpCost\": 1, \"cooldown\": 1, \"range\": 1 }"), "power"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3", "-1")), "mpCost"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": -3")), "range"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 0")), "range"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Wind", "Cone", "\"range\": 4, \"angle\": -70")), "angle"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", "\"speed\": -8, \"range\": 8, \"radius\": 0.4")), "speed"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", "\"speed\": 8, \"range\": 8, \"radius\": -0.4")), "radius"));
+	CHECK(MagicFails(MagicJson("{ \"id\": \"A\", \"name\": \"a\", \"attribute\": \"Fire\", \"shape\": \"Nova\", \"power\": 0, \"mpCost\": 1, \"cooldown\": 1, \"range\": 1 }"), "power"));
+	CHECK(MagicFails(MagicJson("{ \"id\": \"A\", \"name\": \"a\", \"attribute\": \"Fire\", \"shape\": \"Nova\", \"power\": 1, \"mpCost\": 1, \"cooldown\": -1, \"range\": 1 }"), "cooldown"));
+	// 知らない項目名
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"rangee\": 1")), "rangee"));
+	CHECK(MagicFails(MagicJson(proj.substr(0, proj.size() - 2) + ", \"mp_cost\": 1 }"), "mp_cost"));
+}
+
+static void TestMagicDungeons()
+{
+	Section("魔法の評価用ダンジョンと宝箱の魔法 ID");
+	MagicTable t;
+	std::string error;
+	CHECK(LoadMagicTable(DataPath("Magic.json"), t, error));
+	EnemyTable enemies;
+	CHECK(LoadEnemyTable(DataPath("Enemy.json"), enemies, error));
+
+	const std::string dungeonDir = g_gameDir + "/Assets/MagicDungeon/Dungeons/";
+
+	// 評価用ダンジョン: 検証を通り、宝箱 a / b / c が FireBall / WindCutter / Holy
+	{
+		DungeonData d;
+		const bool ok = LoadDungeonData(dungeonDir + "DungeonTest_Magic.dungeon.json", d, error);
+		if (!ok) { std::printf("  エラー: %s\n", error.c_str()); }
+		CHECK(ok);
+		if (ok)
+		{
+			CHECK(d.width == 16 && d.height == 10);
+			CHECK(d.startX == 1 && d.startY == 4 && d.stairsX == 14 && d.stairsY == 8);
+			CHECK(d.doors.empty());
+			CHECK(d.chests.size() == 3);
+			for (const DungeonData::Chest& c : d.chests) { CHECK(t.IndexOf(c.magic) >= 0); }
+			CHECK(d.chests.size() == 3 && d.chests[0].id == 'a' && d.chests[0].magic == "FireBall");
+			CHECK(d.chests.size() == 3 && d.chests[1].id == 'b' && d.chests[1].magic == "WindCutter");
+			CHECK(d.chests.size() == 3 && d.chests[2].id == 'c' && d.chests[2].magic == "Holy");
+			CHECK(d.enemies.size() == 4);
+			for (const DungeonData::Enemy& e : d.enemies) { CHECK(enemies.Find(e.type) != nullptr && d.TileAt(e.x, e.y) == '.' && e.room == "R1"); }
+		}
+	}
+
+	// Dungeon01 の宝箱 a〜f
+	{
+		DungeonData d;
+		const bool ok = LoadDungeonData(dungeonDir + "Dungeon01.dungeon.json", d, error);
+		if (!ok) { std::printf("  エラー: %s\n", error.c_str()); }
+		CHECK(ok);
+		if (ok)
+		{
+			CHECK(d.chests.size() == 6);
+			for (const DungeonData::Chest& c : d.chests)
+			{
+				const bool found = t.IndexOf(c.magic) >= 0;
+				if (!found) { std::printf("    宝箱 %c の魔法 '%s' が Magic.json に無い\n", c.id, c.magic.c_str()); }
+				CHECK(found);
+			}
+		}
+	}
+}
+
+
 int main(int argc, char** argv)
 {
 	std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -608,6 +937,10 @@ int main(int argc, char** argv)
 	TestGrowthFormula();
 	TestAddExp();
 	TestGrowthValidation();
+	TestAcquireMagic();
+	TestAcquireMagicSlots();
+	TestMagicTable();
+	TestMagicDungeons();
 
 	std::printf("\n%d 項目中 %d 件失敗\n", g_checkCount, g_failCount);
 	return g_failCount == 0 ? 0 : 1;

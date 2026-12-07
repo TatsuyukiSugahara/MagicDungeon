@@ -2,12 +2,14 @@
 #include "DungeonSystems.h"
 #include "MagicDungeon/ECS/CombatComponents.h"
 #include "MagicDungeon/ECS/DungeonSessionComponent.h"
+#include "MagicDungeon/ECS/MagicComponents.h"
 #include "MagicDungeon/ECS/PlayerComponents.h"
 #include "MagicDungeon/Rules/Combat.h"
 #include "MagicDungeon/Rules/Growth.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 
 namespace app
@@ -20,6 +22,20 @@ namespace app
 			{
 				/** 頭上の文字を出す高さ(敵の見た目の大きさの上にこれだけ足す)[m] */
 				static constexpr float FLOATING_TEXT_HEAD_MARGIN = 0.3f;
+
+				/** ログの by= に出す物理攻撃の名前(書式は固定。05) */
+				static const char* HIT_BY_MELEE = "Melee";
+
+
+				/** このフレームの命中判定に使う敵 1 体(System の中で構造を変えないので、ポインタはこの System の間有効) */
+				struct EnemyTarget
+				{
+					aq::ecs::EntityHandle        handle;
+					EnemyComponent*              enemy     = nullptr;
+					MoverComponent*              mover     = nullptr;
+					aq::ecs::TransformComponent* transform = nullptr;
+					const EnemyDef*              def       = nullptr;
+				};
 
 
 				/**
@@ -88,6 +104,16 @@ namespace app
 						notification->Push(text);
 					}
 				}
+
+
+				/** ログの by= に出す魔法 ID(表に無ければ "?") */
+				const char* GetMagicId(const MagicTable* magicTable, const int32_t magicIndex)
+				{
+					if (magicTable == nullptr || magicIndex < 0 || magicIndex >= static_cast<int32_t>(magicTable->magics.size())) {
+						return "?";
+					}
+					return magicTable->magics[static_cast<size_t>(magicIndex)].id.c_str();
+				}
 			}
 
 
@@ -112,71 +138,145 @@ namespace app
 
 				const EnemyTable&  enemyTable = *session->enemyTable;
 				const GrowthTable& growth     = *session->growth;
+				const MagicTable*  magicTable = session->magicTable.get();
 				const float        playerX    = playerTransform->position.x;
 				const float        playerZ    = playerTransform->position.z;
 
-				// 1. プレイヤーの扇 × 敵の円。同じ 1 回の攻撃(通し番号)は同じ敵に 1 回だけ当たる。
+				// 命中判定の相手(倒れていない敵)を集める。倒れた印は下の処理の中でも立つので、使う直前にも確かめる。
+				std::vector<EnemyTarget> targets;
+				aq::ecs::Foreach<EnemyComponent, MoverComponent, aq::ecs::TransformComponent>(
+					[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover, aq::ecs::TransformComponent* transform)
+					{
+						if (enemy->state == EnemyState::Defeated) { return; }
+						if (enemy->defIndex < 0 || enemy->defIndex >= static_cast<int32_t>(enemyTable.enemies.size())) { return; }
+
+						EnemyTarget target;
+						target.handle    = entity.GetHandle();
+						target.enemy     = enemy;
+						target.mover     = mover;
+						target.transform = transform;
+						target.def       = &enemyTable.enemies[static_cast<size_t>(enemy->defIndex)];
+						targets.push_back(target);
+					});
+
+				// プレイヤーの攻撃が敵に当たったときの処理(物理・Cone・Nova・弾で共通。ダメージの出口を 1 か所にする。02 §6)。
+				// HP を減らし、文字を出し、HP 0 なら撃破(倒れた印 + 破棄 + 撃破数 + 経験値)、残ればひるませる。
+				// 倒れた印を立てた敵は、このあとの処理(弾・同じフレームの別の攻撃)でも当たらないので、撃破と経験値は 1 回だけ。
+				auto applyHit = [&](EnemyTarget& target, const int32_t damage, const char* by, float awayX, float awayZ)
+				{
+					EnemyComponent& enemy = *target.enemy;
+					const EnemyDef& def   = *target.def;
+					const float     x     = target.transform->position.x;
+					const float     z     = target.transform->position.z;
+
+					enemy.hp = std::max(0, enemy.hp - damage);
+
+					// 自動確認用。書式は固定(05)。
+					aq::StartupMarkf("[md] hit: attacker=player target=%s#%d damage=%d hp=%d by=%s",
+					                 def.id.c_str(), enemy.enemyIndex, damage, enemy.hp, by);
+
+					RequestFloatingText(damage, aq::math::Vector3(x, def.scale + FLOATING_TEXT_HEAD_MARGIN, z));
+
+					if (enemy.hp <= 0) {
+						// 倒れた印を立て、同時に破棄を積む(反映はこのフレームの System がすべて終わったあと)。
+						enemy.state              = EnemyState::Defeated;
+						enemy.stateTimer         = 0.0f;
+						target.mover->velocity   = aq::math::Vector3::Zero;
+						context.RequestDestroyEntity(target.handle);
+						result->killCount += 1;
+						aq::StartupMarkf("[md] defeated: %s#%d", def.id.c_str(), enemy.enemyIndex);
+
+						// 経験値はとどめのここで 1 回だけ入る(倒れた印の付いた敵は呼ぶ側で弾くので二重に渡さない)。
+						GrantExp(*playerStats, notification, static_cast<int>(std::lround(def.exp)), growth);
+						return;
+					}
+
+					// ひるむ(01 §2.4)。押される向きは呼ぶ側が決める(長さ 0 なら押さない向きのまま)。
+					const float awayLength = std::sqrt(awayX * awayX + awayZ * awayZ);
+					if (awayLength > 1.0e-4f) {
+						awayX /= awayLength;
+						awayZ /= awayLength;
+					}
+					enemy.state      = EnemyState::Stagger;
+					enemy.stateTimer = def.staggerTime;
+					enemy.knockbackX = awayX;
+					enemy.knockbackZ = awayZ;
+				};
+
+				// 1. プレイヤーの AttackIntent(物理の扇・魔法の Cone の扇・Nova の円)× 敵の円。
+				//    同じ 1 回の攻撃(通し番号)は同じ敵に 1 回だけ当たる。
 				//    倒れた敵(印のあるもの)は、このあとの処理でも次のフレーム以降も当たらない(02 §3.3)。
-				if (playerIntent->shape == AttackShape::Fan) {
-					const AttackIntentComponent& fan = *playerIntent;
+				if (playerIntent->shape == AttackShape::Fan || playerIntent->shape == AttackShape::Circle) {
+					const AttackIntentComponent& intent  = *playerIntent;
+					const bool                   isMagic = intent.magicIndex >= 0;
+					const char*                  by      = isMagic ? GetMagicId(magicTable, intent.magicIndex) : HIT_BY_MELEE;
 
-					aq::ecs::Foreach<EnemyComponent, MoverComponent, aq::ecs::TransformComponent>(
-						[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover, aq::ecs::TransformComponent* transform)
-						{
-							if (enemy->state == EnemyState::Defeated) { return; }
-							if (enemy->lastHitPlayerSerial == fan.serial) { return; }
-							if (enemy->defIndex < 0 || enemy->defIndex >= static_cast<int32_t>(enemyTable.enemies.size())) { return; }
-							const EnemyDef& def = enemyTable.enemies[static_cast<size_t>(enemy->defIndex)];
+					for (EnemyTarget& target : targets) {
+						EnemyComponent& enemy = *target.enemy;
+						if (enemy.state == EnemyState::Defeated) { continue; }
+						if (enemy.lastHitPlayerSerial == intent.serial) { continue; }
 
-							const float x = transform->position.x;
-							const float z = transform->position.z;
-							if (!rules::IsCircleInFan(fan.centerX, fan.centerZ, fan.yaw, fan.radius, fan.angleDeg, x, z, mover->radius)) { return; }
+						const float x      = target.transform->position.x;
+						const float z      = target.transform->position.z;
+						const float radius = target.mover->radius;
+						const bool  hit    = (intent.shape == AttackShape::Fan)
+						                   ? rules::IsCircleInFan(intent.centerX, intent.centerZ, intent.yaw, intent.radius, intent.angleDeg, x, z, radius)
+						                   : rules::IsCircleOverlap(intent.centerX, intent.centerZ, intent.radius, x, z, radius);
+						if (!hit) { continue; }
 
-							enemy->lastHitPlayerSerial = fan.serial;
+						enemy.lastHitPlayerSerial = intent.serial;
 
-							const int32_t damage = rules::CalcMeleeDamage(fan.attack, def.defense);
-							enemy->hp = std::max(0, enemy->hp - damage);
+						const int32_t damage = isMagic
+						                     ? rules::CalcMagicDamage(intent.magicPower, intent.attack, target.def->defense)
+						                     : rules::CalcMeleeDamage(intent.attack, target.def->defense);
 
-							// 自動確認用。書式は固定(05)。
-							aq::StartupMarkf("[md] hit: attacker=player target=%s#%d damage=%d hp=%d",
-							                 def.id.c_str(), enemy->enemyIndex, damage, enemy->hp);
-
-							RequestFloatingText(damage, aq::math::Vector3(x, def.scale + FLOATING_TEXT_HEAD_MARGIN, z));
-
-							if (enemy->hp <= 0) {
-								// 倒れた印を立て、同時に破棄を積む(反映はこのフレームの System がすべて終わったあと)。
-								enemy->state      = EnemyState::Defeated;
-								enemy->stateTimer = 0.0f;
-								mover->velocity   = aq::math::Vector3::Zero;
-								context.RequestDestroyEntity(entity.GetHandle());
-								result->killCount += 1;
-								aq::StartupMarkf("[md] defeated: %s#%d", def.id.c_str(), enemy->enemyIndex);
-
-								// 経験値はとどめのここで 1 回だけ入る(倒れた印の付いた敵は上で弾くので二重に渡さない)。
-								GrantExp(*playerStats, notification, static_cast<int>(std::lround(def.exp)), growth);
-								return;
-							}
-
-							// ひるむ(01 §2.4)。押される向きは殴った位置から敵へ。
-							float awayX = x - playerX;
-							float awayZ = z - playerZ;
-							const float awayLength = std::sqrt(awayX * awayX + awayZ * awayZ);
-							if (awayLength > 1.0e-4f) {
-								awayX /= awayLength;
-								awayZ /= awayLength;
-							} else {
-								awayX = std::sin(fan.yaw);
-								awayZ = std::cos(fan.yaw);
-							}
-							enemy->state      = EnemyState::Stagger;
-							enemy->stateTimer = def.staggerTime;
-							enemy->knockbackX = awayX;
-							enemy->knockbackZ = awayZ;
-						});
+						// 押される向きは攻撃の中心から敵へ。重なっていれば攻撃の向き。
+						float awayX = x - playerX;
+						float awayZ = z - playerZ;
+						if (awayX * awayX + awayZ * awayZ <= 1.0e-8f) {
+							awayX = std::sin(intent.yaw);
+							awayZ = std::cos(intent.yaw);
+						}
+						applyHit(target, damage, by, awayX, awayZ);
+					}
 				}
 				playerIntent->shape = AttackShape::None;
 
-				// 2. 敵の円 × プレイヤーの円。無敵時間中は当たらない。このフレームに倒れた敵の攻撃は出ない。
+				// 2. 消えていない弾 × 敵の円。弾は最初に当たった敵 1 体(重なった中で一番近い敵)で消える。
+				//    消えた印を立てるので、同じ弾が 2 回当たることはない。消えた弾(ProjectileSystem が壁で消したもの)は無視する。
+				aq::ecs::Foreach<ProjectileComponent, aq::ecs::TransformComponent>(
+					[&](const aq::ecs::Entity& entity, ProjectileComponent* projectile, aq::ecs::TransformComponent* transform)
+					{
+						if (projectile->consumed) { return; }
+
+						const float  px      = transform->position.x;
+						const float  pz      = transform->position.z;
+						EnemyTarget* nearest = nullptr;
+						float        nearestDistSq = 0.0f;
+						for (EnemyTarget& target : targets) {
+							if (target.enemy->state == EnemyState::Defeated) { continue; }
+
+							const float x = target.transform->position.x;
+							const float z = target.transform->position.z;
+							if (!rules::IsCircleOverlap(px, pz, projectile->radius, x, z, target.mover->radius)) { continue; }
+
+							const float distSq = (x - px) * (x - px) + (z - pz) * (z - pz);
+							if (nearest == nullptr || distSq < nearestDistSq) {
+								nearest       = &target;
+								nearestDistSq = distSq;
+							}
+						}
+						if (nearest == nullptr) { return; }
+
+						// 命中した弾: 消えた印を立て、同時に破棄を積む(02 §3.3)。
+						projectile->consumed = true;
+						context.RequestDestroyEntity(entity.GetHandle());
+
+						const int32_t damage = rules::CalcMagicDamage(projectile->power, projectile->magicStat, nearest->def->defense);
+						applyHit(*nearest, damage, GetMagicId(magicTable, projectile->magicIndex), projectile->velocityX, projectile->velocityZ);
+					});
+
+				// 3. 敵の円 × プレイヤーの円。無敵時間中は当たらない。このフレームに倒れた敵の攻撃は出ない。
 				aq::ecs::Foreach<EnemyComponent, AttackIntentComponent>(
 					[&](const aq::ecs::Entity&, EnemyComponent* enemy, AttackIntentComponent* intent)
 					{
