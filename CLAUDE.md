@@ -7,7 +7,7 @@
 ## 基本方針
 
 - 応答・コメント・コミットメッセージ・設計書は**日本語**。
-- **設計書が正本**。ゲーム固有は `Game/Design/MagicDungeon/`(まず `README.md`)、エンジンの機構・契約は `Engine/設計書/`
+- **設計書が正本**。ゲーム固有は `Game/Docs/`(まず `README.md`)、エンジンの機構・契約は `Engine/設計書/`
   (索引は `Engine/設計書/README.md`)。推測で設計せず、実コードを読んで書く。同じ内容を 2 つの設計書に書かない。
 - Claude の memory(`~/.claude/`)はリポジトリに入れない。別 PC へ引き継ぐ知見は設計書へ書く。
 - C++ は **`.h` と `.cpp` を対**で作る(データだけのヘッダに `.cpp` は不要)。整数は `size_t` / `int` ではなく
@@ -25,7 +25,7 @@
 | `Engine/` | aqEngine(サブモジュール)。`Engine/aqEngine/` がソース、`Engine/Editor/` がエディタ |
 | `Game/Application/` | ゲームのコード(`app` 名前空間。`GameModule` が AppHost のモジュール) |
 | `Game/Assets/` | ゲームのアセット |
-| `Game/Design/MagicDungeon/` | ゲームの設計書 |
+| `Game/Docs/` | ゲームの設計書 |
 | `Game/Tools/` | アセット生成スクリプト(Python) |
 | `Android/AndroidManifest.xml` | Android のマニフェスト(label と package) |
 

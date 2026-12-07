@@ -38,7 +38,7 @@ AquaDash のファイルとは名前とフォルダを分ける。
 
 ```
 Game/
-├── Design/MagicDungeon/            … 本設計書一式(このフォルダ)
+├── Docs/                           … 本設計書一式(このフォルダ)
 ├── Application/
 │   ├── MagicDungeonModule.*        … IAppModule。起動・システム登録・描画設定
 │   ├── Flow/                       … DungeonFlow と状態(Title / Loading / InGame / Clear / GameOver)
