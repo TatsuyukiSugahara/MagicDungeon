@@ -20,7 +20,7 @@ namespace app
 			 */
 			inline aq::math::Vector4 GetAttributeColor(const AttributeTable* table, const Attribute attribute)
 			{
-				const int index = static_cast<int>(attribute);
+				const int32_t index = static_cast<int32_t>(attribute);
 				if (table == nullptr || index < 0 || index >= ATTRIBUTE_COUNT) { return ATTRIBUTE_FALLBACK_COLOR; }
 
 				const float* rgb = table->colors[index];

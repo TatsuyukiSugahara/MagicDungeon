@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 
 
 namespace app
@@ -8,10 +9,10 @@ namespace app
 		namespace rules
 		{
 			/** 所持できる魔法の最大数(01 §4.3。魔法は 6 種類) */
-			static constexpr int MAGIC_OWNED_MAX = 6;
+			static constexpr int32_t MAGIC_OWNED_MAX = 6;
 
 			/** スロットの数(01 §4.1) */
-			static constexpr int MAGIC_SLOT_COUNT = 3;
+			static constexpr int32_t MAGIC_SLOT_COUNT = 3;
 
 
 			/**
@@ -22,14 +23,14 @@ namespace app
 			struct MagicInventory
 			{
 				/** 所持魔法リスト。入手順。先頭 ownedCount 個が有効。同じ魔法は 1 つまで(U-02) */
-				int owned[MAGIC_OWNED_MAX] = { -1, -1, -1, -1, -1, -1 };
-				int ownedCount = 0;
+				int8_t  owned[MAGIC_OWNED_MAX] = { -1, -1, -1, -1, -1, -1 };
+				uint8_t ownedCount = 0;
 
 				/** スロット。所持魔法の添字か、空(-1)。同じ魔法を 2 つのスロットに入れない */
-				int slots[MAGIC_SLOT_COUNT] = { -1, -1, -1 };
+				int8_t  slots[MAGIC_SLOT_COUNT] = { -1, -1, -1 };
 
 				/** 選択中のスロット(0〜2)。魔法ボタンで撃つのはこのスロットの魔法 */
-				int selectedSlot = 0;
+				int32_t selectedSlot = 0;
 
 				/** 魔法ごとの再使用待ちの残り [秒]。owned と同じ並び(owned[i] の魔法の残りが cooldown[i])。
 				    スロットを移しても魔法についていく(01 §4.3) */
@@ -50,7 +51,7 @@ namespace app
 			struct AcquireOutcome
 			{
 				AcquireResult result = AcquireResult::ListOnly;
-				int           slot   = -1;   // SlotAssigned のとき、入ったスロット(0〜2)
+				int32_t           slot   = -1;   // SlotAssigned のとき、入ったスロット(0〜2)
 			};
 
 
@@ -63,10 +64,10 @@ namespace app
 			 * - 所持が MAGIC_OWNED_MAX に達していて新しい魔法を足せないときは、何も変えず ListOnly を返す(MagicTable が 6 種なので通常は起きない)。
 			 * @param magicIndex MagicTable の添字(0 以上)
 			 */
-			AcquireOutcome AcquireMagic(MagicInventory& inventory, const int magicIndex);
+			AcquireOutcome AcquireMagic(MagicInventory& inventory, const int32_t magicIndex);
 
 			/** 所持魔法リストの中で magicIndex を持つ位置(owned の添字)。持っていなければ -1 */
-			int FindOwned(const MagicInventory& inventory, const int magicIndex);
+			int32_t FindOwned(const MagicInventory& inventory, const int32_t magicIndex);
 
 			/**
 			 * スロットに魔法を入れる(01 §4.3)。slot は 0〜2、magicIndex は所持している魔法。
@@ -75,13 +76,13 @@ namespace app
 			 * - selectedSlot と cooldown は変えない(再使用待ちは魔法についていく)。
 			 * @return 何か変わったら true。未所持・範囲外・同じスロットに同じ魔法(変化なし)は false
 			 */
-			bool AssignSlot(MagicInventory& inventory, const int slot, const int magicIndex);
+			bool AssignSlot(MagicInventory& inventory, const int32_t slot, const int32_t magicIndex);
 
 			/** スロットを空(-1)にする。範囲外・すでに空なら false(変化なし) */
-			bool ClearSlot(MagicInventory& inventory, const int slot);
+			bool ClearSlot(MagicInventory& inventory, const int32_t slot);
 
 			/** 2 つのスロットの中身を入れ替える。範囲外・a == b なら false(変化なし)。空どうしでも中身が同じなら変化なしの false */
-			bool SwapSlots(MagicInventory& inventory, const int slotA, const int slotB);
+			bool SwapSlots(MagicInventory& inventory, const int32_t slotA, const int32_t slotB);
 		}
 	}
 }

@@ -30,11 +30,11 @@ namespace app
 			}
 
 
-			/** n 個の数値からなる配列を int で読む */
-			bool ReadIntArray(const JsonValue& v, size_t n, int* out)
+			/** n 個の数値からなる配列を int32_t で読む */
+			bool ReadIntArray(const JsonValue& v, uint32_t n, int32_t* out)
 			{
 				if (!v.IsArray() || v.Size() != n) { return false; }
-				for (size_t i = 0; i < n; ++i)
+				for (uint32_t i = 0; i < n; ++i)
 				{
 					if (!v[i].IsNumber()) { return false; }
 					out[i] = v[i].AsInt();
@@ -94,28 +94,28 @@ namespace app
 			const JsonValue& map = root["map"];
 			if (!map.IsArray() || map.Size() == 0) { return Fail(path, "map", "1 行以上の文字列の配列ではありません", error); }
 
-			int sCount = 0;
-			int gCount = 0;
-			for (size_t y = 0; y < map.Size(); ++y)
+			int32_t sCount = 0;
+			int32_t gCount = 0;
+			for (uint32_t y = 0; y < map.Size(); ++y)
 			{
 				const std::string rowName = "map[" + std::to_string(y) + "]";
 				if (!map[y].IsString()) { return Fail(path, rowName, "文字列ではありません", error); }
 				const std::string& row = map[y].AsString();
 				if (y == 0)
 				{
-					d.width = static_cast<int>(row.size());
+					d.width = static_cast<int32_t>(row.size());
 					if (d.width == 0) { return Fail(path, rowName, "空の行です", error); }
 				}
-				else if (static_cast<int>(row.size()) != d.width)
+				else if (static_cast<int32_t>(row.size()) != d.width)
 				{
 					return Fail(path, rowName, "行の長さが違います(" + std::to_string(row.size()) + "。先頭行は " + std::to_string(d.width) + ")", error);
 				}
 
-				for (size_t x = 0; x < row.size(); ++x)
+				for (uint32_t x = 0; x < static_cast<uint32_t>(row.size()); ++x)
 				{
 					const char c = row[x];
-					if (c == 'S')      { ++sCount; d.startX  = static_cast<int>(x); d.startY  = static_cast<int>(y); }
-					else if (c == 'G') { ++gCount; d.stairsX = static_cast<int>(x); d.stairsY = static_cast<int>(y); }
+					if (c == 'S')      { ++sCount; d.startX  = static_cast<int32_t>(x); d.startY  = static_cast<int32_t>(y); }
+					else if (c == 'G') { ++gCount; d.stairsX = static_cast<int32_t>(x); d.stairsY = static_cast<int32_t>(y); }
 					else if (c != '#' && c != '.' && !IsDoorChar(c) && !IsChestChar(c))
 					{
 						return Fail(path, rowName, "定義されていない文字 '" + std::string(1, c) + "' があります(列 " + std::to_string(x) + ")", error);
@@ -123,19 +123,19 @@ namespace app
 				}
 				d.map.push_back(row);
 			}
-			d.height = static_cast<int>(map.Size());
+			d.height = static_cast<int32_t>(map.Size());
 			if (sCount != 1) { return Fail(path, "map", "スタート S がちょうど 1 つではありません(" + std::to_string(sCount) + " 個)", error); }
 			if (gCount != 1) { return Fail(path, "map", "階段 G がちょうど 1 つではありません(" + std::to_string(gCount) + " 個)", error); }
 
 			// ---- rooms ----
 			const JsonValue* rooms = nullptr;
 			if (!GetOptionalArray(root, "rooms", path, rooms, error)) { return false; }
-			for (size_t i = 0; rooms && i < rooms->Size(); ++i)
+			for (uint32_t i = 0; rooms && i < rooms->Size(); ++i)
 			{
 				const JsonValue& r = (*rooms)[i];
 				const std::string name = "rooms[" + std::to_string(i) + "]";
 				DungeonData::Room room;
-				int rect[4] = {};
+				int32_t rect[4] = {};
 				if (!r.IsObject() || !r["id"].IsString() || r["id"].AsString().empty()) { return Fail(path, name + ".id", "空でない文字列ではありません", error); }
 				room.id = r["id"].AsString();
 				if (!r.Contains("rect") || !ReadIntArray(r["rect"], 4, rect)) { return Fail(path, name + ".rect", "[x0, y0, x1, y1] の数値 4 つではありません", error); }
@@ -151,7 +151,7 @@ namespace app
 			// ---- doors ----
 			const JsonValue* doors = nullptr;
 			if (!GetOptionalArray(root, "doors", path, doors, error)) { return false; }
-			for (size_t i = 0; doors && i < doors->Size(); ++i)
+			for (uint32_t i = 0; doors && i < doors->Size(); ++i)
 			{
 				const JsonValue& v = (*doors)[i];
 				const std::string name = "doors[" + std::to_string(i) + "]";
@@ -170,7 +170,7 @@ namespace app
 			// ---- chests ----
 			const JsonValue* chests = nullptr;
 			if (!GetOptionalArray(root, "chests", path, chests, error)) { return false; }
-			for (size_t i = 0; chests && i < chests->Size(); ++i)
+			for (uint32_t i = 0; chests && i < chests->Size(); ++i)
 			{
 				const JsonValue& v = (*chests)[i];
 				const std::string name = "chests[" + std::to_string(i) + "]";
@@ -186,9 +186,9 @@ namespace app
 			}
 
 			// ---- 地図の文字と doors / chests の突き合わせ ----
-			for (int y = 0; y < d.height; ++y)
+			for (int32_t y = 0; y < d.height; ++y)
 			{
-				for (int x = 0; x < d.width; ++x)
+				for (int32_t x = 0; x < d.width; ++x)
 				{
 					const char c = d.TileAt(x, y);
 					if (IsDoorChar(c))
@@ -221,12 +221,12 @@ namespace app
 			// ---- enemies ----
 			const JsonValue* enemies = nullptr;
 			if (!GetOptionalArray(root, "enemies", path, enemies, error)) { return false; }
-			for (size_t i = 0; enemies && i < enemies->Size(); ++i)
+			for (uint32_t i = 0; enemies && i < enemies->Size(); ++i)
 			{
 				const JsonValue& v = (*enemies)[i];
 				const std::string name = "enemies[" + std::to_string(i) + "]";
 				DungeonData::Enemy enemy;
-				int pos[2] = {};
+				int32_t pos[2] = {};
 				if (!v.IsObject() || !v["type"].IsString() || v["type"].AsString().empty()) { return Fail(path, name + ".type", "項目がない、または空でない文字列ではありません", error); }
 				enemy.type = v["type"].AsString();
 				if (!v.Contains("pos") || !ReadIntArray(v["pos"], 2, pos)) { return Fail(path, name + ".pos", "[x, y] の数値 2 つではありません", error); }

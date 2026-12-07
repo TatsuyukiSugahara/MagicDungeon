@@ -13,14 +13,14 @@ namespace app
 			namespace
 			{
 				/** level を 1〜maxLevel に丸める */
-				int ClampLevel(const int level, const GrowthTable& growth)
+				int32_t ClampLevel(const int32_t level, const GrowthTable& growth)
 				{
 					return std::max(1, std::min(level, std::max(1, growth.maxLevel)));
 				}
 
 
 				/** その level の表の行(無ければ nullptr) */
-				const GrowthTableRow* FindRow(const int level, const GrowthTable& growth)
+				const GrowthTableRow* FindRow(const int32_t level, const GrowthTable& growth)
 				{
 					for (const GrowthTableRow& row : growth.table)
 					{
@@ -31,22 +31,22 @@ namespace app
 			}
 
 
-			int NextExp(const int level, const GrowthTable& growth)
+			int32_t NextExp(const int32_t level, const GrowthTable& growth)
 			{
-				const int lv = ClampLevel(level, growth);
+				const int32_t lv = ClampLevel(level, growth);
 				const GrowthTableRow* row = FindRow(lv, growth);
 				if (row != nullptr && row->nextExp.has_value())
 				{
-					return static_cast<int>(std::lround(*row->nextExp));
+					return static_cast<int32_t>(std::lround(*row->nextExp));
 				}
 				const double v = static_cast<double>(growth.expA) * std::pow(static_cast<double>(lv), static_cast<double>(growth.expB));
-				return static_cast<int>(std::llround(v));
+				return static_cast<int32_t>(std::llround(v));
 			}
 
 
-			PlayerStats6 StatsAtLevel(const int level, const GrowthTable& growth)
+			PlayerStats6 StatsAtLevel(const int32_t level, const GrowthTable& growth)
 			{
-				const int lv = ClampLevel(level, growth);
+				const int32_t lv = ClampLevel(level, growth);
 				const float n = static_cast<float>(lv - 1);
 
 				PlayerStats6 s;
@@ -70,16 +70,16 @@ namespace app
 			}
 
 
-			int AddExp(int& level, int& exp, const int gained, const GrowthTable& growth)
+			int32_t AddExp(int32_t& level, int32_t& exp, const int32_t gained, const GrowthTable& growth)
 			{
 				if (gained <= 0) { return 0; }
 
-				const int maxLevel = std::max(1, growth.maxLevel);
-				int ups = 0;
+				const int32_t maxLevel = std::max(1, growth.maxLevel);
+				int32_t ups = 0;
 				exp += gained;
 				while (level < maxLevel)
 				{
-					const int need = std::max(1, NextExp(level, growth));
+					const int32_t need = std::max(1, NextExp(level, growth));
 					if (exp < need) { break; }
 					exp -= need;
 					++level;

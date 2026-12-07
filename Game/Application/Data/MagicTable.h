@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -40,17 +41,17 @@ namespace app
 
 		/**
 		 * Magic.json の読み込み結果。読み込んだあとは変更しない値として共有する。
-		 * 魔法は「表の中の添字(int)」で指す(所持・スロット・弾・ログに使う)。
+		 * 魔法は「表の中の添字(int32_t)」で指す(所持・スロット・弾・ログに使う)。
 		 */
 		struct MagicTable
 		{
 			std::vector<MagicDef> magics;
 
 			/** id で引いて添字を返す。無ければ -1 */
-			int IndexOf(const std::string& id) const
+			int32_t IndexOf(const std::string& id) const
 			{
-				for (size_t i = 0; i < magics.size(); ++i) {
-					if (magics[i].id == id) { return static_cast<int>(i); }
+				for (uint32_t i = 0; i < static_cast<uint32_t>(magics.size()); ++i) {
+					if (magics[i].id == id) { return static_cast<int32_t>(i); }
 				}
 				return -1;
 			}

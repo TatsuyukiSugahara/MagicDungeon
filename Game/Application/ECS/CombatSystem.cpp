@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "DungeonSystems.h"
+#include "CombatSystem.h"
 #include "ECS/CombatComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
@@ -77,16 +77,16 @@ namespace app
 				 * レベルが上がったら新しいレベルの値でステータスを計算し直し、最大 HP / MP が増えた分を現在値にも足す。
 				 * healOnLevelUp ならそのあと全回復する。通知は最終レベルで 1 件だけ積む(複数レベル同時でも 1 件)。
 				 */
-				void GrantExp(PlayerStatsComponent& stats, NotificationComponent* notification, const int gained, const GrowthTable& growth)
+				void GrantExp(PlayerStatsComponent& stats, NotificationComponent* notification, const int32_t gained, const GrowthTable& growth)
 				{
 					if (gained <= 0) { return; }
 
 					const int32_t oldMaxHp = stats.maxHp;
 					const int32_t oldMaxMp = stats.maxMp;
 
-					int       level  = stats.level;
-					int       exp    = stats.exp;
-					const int levels = rules::AddExp(level, exp, gained, growth);
+					int32_t       level  = stats.level;
+					int32_t       exp    = stats.exp;
+					const int32_t levels = rules::AddExp(level, exp, gained, growth);
 					stats.level = level;
 					stats.exp   = exp;
 
@@ -128,7 +128,7 @@ namespace app
 					if (magicTable == nullptr || magicIndex < 0 || magicIndex >= static_cast<int32_t>(magicTable->magics.size())) {
 						return "?";
 					}
-					return magicTable->magics[static_cast<size_t>(magicIndex)].id.c_str();
+					return magicTable->magics[static_cast<uint32_t>(magicIndex)].id.c_str();
 				}
 			}
 
@@ -176,7 +176,7 @@ namespace app
 						target.enemy     = enemy;
 						target.mover     = mover;
 						target.transform = transform;
-						target.def       = &enemyTable.enemies[static_cast<size_t>(enemy->defIndex)];
+						target.def       = &enemyTable.enemies[static_cast<uint32_t>(enemy->defIndex)];
 						targets.push_back(target);
 					});
 
@@ -220,7 +220,7 @@ namespace app
 						aq::StartupMarkf("[md] defeated: %s#%d", def.id.c_str(), enemy.enemyIndex);
 
 						// 経験値はとどめのここで 1 回だけ入る(倒れた印の付いた敵は呼ぶ側で弾くので二重に渡さない)。
-						GrantExp(*playerStats, notification, static_cast<int>(std::lround(def.exp)), growth);
+						GrantExp(*playerStats, notification, static_cast<int32_t>(std::lround(def.exp)), growth);
 						return;
 					}
 
@@ -331,7 +331,7 @@ namespace app
 
 						const char* typeId = "?";
 						if (enemy->defIndex >= 0 && enemy->defIndex < static_cast<int32_t>(enemyTable.enemies.size())) {
-							typeId = enemyTable.enemies[static_cast<size_t>(enemy->defIndex)].id.c_str();
+							typeId = enemyTable.enemies[static_cast<uint32_t>(enemy->defIndex)].id.c_str();
 						}
 						// 自動確認用。書式は固定(05)。
 						aq::StartupMarkf("[md] hit: attacker=%s#%d target=player damage=%d hp=%d",

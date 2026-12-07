@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -17,7 +18,7 @@ namespace app
 			struct Room
 			{
 				std::string id;
-				int x0 = 0, y0 = 0, x1 = 0, y1 = 0;   // 両端を含むマス
+				int32_t x0 = 0, y0 = 0, x1 = 0, y1 = 0;   // 両端を含むマス
 			};
 
 			struct Door
@@ -35,7 +36,7 @@ namespace app
 			struct Enemy
 			{
 				std::string type;
-				int         x = 0, y = 0;
+				int32_t         x = 0, y = 0;
 				std::string room;                     // 空なら部屋に属さない
 			};
 
@@ -43,25 +44,25 @@ namespace app
 			float                    tileSize   = 2.0f;
 			float                    wallHeight = 3.0f;
 			std::vector<std::string> map;             // 全行同じ長さ
-			int                      width  = 0;
-			int                      height = 0;
-			int                      startX = 0, startY = 0;
-			int                      stairsX = 0, stairsY = 0;
+			int32_t                      width  = 0;
+			int32_t                      height = 0;
+			int32_t                      startX = 0, startY = 0;
+			int32_t                      stairsX = 0, stairsY = 0;
 			std::vector<Room>        rooms;
 			std::vector<Door>        doors;
 			std::vector<Chest>       chests;
 			std::vector<Enemy>       enemies;
 
 			/** マスの文字。範囲外は '#'(壁)として返す */
-			char TileAt(int x, int y) const
+			char TileAt(int32_t x, int32_t y) const
 			{
 				if (x < 0 || y < 0 || x >= width || y >= height) { return '#'; }
-				return map[static_cast<size_t>(y)][static_cast<size_t>(x)];
+				return map[static_cast<uint32_t>(y)][static_cast<uint32_t>(x)];
 			}
 
 			/** マスの中心のワールド X / Z。上の行ほど奥(+Z) */
-			float TileCenterX(int x) const { return (static_cast<float>(x) + 0.5f) * tileSize; }
-			float TileCenterZ(int y) const { return (static_cast<float>(height - 1 - y) + 0.5f) * tileSize; }
+			float TileCenterX(int32_t x) const { return (static_cast<float>(x) + 0.5f) * tileSize; }
+			float TileCenterZ(int32_t y) const { return (static_cast<float>(height - 1 - y) + 0.5f) * tileSize; }
 		};
 
 

@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <string>
 
 
@@ -9,7 +10,7 @@ namespace app
 		/**
 		 * 属性(01 §3.1)。敵は 7 種類のどれか、魔法は None 以外の 6 種類、物理攻撃は None の攻撃として扱う。
 		 */
-		enum class Attribute
+		enum class Attribute : uint8_t
 		{
 			None,
 			Fire,
@@ -21,7 +22,7 @@ namespace app
 		};
 
 		/** 属性の数(None を含む) */
-		static constexpr int ATTRIBUTE_COUNT = 7;
+		static constexpr int32_t ATTRIBUTE_COUNT = 7;
 
 		/** 属性 ID の文字列("None" / "Fire" / "Wind" / "Ice" / "Thunder" / "Light" / "Dark") */
 		const char* AttributeToString(const Attribute attribute);

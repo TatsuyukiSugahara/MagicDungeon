@@ -38,19 +38,19 @@ namespace app
 			bool ReadEffective(const JsonValue& section, const std::string& path, AttributeTable& table, std::string& error)
 			{
 				if (!CheckAttributeKeys(section, path, "effective", error)) { return false; }
-				for (int e = 0; e < ATTRIBUTE_COUNT; ++e)
+				for (int32_t e = 0; e < ATTRIBUTE_COUNT; ++e)
 				{
 					const std::string item = std::string("effective.") + ATTRIBUTE_NAMES[e];
 					if (!section.Contains(ATTRIBUTE_NAMES[e])) { return Fail(path, item, "項目がありません", error); }
 					const JsonValue& list = section[ATTRIBUTE_NAMES[e]];
 					if (!list.IsArray()) { return Fail(path, item, "配列ではありません", error); }
-					for (size_t i = 0; i < list.Size(); ++i)
+					for (uint32_t i = 0; i < list.Size(); ++i)
 					{
 						const std::string elem = item + "[" + std::to_string(i) + "]";
 						if (!list[i].IsString()) { return Fail(path, elem, "文字列ではありません", error); }
 						Attribute a = Attribute::None;
 						if (!ParseAttribute(list[i].AsString(), a)) { return Fail(path, elem, "知らない属性 ID '" + list[i].AsString() + "' です", error); }
-						bool& flag = table.effective[e][static_cast<int>(a)];
+						bool& flag = table.effective[e][static_cast<int32_t>(a)];
 						if (flag) { return Fail(path, elem, "属性 '" + list[i].AsString() + "' が重複しています", error); }
 						flag = true;
 					}
@@ -62,14 +62,14 @@ namespace app
 			bool ReadColors(const JsonValue& section, const std::string& path, AttributeTable& table, std::string& error)
 			{
 				if (!CheckAttributeKeys(section, path, "colors", error)) { return false; }
-				for (int a = 0; a < ATTRIBUTE_COUNT; ++a)
+				for (int32_t a = 0; a < ATTRIBUTE_COUNT; ++a)
 				{
 					const std::string item = std::string("colors.") + ATTRIBUTE_NAMES[a];
 					if (!section.Contains(ATTRIBUTE_NAMES[a])) { return Fail(path, item, "項目がありません", error); }
 					const JsonValue& rgb = section[ATTRIBUTE_NAMES[a]];
 					if (!rgb.IsArray()) { return Fail(path, item, "配列ではありません", error); }
 					if (rgb.Size() != 3) { return Fail(path, item, "数値 3 つ(r, g, b)ではありません", error); }
-					for (size_t i = 0; i < 3; ++i)
+					for (uint32_t i = 0; i < 3; ++i)
 					{
 						const std::string elem = item + "[" + std::to_string(i) + "]";
 						if (!rgb[i].IsNumber()) { return Fail(path, elem, "数値ではありません", error); }
@@ -85,7 +85,7 @@ namespace app
 
 		const char* AttributeToString(const Attribute attribute)
 		{
-			const int i = static_cast<int>(attribute);
+			const int32_t i = static_cast<int32_t>(attribute);
 			if (i < 0 || i >= ATTRIBUTE_COUNT) { return "None"; }
 			return ATTRIBUTE_NAMES[i];
 		}
@@ -93,7 +93,7 @@ namespace app
 
 		bool ParseAttribute(const std::string& text, Attribute& attribute)
 		{
-			for (int i = 0; i < ATTRIBUTE_COUNT; ++i)
+			for (int32_t i = 0; i < ATTRIBUTE_COUNT; ++i)
 			{
 				if (text == ATTRIBUTE_NAMES[i])
 				{

@@ -37,7 +37,7 @@ namespace app
 		{
 		private:
 			/** 待ったフレーム数 */
-			int frameCount_ = 0;
+			int32_t frameCount_ = 0;
 
 
 		public:
@@ -62,13 +62,13 @@ namespace app
 			/** 通知欄に出している通知(古い順)と、それぞれが消えるまでの残り時間 [秒] */
 			std::string notifications_[HUD_NOTIFICATION_COUNT];
 			float       notificationRemaining_[HUD_NOTIFICATION_COUNT] = {};
-			int         notificationCount_ = 0;
+			uint8_t         notificationCount_ = 0;
 
 			/** 魔法メニュー(04 §3)。開いている間は gameplayPaused。カーソルと欄は InGameState が持つ */
 			bool  menuOpen_        = false;
-			int   menuFocus_       = MAGIC_MENU_FOCUS_SLOTS;
-			int   menuSlotCursor_  = 0;
-			int   menuOwnedCursor_ = 0;
+			uint8_t   menuFocus_       = MAGIC_MENU_FOCUS_SLOTS;
+			uint8_t   menuSlotCursor_  = 0;
+			uint8_t   menuOwnedCursor_ = 0;
 			float prevStickY_      = 0.0f;   // スティック上下のエッジ検出用
 
 			/** かかった時間 [秒]。魔法メニューを開いている間は数えない(クリア画面に出す) */
@@ -104,7 +104,7 @@ namespace app
 		{
 		private:
 			/** 選択中の項目(MENU_RETRY / MENU_TITLE) */
-			int   cursor_     = 0;
+			uint8_t   cursor_     = 0;
 			float prevStickY_ = 0.0f;   // スティック上下のエッジ検出用
 
 

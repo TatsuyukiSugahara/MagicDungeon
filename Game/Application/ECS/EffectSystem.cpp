@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "DungeonSystems.h"
+#include "EffectSystem.h"
 #include "ECS/MagicComponents.h"
 
 

@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include "Data/GrowthTable.h"
 
 
@@ -14,14 +15,14 @@ namespace app
 			 * level は 1 以上(範囲外は 1 と maxLevel の間に丸める)。
 			 * 例(初期値の式): NextExp(1) = 10、NextExp(2) = 30、NextExp(5) = 131。
 			 */
-			int NextExp(const int level, const GrowthTable& growth);
+			int32_t NextExp(const int32_t level, const GrowthTable& growth);
 
 			/**
 			 * そのレベルのステータス(03 §3、01 §6.2)= base + perLevel × (level − 1)。
 			 * 表にそのレベルの行があれば、書いてある項目だけ置き換える(次のレベルは式に戻る。表の値から積み上げない)。
 			 * level は 1〜maxLevel に丸める。
 			 */
-			PlayerStats6 StatsAtLevel(const int level, const GrowthTable& growth);
+			PlayerStats6 StatsAtLevel(const int32_t level, const GrowthTable& growth);
 
 			/**
 			 * 経験値を足し、上がったレベルの数を返す(01 §6.2)。
@@ -30,7 +31,7 @@ namespace app
 			 * maxLevel に着いたら exp を 0 にして、それ以上は貯めない。gained が 0 以下なら何もしない。
 			 * @return 上がったレベル数(上がらなければ 0)
 			 */
-			int AddExp(int& level, int& exp, const int gained, const GrowthTable& growth);
+			int32_t AddExp(int32_t& level, int32_t& exp, const int32_t gained, const GrowthTable& growth);
 		}
 	}
 }

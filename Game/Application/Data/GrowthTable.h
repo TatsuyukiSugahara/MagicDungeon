@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -39,7 +40,7 @@ namespace app
 		 */
 		struct GrowthTableRow
 		{
-			int   level = 1;
+			int32_t   level = 1;
 			std::optional<float> nextExp;     // そのレベルから次へ上がるのに要る経験値
 			std::optional<float> maxHp;
 			std::optional<float> maxMp;
@@ -55,7 +56,7 @@ namespace app
 		 */
 		struct GrowthTable
 		{
-			int          maxLevel = 20;
+			int32_t          maxLevel = 20;
 			bool         healOnLevelUp = true;
 			float        mpRegenPerSec = 1.0f;
 			PlayerStats6 base;                     // レベル 1 の値

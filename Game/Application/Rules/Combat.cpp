@@ -19,26 +19,26 @@ namespace app
 
 
 				/** 小数を切り捨てて、下限 1 を掛けたダメージにする */
-				int ToDamage(const float value)
+				int32_t ToDamage(const float value)
 				{
-					return std::max(1, static_cast<int>(std::floor(value)));
+					return std::max(1, static_cast<int32_t>(std::floor(value)));
 				}
 			}
 
 
-			int CalcMeleeDamage(const float attack, const float enemyDefense)
+			int32_t CalcMeleeDamage(const float attack, const float enemyDefense)
 			{
 				return ToDamage(attack - enemyDefense / 2.0f);
 			}
 
 
-			int CalcMagicDamage(const float magicPower, const float magicStat, const float enemyDefense)
+			int32_t CalcMagicDamage(const float magicPower, const float magicStat, const float enemyDefense)
 			{
 				return ToDamage(magicPower * magicStat / 10.0f - enemyDefense / 4.0f);
 			}
 
 
-			int CalcEnemyDamage(const float enemyAttack, const float playerDefense)
+			int32_t CalcEnemyDamage(const float enemyAttack, const float playerDefense)
 			{
 				return ToDamage(enemyAttack - playerDefense / 2.0f);
 			}

@@ -133,12 +133,12 @@ namespace app
 
 			public:
 				/** 地図のマス [x, y](x は列、y は行)を通れない / 通れるにする。範囲外は何もしない */
-				void SetBlocked(const DungeonData& dungeon, const int x, const int y, const bool blocked)
+				void SetBlocked(const DungeonData& dungeon, const int32_t x, const int32_t y, const bool blocked)
 				{
 					if (x < 0 || y < 0 || x >= dungeon.width || y >= dungeon.height) { return; }
 
-					const size_t index = static_cast<size_t>(dungeon.height - 1 - y) * static_cast<size_t>(dungeon.width)
-					                   + static_cast<size_t>(x);
+					const uint32_t index = static_cast<uint32_t>(dungeon.height - 1 - y) * static_cast<uint32_t>(dungeon.width)
+					                     + static_cast<uint32_t>(x);
 					if (index >= blockedTiles.size()) { return; }
 					blockedTiles[index] = blocked ? 1 : 0;
 				}

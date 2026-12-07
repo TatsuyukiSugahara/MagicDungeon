@@ -212,11 +212,11 @@ namespace app
 					if (text == nullptr) { return false; }
 					if (writeCount - readCount >= NOTIFICATION_RING_COUNT) { return false; }
 
-					size_t length = std::strlen(text);
+					uint32_t length = static_cast<uint32_t>(std::strlen(text));
 					if (length >= NOTIFICATION_TEXT_SIZE) {
 						length = NOTIFICATION_TEXT_SIZE - 1;
 						// 続きのバイト(10xxxxxx)で切らない。
-						while (length > 0 && (static_cast<unsigned char>(text[length]) & 0xC0) == 0x80) { --length; }
+						while (length > 0 && (static_cast<uint8_t>(text[length]) & 0xC0) == 0x80) { --length; }
 					}
 
 					char* slot = texts[writeCount % NOTIFICATION_RING_COUNT];

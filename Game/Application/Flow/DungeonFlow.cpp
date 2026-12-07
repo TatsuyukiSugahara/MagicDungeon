@@ -8,7 +8,8 @@
 #include "ECS/CombatComponents.h"
 #include "ECS/DungeonObjectComponents.h"
 #include "ECS/DungeonSessionComponent.h"
-#include "ECS/DungeonSystems.h"
+#include "ECS/DungeonCameraSystem.h"
+#include "ECS/PlayerAnimationSystem.h"
 #include "ECS/MagicComponents.h"
 #include "ECS/PlayerComponents.h"
 #include "Flow/DungeonStates.h"
@@ -96,11 +97,11 @@ namespace app
 			/** 静的な壁だけの通れないマスの表を作る(rules::GridMap の並び。段 cz = height - 1 - y) */
 			void BuildBlockedTiles(const DungeonData& dungeon, std::vector<uint8_t>& out)
 			{
-				out.assign(static_cast<size_t>(dungeon.width) * static_cast<size_t>(dungeon.height), 0);
-				for (int y = 0; y < dungeon.height; ++y) {
-					const int cz = dungeon.height - 1 - y;
-					for (int x = 0; x < dungeon.width; ++x) {
-						out[static_cast<size_t>(cz) * static_cast<size_t>(dungeon.width) + static_cast<size_t>(x)] =
+				out.assign(static_cast<uint32_t>(dungeon.width) * static_cast<uint32_t>(dungeon.height), 0);
+				for (int32_t y = 0; y < dungeon.height; ++y) {
+					const int32_t cz = dungeon.height - 1 - y;
+					for (int32_t x = 0; x < dungeon.width; ++x) {
+						out[static_cast<uint32_t>(cz) * static_cast<uint32_t>(dungeon.width) + static_cast<uint32_t>(x)] =
 							IsWallTile(dungeon.TileAt(x, y)) ? 1 : 0;
 					}
 				}
@@ -111,7 +112,7 @@ namespace app
 			int32_t FindRoomIndex(const DungeonData& dungeon, const std::string& roomId)
 			{
 				if (roomId.empty()) { return -1; }
-				for (size_t r = 0; r < dungeon.rooms.size(); ++r) {
+				for (uint32_t r = 0; r < dungeon.rooms.size(); ++r) {
 					if (dungeon.rooms[r].id == roomId) { return static_cast<int32_t>(r); }
 				}
 				return -1;
@@ -301,8 +302,8 @@ namespace app
 
 				std::vector<aq::ecs::InstancePoint> floorPoints;
 				std::vector<aq::ecs::InstancePoint> wallPoints;
-				for (int y = 0; y < data.height; ++y) {
-					for (int x = 0; x < data.width; ++x) {
+				for (int32_t y = 0; y < data.height; ++y) {
+					for (int32_t x = 0; x < data.width; ++x) {
 						aq::ecs::InstancePoint point;
 						if (IsWallTile(data.TileAt(x, y))) {
 							point.position.Set(data.TileCenterX(x), data.wallHeight * 0.5f, data.TileCenterZ(y));
@@ -323,8 +324,8 @@ namespace app
 
 			// 宝箱と階段の印と扉。宝箱の中身は chests 配列の魔法 ID を魔法表の添字にして持たせる(開けるのは InteractSystem)。
 			// 扉はマスごとに 1 体(同じ扉 ID が複数マスにまたがる)。開く条件の部屋は rooms の添字にして持たせる(開けるのは DoorSystem)。
-			for (int y = 0; y < data.height; ++y) {
-				for (int x = 0; x < data.width; ++x) {
+			for (int32_t y = 0; y < data.height; ++y) {
+				for (int32_t x = 0; x < data.width; ++x) {
 					const char tile = data.TileAt(x, y);
 					if (IsDoorTile(tile)) {
 						int32_t roomIndex = -1;
@@ -372,18 +373,18 @@ namespace app
 
 			// 敵(02 §3.3。1 体ずつ BoxStaticMeshComponent)。種類は LoadingState で敵表にあることを確かめてある。
 			// エンジンに球のメッシュが無いので、shape が Sphere でも箱で描く。色は属性の表示色(Attribute.json の colors)。
-			for (size_t i = 0; i < data.enemies.size(); ++i) {
+			for (uint32_t i = 0; i < data.enemies.size(); ++i) {
 				const DungeonData::Enemy& placement = data.enemies[i];
 
 				int32_t defIndex = -1;
-				for (size_t d = 0; d < enemyTable->enemies.size(); ++d) {
+				for (uint32_t d = 0; d < enemyTable->enemies.size(); ++d) {
 					if (enemyTable->enemies[d].id == placement.type) {
 						defIndex = static_cast<int32_t>(d);
 						break;
 					}
 				}
 				if (defIndex < 0) { continue; }
-				const EnemyDef& def = enemyTable->enemies[static_cast<size_t>(defIndex)];
+				const EnemyDef& def = enemyTable->enemies[static_cast<uint32_t>(defIndex)];
 
 				const int32_t roomIndex = FindRoomIndex(data, placement.room);
 
@@ -520,15 +521,15 @@ namespace app
 
 				// 魔法の属性を表の添字で引けるようにする(LoadingState で解けることを確かめてある。解けなければ None)。
 				session->magicAttributes.assign(magicTable->magics.size(), Attribute::None);
-				for (size_t i = 0; i < magicTable->magics.size(); ++i) {
+				for (uint32_t i = 0; i < magicTable->magics.size(); ++i) {
 					ParseAttribute(magicTable->magics[i].attribute, session->magicAttributes[i]);
 				}
 
 				// 扉の表: 静的な壁 + 全部の扉を閉じた状態から始める(開けるのは DoorSystem。02 §4)。
 				if (auto* doorGrid = context.GetComponent<ecs::DoorGridComponent>(sessionHandle_)) {
 					doorGrid->blockedTiles = session->blockedTiles;
-					for (int y = 0; y < data.height; ++y) {
-						for (int x = 0; x < data.width; ++x) {
+					for (int32_t y = 0; y < data.height; ++y) {
+						for (int32_t x = 0; x < data.width; ++x) {
 							if (IsDoorTile(data.TileAt(x, y))) {
 								doorGrid->SetBlocked(data, x, y, true);
 							}
@@ -542,7 +543,7 @@ namespace app
 			}
 
 			// 自動確認用(「もう一度」でエンティティが増えていかないこと)。書式は固定(05)。
-			aq::StartupMarkf("[md] world: created entities=%d", static_cast<int>(worldEntities_.size()));
+			aq::StartupMarkf("[md] world: created entities=%d", static_cast<int32_t>(worldEntities_.size()));
 		}
 
 

@@ -23,10 +23,10 @@ using namespace app::md;
 
 namespace
 {
-	int g_checkCount = 0;
-	int g_failCount  = 0;
+	int32_t g_checkCount = 0;
+	int32_t g_failCount  = 0;
 
-	void Report(const bool ok, const char* expr, const int line)
+	void Report(const bool ok, const char* expr, const int32_t line)
 	{
 		++g_checkCount;
 		if (!ok)
@@ -197,7 +197,7 @@ static void TestGridCollision()
 		// 4 つの角すべて・さらに大きく動かしても入らない
 		const float dirs[4][2] = { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
 		const float starts[4][2] = { { 1.5f, 1.5f }, { 1.5f, 3.5f }, { 3.5f, 1.5f }, { 3.5f, 3.5f } };
-		for (int i = 0; i < 4; ++i)
+		for (int32_t i = 0; i < 4; ++i)
 		{
 			const auto q = rules::ResolveCircleVsGrid(g.map, starts[i][0], starts[i][1], dirs[i][0] * 0.4f, dirs[i][1] * 0.4f, R);
 			CHECK(IsClear(g.map, q.x, q.z, R));
@@ -465,7 +465,7 @@ static void TestAddExp()
 {
 	Section("T5 経験値とレベルアップ");
 	GrowthTable t = LoadGJ(GJ());
-	int lv = 1, exp = 0;
+	int32_t lv = 1, exp = 0;
 
 	CHECK(rules::AddExp(lv, exp, 40, t) == 2 && lv == 3 && exp == 0);    // 10 + 30 ちょうど
 	lv = 1; exp = 0;
@@ -485,7 +485,7 @@ static void TestAddExp()
 	CHECK(rules::AddExp(lv, exp, 1000000, t) == 1 && lv == 20 && exp == 0);
 	CHECK(rules::AddExp(lv, exp, 100, t) == 0 && lv == 20 && exp == 0);
 	lv = 1; exp = 0;
-	const int up = rules::AddExp(lv, exp, 100000000, t);
+	const int32_t up = rules::AddExp(lv, exp, 100000000, t);
 	CHECK(up == 19 && lv == 20 && exp == 0);
 
 	// 表の nextExp が効く
@@ -547,10 +547,10 @@ static void TestGrowthValidation()
 		static const char* const KEYS[] = { "maxHp", "maxMp", "attack", "magic", "defense", "moveSpeed" };
 		const char* const BASE_V[] = { "40", "20", "8", "10", "4", "5.0" };
 		const char* const PER_V[]  = { "6", "3", "2", "3", "1", "0.0" };
-		for (int omit = 0; omit < 6; ++omit)
+		for (int32_t omit = 0; omit < 6; ++omit)
 		{
 			GJ gb, gp; gb.base.clear(); gp.per.clear();
-			for (int i = 0; i < 6; ++i)
+			for (int32_t i = 0; i < 6; ++i)
 			{
 				if (i == omit) { continue; }
 				gb.base += std::string(gb.base.empty() ? "" : ", ") + "\"" + KEYS[i] + "\": " + BASE_V[i];
@@ -593,12 +593,12 @@ static void TestGrowthValidation()
 namespace
 {
 	/** slots と選択中スロットを指定した所持状態を作る。所持リストは slots の魔法を番号順に入れる */
-	rules::MagicInventory MakeInv(const int s0, const int s1, const int s2, const int selected = 0)
+	rules::MagicInventory MakeInv(const int32_t s0, const int32_t s1, const int32_t s2, const int32_t selected = 0)
 	{
 		rules::MagicInventory inv;
-		inv.slots[0] = s0; inv.slots[1] = s1; inv.slots[2] = s2;
+		inv.slots[0] = static_cast<int8_t>(s0); inv.slots[1] = static_cast<int8_t>(s1); inv.slots[2] = static_cast<int8_t>(s2);
 		inv.selectedSlot = selected;
-		for (int i = 0; i < 3; ++i)
+		for (int32_t i = 0; i < 3; ++i)
 		{
 			if (inv.slots[i] >= 0) { inv.owned[inv.ownedCount] = inv.slots[i]; inv.cooldown[inv.ownedCount] = 1.5f; ++inv.ownedCount; }
 		}
@@ -608,11 +608,11 @@ namespace
 	bool SameInv(const rules::MagicInventory& a, const rules::MagicInventory& b)
 	{
 		if (a.ownedCount != b.ownedCount || a.selectedSlot != b.selectedSlot) { return false; }
-		for (int i = 0; i < rules::MAGIC_OWNED_MAX; ++i)
+		for (int32_t i = 0; i < rules::MAGIC_OWNED_MAX; ++i)
 		{
 			if (a.owned[i] != b.owned[i] || a.cooldown[i] != b.cooldown[i]) { return false; }
 		}
-		for (int i = 0; i < rules::MAGIC_SLOT_COUNT; ++i)
+		for (int32_t i = 0; i < rules::MAGIC_SLOT_COUNT; ++i)
 		{
 			if (a.slots[i] != b.slots[i]) { return false; }
 		}
@@ -715,13 +715,13 @@ static void TestAcquireMagicSlots()
 	// 6 種を全部取ると ownedCount = 6。7 つ目は足されない
 	{
 		rules::MagicInventory inv;
-		for (int m = 0; m < 6; ++m)
+		for (int32_t m = 0; m < 6; ++m)
 		{
 			const rules::AcquireOutcome o = rules::AcquireMagic(inv, m);
 			CHECK(o.result == (m < 3 ? AcquireResult::SlotAssigned : AcquireResult::ListOnly));
 		}
 		CHECK(inv.ownedCount == 6);
-		for (int m = 0; m < 6; ++m) { CHECK(inv.owned[m] == m); }
+		for (int32_t m = 0; m < 6; ++m) { CHECK(inv.owned[m] == m); }
 		CHECK(inv.slots[0] == 0 && inv.slots[1] == 1 && inv.slots[2] == 2 && inv.selectedSlot == 0);
 
 		const rules::MagicInventory before = inv;
@@ -734,7 +734,7 @@ static void TestAcquireMagicSlots()
 	// 所持が上限で空きスロットがあっても足さない(通常は起きないが安全側)
 	{
 		rules::MagicInventory inv;
-		for (int m = 0; m < 6; ++m) { inv.owned[m] = m; }
+		for (int32_t m = 0; m < 6; ++m) { inv.owned[m] = m; }
 		inv.ownedCount = 6;
 		const rules::MagicInventory before = inv;
 		CHECK(rules::AcquireMagic(inv, 7).result == AcquireResult::ListOnly);
@@ -825,11 +825,11 @@ namespace
 	/** slots に同じ魔法(-1 以外)が 2 回出ず、すべて所持している */
 	bool SlotsValid(const rules::MagicInventory& inv)
 	{
-		for (int i = 0; i < rules::MAGIC_SLOT_COUNT; ++i)
+		for (int32_t i = 0; i < rules::MAGIC_SLOT_COUNT; ++i)
 		{
 			if (inv.slots[i] < 0) { continue; }
 			if (rules::FindOwned(inv, inv.slots[i]) < 0) { return false; }
-			for (int j = i + 1; j < rules::MAGIC_SLOT_COUNT; ++j)
+			for (int32_t j = i + 1; j < rules::MAGIC_SLOT_COUNT; ++j)
 			{
 				if (inv.slots[i] == inv.slots[j]) { return false; }
 			}
@@ -838,13 +838,13 @@ namespace
 	}
 
 	/** 操作 op を適用する。0〜(3*ownedCount-1): AssignSlot、続く 3: ClearSlot、続く 3: SwapSlots(0,1)(0,2)(1,2) */
-	void ApplyOp(rules::MagicInventory& inv, const int op)
+	void ApplyOp(rules::MagicInventory& inv, const int32_t op)
 	{
-		const int assignCount = rules::MAGIC_SLOT_COUNT * inv.ownedCount;
+		const int32_t assignCount = rules::MAGIC_SLOT_COUNT * inv.ownedCount;
 		if (op < assignCount) { rules::AssignSlot(inv, op / inv.ownedCount, inv.owned[op % inv.ownedCount]); return; }
-		const int rest = op - assignCount;
+		const int32_t rest = op - assignCount;
 		if (rest < 3) { rules::ClearSlot(inv, rest); return; }
-		static const int PAIRS[3][2] = { { 0, 1 }, { 0, 2 }, { 1, 2 } };
+		static const int32_t PAIRS[3][2] = { { 0, 1 }, { 0, 2 }, { 1, 2 } };
 		rules::SwapSlots(inv, PAIRS[rest - 3][0], PAIRS[rest - 3][1]);
 	}
 }
@@ -853,28 +853,28 @@ static void TestSlotInvariants()
 {
 	Section("T12 スロット操作の総当たり(深さ 3)");
 
-	for (int owned = 3; owned <= 4; ++owned)
+	for (int32_t owned = 3; owned <= 4; ++owned)
 	{
 		// 魔法の添字は 0 始まりでなくてよい(owned の添字と区別する)
 		rules::MagicInventory start;
-		for (int i = 0; i < owned; ++i) { start.owned[i] = i + 2; }
+		for (int32_t i = 0; i < owned; ++i) { start.owned[i] = i + 2; }
 		start.ownedCount = owned;
 		start.slots[0] = 2; start.slots[1] = 3; start.slots[2] = 4;
-		const int opCount = rules::MAGIC_SLOT_COUNT * owned + 3 + 3;
+		const int32_t opCount = rules::MAGIC_SLOT_COUNT * owned + 3 + 3;
 
 		bool allValid = true;
-		int sequences = 0;
-		for (int a = 0; a < opCount; ++a)
+		int32_t sequences = 0;
+		for (int32_t a = 0; a < opCount; ++a)
 		{
 			rules::MagicInventory s1 = start;
 			ApplyOp(s1, a);
 			allValid = allValid && SlotsValid(s1);
-			for (int b = 0; b < opCount; ++b)
+			for (int32_t b = 0; b < opCount; ++b)
 			{
 				rules::MagicInventory s2 = s1;
 				ApplyOp(s2, b);
 				allValid = allValid && SlotsValid(s2);
-				for (int c = 0; c < opCount; ++c)
+				for (int32_t c = 0; c < opCount; ++c)
 				{
 					rules::MagicInventory s3 = s2;
 					ApplyOp(s3, c);
@@ -977,10 +977,10 @@ static void TestMagicTable()
 	};
 	for (const Row& r : ROWS)
 	{
-		const int idx = t.IndexOf(r.id);
+		const int32_t idx = t.IndexOf(r.id);
 		CHECK(idx >= 0);
 		if (idx < 0) { continue; }
-		const MagicDef& m = t.magics[static_cast<size_t>(idx)];
+		const MagicDef& m = t.magics[static_cast<uint32_t>(idx)];
 		CHECK(m.attribute == r.attr && m.shape == r.shape);
 		CHECK(Near(m.power, r.power) && Near(m.mpCost, r.mp) && Near(m.cooldown, r.cd));
 		CHECK(Near(m.speed, r.speed) && Near(m.range, r.range) && Near(m.radius, r.radius) && Near(m.angle, r.angle));
@@ -1150,10 +1150,10 @@ static void TestCanDamage()
 		{ false, false, false, false, false, false, true  },    // Light <- Dark
 		{ false, false, false, false, false, true,  false },    // Dark <- Light
 	};
-	int mismatches = 0;
-	for (int e = 0; e < ATTRIBUTE_COUNT; ++e)
+	int32_t mismatches = 0;
+	for (int32_t e = 0; e < ATTRIBUTE_COUNT; ++e)
 	{
-		for (int a = 0; a < ATTRIBUTE_COUNT; ++a)
+		for (int32_t a = 0; a < ATTRIBUTE_COUNT; ++a)
 		{
 			const bool got = rules::CanDamage(ALL_ATTRS[e], ALL_ATTRS[a], t);
 			if (got != EXPECT[e][a]) { ++mismatches; std::printf("    敵 %s <- 攻撃 %s: 期待 %d 結果 %d\n", AttributeToString(ALL_ATTRS[e]), AttributeToString(ALL_ATTRS[a]), EXPECT[e][a], got); }
@@ -1173,9 +1173,9 @@ static void TestCanDamage()
 
 	// 物理(None の攻撃)は None の敵にだけ通り、他の 6 属性の敵には通らない
 	CHECK(rules::CanDamage(Attribute::None, Attribute::None, t));
-	for (int e = 1; e < ATTRIBUTE_COUNT; ++e) { CHECK(!rules::CanDamage(ALL_ATTRS[e], Attribute::None, t)); }
+	for (int32_t e = 1; e < ATTRIBUTE_COUNT; ++e) { CHECK(!rules::CanDamage(ALL_ATTRS[e], Attribute::None, t)); }
 	// None の敵には 7 属性すべてが通る
-	for (int a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(rules::CanDamage(Attribute::None, ALL_ATTRS[a], t)); }
+	for (int32_t a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(rules::CanDamage(Attribute::None, ALL_ATTRS[a], t)); }
 
 	// 範囲外の値は false
 	CHECK(!rules::CanDamage(static_cast<Attribute>(99), Attribute::Fire, t));
@@ -1196,19 +1196,19 @@ static void TestCanDamageSwap()
 	CHECK(rules::CanDamage(Attribute::Fire, Attribute::Ice, normal) && !rules::CanDamage(Attribute::Fire, Attribute::Fire, normal));
 	CHECK(rules::CanDamage(Attribute::Fire, Attribute::Fire, same) && !rules::CanDamage(Attribute::Fire, Attribute::Ice, same));
 	// 6 属性すべてで入れ替わる(同属性だけが通る)。None の敵は変わらない
-	for (int e = 1; e < ATTRIBUTE_COUNT; ++e)
+	for (int32_t e = 1; e < ATTRIBUTE_COUNT; ++e)
 	{
-		for (int a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(rules::CanDamage(ALL_ATTRS[e], ALL_ATTRS[a], same) == (e == a)); }
+		for (int32_t a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(rules::CanDamage(ALL_ATTRS[e], ALL_ATTRS[a], same) == (e == a)); }
 	}
-	for (int a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(rules::CanDamage(Attribute::None, ALL_ATTRS[a], same)); }
+	for (int32_t a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(rules::CanDamage(Attribute::None, ALL_ATTRS[a], same)); }
 	// 空配列は可(何も通らない)
 	{
 		AttributeTable t;
 		const std::string eff = "\"effective\": { \"None\": [], \"Fire\": [], \"Ice\": [], \"Wind\": [], \"Thunder\": [], \"Light\": [], \"Dark\": [] }";
 		CHECK(LoadAttributeTable(WriteTemp("empty_attribute.json", AttrJson(eff, COLORS_JSON)), t, error));
-		for (int e = 0; e < ATTRIBUTE_COUNT; ++e)
+		for (int32_t e = 0; e < ATTRIBUTE_COUNT; ++e)
 		{
-			for (int a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(!rules::CanDamage(ALL_ATTRS[e], ALL_ATTRS[a], t)); }
+			for (int32_t a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(!rules::CanDamage(ALL_ATTRS[e], ALL_ATTRS[a], t)); }
 		}
 	}
 }
@@ -1219,7 +1219,7 @@ static void TestAttributeTable()
 
 	// ParseAttribute / AttributeToString の往復
 	static const char* const NAMES[ATTRIBUTE_COUNT] = { "None", "Fire", "Wind", "Ice", "Thunder", "Light", "Dark" };
-	for (int i = 0; i < ATTRIBUTE_COUNT; ++i)
+	for (int32_t i = 0; i < ATTRIBUTE_COUNT; ++i)
 	{
 		CHECK(std::strcmp(AttributeToString(ALL_ATTRS[i]), NAMES[i]) == 0);
 		Attribute a = Attribute::Dark;
@@ -1240,9 +1240,9 @@ static void TestAttributeTable()
 	static const float COLORS_BY_ENUM[ATTRIBUTE_COUNT][3] = {
 		{ 0.6f, 0.6f, 0.6f }, { 0.9f, 0.25f, 0.15f }, { 0.3f, 0.8f, 0.35f }, { 0.45f, 0.8f, 0.95f },
 		{ 0.95f, 0.85f, 0.2f }, { 0.95f, 0.95f, 0.9f }, { 0.5f, 0.25f, 0.7f } };
-	for (int i = 0; i < ATTRIBUTE_COUNT; ++i)
+	for (int32_t i = 0; i < ATTRIBUTE_COUNT; ++i)
 	{
-		for (int c = 0; c < 3; ++c) { CHECK(Near(t.colors[i][c], COLORS_BY_ENUM[i][c])); }
+		for (int32_t c = 0; c < 3; ++c) { CHECK(Near(t.colors[i][c], COLORS_BY_ENUM[i][c])); }
 	}
 
 	// 正しい入力
@@ -1334,7 +1334,7 @@ static void TestCanReachStairs()
 
 		// 宝箱 a(ファイアボール)を無くすと R2 のアイスゴーレムに物理も他の魔法も効かず、扉 1 が開かない
 		DungeonData noFire = real;
-		for (size_t i = 0; i < noFire.chests.size(); ++i)
+		for (uint32_t i = 0; i < static_cast<uint32_t>(noFire.chests.size()); ++i)
 		{
 			if (noFire.chests[i].id == 'a') { noFire.chests.erase(noFire.chests.begin() + static_cast<std::ptrdiff_t>(i)); break; }
 		}
@@ -1361,11 +1361,11 @@ static void TestCanReachStairs()
 }
 
 
-int main(int argc, char** argv)
+int32_t main(int32_t argc, char** argv)
 {
 	std::setvbuf(stdout, nullptr, _IONBF, 0);
 	bool selftest = false;
-	for (int i = 1; i < argc; ++i)
+	for (int32_t i = 1; i < argc; ++i)
 	{
 		if (std::strcmp(argv[i], "--selftest") == 0) { selftest = true; }
 		else if (std::strcmp(argv[i], "--game-dir") == 0 && i + 1 < argc) { g_gameDir = argv[++i]; }

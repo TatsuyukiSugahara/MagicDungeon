@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "DungeonSystems.h"
+#include "DoorSystem.h"
 #include "ECS/CombatComponents.h"
 #include "ECS/DungeonObjectComponents.h"
 #include "ECS/DungeonSessionComponent.h"
@@ -25,7 +25,7 @@ namespace app
 				static const char* DOOR_OPENED_NOTIFICATION = "どこかで扉が開いた";
 
 				/** 扉 ID の数('1'〜'9') */
-				static constexpr int DOOR_ID_COUNT = 9;
+				static constexpr int32_t DOOR_ID_COUNT = 9;
 			}
 
 
@@ -40,15 +40,15 @@ namespace app
 				if (session == nullptr || doorGrid == nullptr || !session->dungeon) { return; }
 
 				const DungeonData& dungeon   = *session->dungeon;
-				const size_t       roomCount = dungeon.rooms.size();
+				const uint32_t     roomCount = static_cast<uint32_t>(dungeon.rooms.size());
 
 				// 部屋ごとの残りの敵の数(倒れた印の無い敵だけ数える。02 §3.3)。部屋は作成時に添字へ直してある。
 				std::vector<int32_t> aliveCounts(roomCount, 0);
 				aq::ecs::Foreach<EnemyComponent>([&aliveCounts, roomCount](const aq::ecs::Entity&, EnemyComponent* enemy)
 					{
 						if (enemy->state == EnemyState::Defeated) { return; }
-						if (enemy->roomIndex < 0 || static_cast<size_t>(enemy->roomIndex) >= roomCount) { return; }
-						aliveCounts[static_cast<size_t>(enemy->roomIndex)] += 1;
+						if (enemy->roomIndex < 0 || static_cast<uint32_t>(enemy->roomIndex) >= roomCount) { return; }
+						aliveCounts[static_cast<uint32_t>(enemy->roomIndex)] += 1;
 					});
 
 				// 無くても扉は開く(通知だけ出さない)。
@@ -64,21 +64,21 @@ namespace app
 					[&](const aq::ecs::Entity&, DoorComponent* door, aq::ecs::TransformComponent* transform)
 					{
 						if (door->opened) { return; }
-						if (door->roomIndex < 0 || static_cast<size_t>(door->roomIndex) >= roomCount) { return; }
-						if (aliveCounts[static_cast<size_t>(door->roomIndex)] > 0) { return; }
+						if (door->roomIndex < 0 || static_cast<uint32_t>(door->roomIndex) >= roomCount) { return; }
+						if (aliveCounts[static_cast<uint32_t>(door->roomIndex)] > 0) { return; }
 
 						// 開く: 箱を床の下へ沈め、扉の表のこのマスを通れるようにする(静的な壁の表は変えない。02 §4)。
 						door->opened           = true;
 						transform->position.y -= sinkDepth;
 						doorGrid->SetBlocked(dungeon, door->tileX, door->tileY, false);
 
-						const int idIndex = door->doorId - '1';
+						const int32_t idIndex = door->doorId - '1';
 						if (idIndex < 0 || idIndex >= DOOR_ID_COUNT || announced[idIndex]) { return; }
 						announced[idIndex] = true;
 
 						// 自動確認用。書式は固定(05)。
 						aq::StartupMarkf("[md] door: open id=%c room=%s",
-						                 door->doorId, dungeon.rooms[static_cast<size_t>(door->roomIndex)].id.c_str());
+						                 door->doorId, dungeon.rooms[static_cast<uint32_t>(door->roomIndex)].id.c_str());
 						if (notification != nullptr) {
 							notification->Push(DOOR_OPENED_NOTIFICATION);
 						}

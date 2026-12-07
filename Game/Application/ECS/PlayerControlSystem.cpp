@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "DungeonSystems.h"
+#include "PlayerControlSystem.h"
 #include "ECS/CombatComponents.h"
 #include "ECS/DungeonObjectComponents.h"
 #include "ECS/DungeonSessionComponent.h"
@@ -156,7 +156,7 @@ namespace app
 				/** スロットの切り替え(直接指定・前後。前後はスロット 0〜2 を巡回する)。変わったらログを出す */
 				void SelectSlot(rules::MagicInventory& inventory, const PlayerInputComponent& playerInput)
 				{
-					int selected = inventory.selectedSlot;
+					int32_t selected = inventory.selectedSlot;
 					if (playerInput.slotSelect >= 1 && playerInput.slotSelect <= rules::MAGIC_SLOT_COUNT) {
 						selected = playerInput.slotSelect - 1;
 					} else if (playerInput.slotStep != 0) {
@@ -217,7 +217,7 @@ namespace app
 						skeletalMesh->SetVisible(!blinkHidden);
 
 						// 魔法ごとの再使用待ち(01 §2.2。魔法ごとに別に数える)と MP の自然回復。
-						for (int i = 0; i < inventory.ownedCount; ++i) {
+						for (int32_t i = 0; i < inventory.ownedCount; ++i) {
 							inventory.cooldown[i] = std::fmax(0.0f, inventory.cooldown[i] - dt);
 						}
 						RegenerateMp(*stats, regenPerSec, dt);
@@ -249,16 +249,16 @@ namespace app
 						// 同じフレームの物理攻撃は出さない(AttackIntent は 1 フレームに 1 つ)。
 						bool intentUsed = false;
 						if (playerInput->castTriggered && magicTable != nullptr) {
-							const int slot       = inventory.selectedSlot;
-							const int magicIndex = (slot >= 0 && slot < rules::MAGIC_SLOT_COUNT) ? inventory.slots[slot] : -1;
-							const int ownedIndex = rules::FindOwned(inventory, magicIndex);
+							const int32_t slot       = inventory.selectedSlot;
+							const int32_t magicIndex = (slot >= 0 && slot < rules::MAGIC_SLOT_COUNT) ? inventory.slots[slot] : -1;
+							const int32_t ownedIndex = rules::FindOwned(inventory, magicIndex);
 
-							if (magicIndex < 0 || magicIndex >= static_cast<int>(magicTable->magics.size()) || ownedIndex < 0) {
+							if (magicIndex < 0 || magicIndex >= static_cast<int32_t>(magicTable->magics.size()) || ownedIndex < 0) {
 								// 空のスロット(04 §2 の文言)。
 								aq::StartupMark("[md] cast failed: reason=NoMagic");
 								notification->Push("魔法がありません");
 							} else {
-								const MagicDef& def    = magicTable->magics[static_cast<size_t>(magicIndex)];
+								const MagicDef& def    = magicTable->magics[static_cast<uint32_t>(magicIndex)];
 								const int32_t   mpCost = static_cast<int32_t>(std::lround(def.mpCost));
 
 								if (stats->mp < mpCost) {
@@ -274,8 +274,8 @@ namespace app
 									inventory.cooldown[ownedIndex] = def.cooldown;
 
 									// 属性は読み込みのあとで解いたもの(セッションの magicAttributes)。色は Attribute.json の colors。
-									const Attribute attribute = (magicIndex < static_cast<int>(magicAttributes.size()))
-									                          ? magicAttributes[static_cast<size_t>(magicIndex)]
+									const Attribute attribute = (magicIndex < static_cast<int32_t>(magicAttributes.size()))
+									                          ? magicAttributes[static_cast<uint32_t>(magicIndex)]
 									                          : Attribute::None;
 
 									const float             px    = transform->position.x;

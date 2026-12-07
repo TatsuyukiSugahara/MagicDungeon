@@ -1,0 +1,30 @@
+#pragma once
+
+
+namespace app
+{
+	namespace md
+	{
+		namespace ecs
+		{
+			/**
+			 * 敵の予備動作の点滅の色(BoxStaticMeshComponent。01 §2.3)。ふだんの色は属性の表示色(GetAttributeColor。01 §3.1)で、
+			 * 予備動作の間は属性色とこの色を交互にする
+			 */
+			static const aq::math::Vector4 ENEMY_FLASH_COLOR = { 1.0f, 0.3f, 0.2f, 1.0f };
+
+
+
+
+			/**
+			 * #3 敵の状態機械(01 §2.3・02 §6)。待機 → 追跡 → 予備動作 → 攻撃 → 追跡、ひるみ。
+			 * 攻撃は予備動作の終わりに自分の AttackIntent に円を書く。予備動作の間は色を点滅させる
+			 */
+			class EnemyAISystem : public aq::ecs::SystemBase
+			{
+			public:
+				void Update() override;
+			};
+		}
+	}
+}

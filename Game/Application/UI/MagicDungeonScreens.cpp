@@ -54,7 +54,7 @@ namespace app
 			shownStatus_ = { -1, -1, -1, -1, -1, -1, -1 };
 			shownPrompt_.clear();
 
-			for (int i = 0; i < HUD_SLOT_COUNT; ++i) {
+			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 				const std::string index = std::to_string(i);
 				slotFrames_[i]    = Resolve(FindHandle("SlotFrame" + index));
 				slotInners_[i]    = Resolve(FindHandle("SlotInner" + index));
@@ -65,13 +65,13 @@ namespace app
 				shownSlotCooldownTenths_[i] = -1;
 			}
 
-			for (int i = 0; i < HUD_NOTIFICATION_COUNT; ++i) {
+			for (int32_t i = 0; i < HUD_NOTIFICATION_COUNT; ++i) {
 				const std::string name = "Notice" + std::to_string(i);
 				notificationTexts_[i] = Resolve(FindHandle(name));
 				shownNotifications_[i].clear();
 			}
 
-			for (int i = 0; i < HUD_FLOATING_TEXT_COUNT; ++i) {
+			for (int32_t i = 0; i < HUD_FLOATING_TEXT_COUNT; ++i) {
 				const std::string name = "Float" + std::to_string(i);
 				floatingTexts_[i] = Resolve(FindHandle(name));
 				shownFloatingTexts_[i].clear();
@@ -155,11 +155,11 @@ namespace app
 		}
 
 
-		void HudScreen::SetSlots(const HudSlot* slots, const int selectedSlot)
+		void HudScreen::SetSlots(const HudSlot* slots, const int32_t selectedSlot)
 		{
 			if (slots == nullptr) { return; }
 
-			for (int i = 0; i < HUD_SLOT_COUNT; ++i) {
+			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 				const HudSlot& slot     = slots[i];
 				const bool     selected = (i == selectedSlot);
 				const bool     cooling  = slot.hasMagic && slot.cooldown > 0.0f;
@@ -246,12 +246,12 @@ namespace app
 		}
 
 
-		void HudScreen::SetNotifications(const std::string* lines, const int count)
+		void HudScreen::SetNotifications(const std::string* lines, const int32_t count)
 		{
-			const int shownCount = (lines != nullptr) ? std::clamp(count, 0, HUD_NOTIFICATION_COUNT) : 0;
-			const int firstRow   = HUD_NOTIFICATION_COUNT - shownCount;   // 下の行から詰める(新しいものが下)
+			const int32_t shownCount = (lines != nullptr) ? std::clamp(count, 0, HUD_NOTIFICATION_COUNT) : 0;
+			const int32_t firstRow   = HUD_NOTIFICATION_COUNT - shownCount;   // 下の行から詰める(新しいものが下)
 
-			for (int row = 0; row < HUD_NOTIFICATION_COUNT; ++row) {
+			for (int32_t row = 0; row < HUD_NOTIFICATION_COUNT; ++row) {
 				aq::ui::UIObject* object = notificationTexts_[row];
 				if (!object) { continue; }
 
@@ -275,11 +275,11 @@ namespace app
 		}
 
 
-		void HudScreen::SetFloatingTexts(const HudFloatingText* texts, const int count)
+		void HudScreen::SetFloatingTexts(const HudFloatingText* texts, const int32_t count)
 		{
-			const int shownCount = (texts != nullptr) ? std::min(count, HUD_FLOATING_TEXT_COUNT) : 0;
+			const int32_t shownCount = (texts != nullptr) ? std::min(count, HUD_FLOATING_TEXT_COUNT) : 0;
 
-			for (int i = 0; i < HUD_FLOATING_TEXT_COUNT; ++i) {
+			for (int32_t i = 0; i < HUD_FLOATING_TEXT_COUNT; ++i) {
 				aq::ui::UIObject* object = floatingTexts_[i];
 				if (!object) { continue; }
 
@@ -319,11 +319,11 @@ namespace app
 		 */
 		void MagicMenuScreen::OnEnter()
 		{
-			for (int i = 0; i < HUD_SLOT_COUNT; ++i) {
+			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 				slotRows_[i] = Resolve(FindHandle("SlotRow" + std::to_string(i)));
 				shownSlotLines_[i].clear();
 			}
-			for (int i = 0; i < MAGIC_MENU_OWNED_COUNT; ++i) {
+			for (int32_t i = 0; i < MAGIC_MENU_OWNED_COUNT; ++i) {
 				ownedRows_[i] = Resolve(FindHandle("OwnedRow" + std::to_string(i)));
 				shownOwnedLines_[i].clear();
 			}
@@ -365,11 +365,11 @@ namespace app
 		{
 			const bool slotsFocused = (view.focus == MAGIC_MENU_FOCUS_SLOTS);
 
-			for (int i = 0; i < HUD_SLOT_COUNT; ++i) {
+			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 				SetMenuRow(slotRows_[i], shownSlotLines_[i], true, view.slotLines[i], view.slotColors[i],
 				           i == view.slotCursor && slotsFocused, !slotsFocused);
 			}
-			for (int i = 0; i < MAGIC_MENU_OWNED_COUNT; ++i) {
+			for (int32_t i = 0; i < MAGIC_MENU_OWNED_COUNT; ++i) {
 				SetMenuRow(ownedRows_[i], shownOwnedLines_[i], i < view.ownedCount, view.ownedLines[i], view.ownedColors[i],
 				           i == view.ownedCursor && !slotsFocused, slotsFocused);
 			}
@@ -394,7 +394,7 @@ namespace app
 		void ClearScreen::OnEnter()
 		{
 			ResultMenuScreen::OnEnter();
-			for (int i = 0; i < CLEAR_STAT_COUNT; ++i) {
+			for (int32_t i = 0; i < CLEAR_STAT_COUNT; ++i) {
 				statTexts_[i] = Resolve(FindHandle("Stat" + std::to_string(i)));
 			}
 		}
@@ -402,24 +402,24 @@ namespace app
 
 		void ClearScreen::SetStats(const ClearStats& stats)
 		{
-			const int totalSeconds = static_cast<int>(stats.seconds);
+			const int32_t totalSeconds = static_cast<int32_t>(stats.seconds);
 
 			char lines[CLEAR_STAT_COUNT][64];
 			std::snprintf(lines[0], sizeof(lines[0]), "かかった時間  %d:%02d", totalSeconds / 60, totalSeconds % 60);
-			std::snprintf(lines[1], sizeof(lines[1]), "倒した敵  %d", static_cast<int>(stats.kills));
-			std::snprintf(lines[2], sizeof(lines[2]), "到達レベル  %d", static_cast<int>(stats.level));
-			std::snprintf(lines[3], sizeof(lines[3]), "手に入れた魔法  %d", static_cast<int>(stats.magics));
+			std::snprintf(lines[1], sizeof(lines[1]), "倒した敵  %d", static_cast<int32_t>(stats.kills));
+			std::snprintf(lines[2], sizeof(lines[2]), "到達レベル  %d", static_cast<int32_t>(stats.level));
+			std::snprintf(lines[3], sizeof(lines[3]), "手に入れた魔法  %d", static_cast<int32_t>(stats.magics));
 
-			for (int i = 0; i < CLEAR_STAT_COUNT; ++i) {
+			for (int32_t i = 0; i < CLEAR_STAT_COUNT; ++i) {
 				if (!statTexts_[i]) { continue; }
 				if (auto* text = statTexts_[i]->GetComponent<aq::ui::UITextComponent>()) { text->content = lines[i]; }
 			}
 		}
 
 
-		void ResultMenuScreen::SetCursor(const int index)
+		void ResultMenuScreen::SetCursor(const int32_t index)
 		{
-			for (int i = 0; i < RESULT_MENU_COUNT; ++i) {
+			for (int32_t i = 0; i < RESULT_MENU_COUNT; ++i) {
 				if (!items_[i]) { continue; }
 				auto* text = items_[i]->GetComponent<aq::ui::UITextComponent>();
 				if (!text) { continue; }

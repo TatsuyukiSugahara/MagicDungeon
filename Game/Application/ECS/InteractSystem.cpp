@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "DungeonSystems.h"
+#include "InteractSystem.h"
 #include "ECS/DungeonObjectComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/Interaction.h"
@@ -52,9 +52,9 @@ namespace app
 					}
 
 					// 中身は読み込みで魔法表にあることを確かめてある(LoadingState)。無ければ開くだけ。
-					const int magicIndex = chest->magicIndex;
-					if (magicIndex < 0 || magicIndex >= static_cast<int>(magicTable.magics.size())) { return; }
-					const MagicDef& def = magicTable.magics[static_cast<size_t>(magicIndex)];
+					const int32_t magicIndex = chest->magicIndex;
+					if (magicIndex < 0 || magicIndex >= static_cast<int32_t>(magicTable.magics.size())) { return; }
+					const MagicDef& def = magicTable.magics[static_cast<uint32_t>(magicIndex)];
 
 					const rules::AcquireOutcome outcome = rules::AcquireMagic(inventory, magicIndex);
 
@@ -80,7 +80,7 @@ namespace app
 					}
 
 					// 自動確認用。書式は固定(05)。slot は人間向けの番号で、スロットに入らなかったときは 0。
-					const int slotNumber = (outcome.result == rules::AcquireResult::SlotAssigned) ? outcome.slot + 1 : 0;
+					const int32_t slotNumber = (outcome.result == rules::AcquireResult::SlotAssigned) ? outcome.slot + 1 : 0;
 					aq::StartupMarkf("[md] chest: open id=%c magic=%s result=%s slot=%d",
 					                 chest->chestId, def.id.c_str(), GetAcquireResultName(outcome.result), slotNumber);
 				}

@@ -19,9 +19,9 @@ namespace app
 		static constexpr const char* SCREEN_MAGIC_MENU = "MDMagicMenu";
 
 		/** 結果画面のメニュー項目(表示順と一致させる) */
-		static constexpr int MENU_RETRY        = 0;   // もう一度(ローディングへ)
-		static constexpr int MENU_TITLE        = 1;   // タイトルへ
-		static constexpr int RESULT_MENU_COUNT = 2;
+		static constexpr int32_t MENU_RETRY        = 0;   // もう一度(ローディングへ)
+		static constexpr int32_t MENU_TITLE        = 1;   // タイトルへ
+		static constexpr int32_t RESULT_MENU_COUNT = 2;
 
 
 		/**
@@ -45,7 +45,7 @@ namespace app
 
 
 		/** HUD の頭上の文字のプールの大きさ(同時に出せる数。レイアウト JSON の Float0〜Float15) */
-		static constexpr int HUD_FLOATING_TEXT_COUNT = 16;
+		static constexpr int32_t HUD_FLOATING_TEXT_COUNT = 16;
 
 
 		/**
@@ -65,7 +65,7 @@ namespace app
 
 
 		/** HUD の通知欄の行数(04 §2。新しいものが下。レイアウト JSON の Notice0〜Notice2 で、Notice2 が一番下) */
-		static constexpr int HUD_NOTIFICATION_COUNT = 3;
+		static constexpr int32_t HUD_NOTIFICATION_COUNT = 3;
 
 
 		/**
@@ -86,7 +86,7 @@ namespace app
 
 
 		/** HUD のスロット欄の数(04 §2。レイアウト JSON の Slot*0〜Slot*2) */
-		static constexpr int HUD_SLOT_COUNT = 3;
+		static constexpr int32_t HUD_SLOT_COUNT = 3;
 
 
 		/**
@@ -179,7 +179,7 @@ namespace app
 			 * 属性色の枠と魔法名。選択中は枠を太く大きくする。空は「-」。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。
 			 * MP が足りない魔法は名前を赤くする
 			 */
-			void SetSlots(const HudSlot* slots, const int selectedSlot);
+			void SetSlots(const HudSlot* slots, const int32_t selectedSlot);
 
 			/** 画面下の案内を出す。空文字なら隠す */
 			void SetPrompt(const char* text);
@@ -188,21 +188,21 @@ namespace app
 			 * 通知欄を更新する。lines は古い順に count 行(HUD_NOTIFICATION_COUNT まで)。
 			 * 新しいものが下になるよう、下の行から詰めて置き、使わない上の行は隠す
 			 */
-			void SetNotifications(const std::string* lines, const int count);
+			void SetNotifications(const std::string* lines, const int32_t count);
 
 			/** 頭上の文字を出す。count 個までをプールの先頭から使い、残りは隠す(プールより多い分は出さない) */
-			void SetFloatingTexts(const HudFloatingText* texts, const int count);
+			void SetFloatingTexts(const HudFloatingText* texts, const int32_t count);
 		};
 
 
 
 
 		/** 魔法メニューの所持魔法欄の行数(MAGIC_OWNED_MAX と同じ。レイアウト JSON の OwnedRow0〜OwnedRow5) */
-		static constexpr int MAGIC_MENU_OWNED_COUNT = 6;
+		static constexpr int32_t MAGIC_MENU_OWNED_COUNT = 6;
 
 		/** 魔法メニューの操作の欄(04 §3) */
-		static constexpr int MAGIC_MENU_FOCUS_SLOTS = 0;   // スロット欄
-		static constexpr int MAGIC_MENU_FOCUS_OWNED = 1;   // 所持魔法欄
+		static constexpr int32_t MAGIC_MENU_FOCUS_SLOTS = 0;   // スロット欄
+		static constexpr int32_t MAGIC_MENU_FOCUS_OWNED = 1;   // 所持魔法欄
 
 
 		/**
@@ -217,12 +217,12 @@ namespace app
 			/** 所持魔法欄の行(「ファイアボール  (スロット1)」「ホーリー  (未装備)」)と、その色。先頭 ownedCount 行が有効 */
 			std::string       ownedLines[MAGIC_MENU_OWNED_COUNT];
 			aq::math::Vector4 ownedColors[MAGIC_MENU_OWNED_COUNT];
-			int               ownedCount = 0;
+			uint8_t               ownedCount = 0;
 
 			/** どちらの欄を操作中か(MAGIC_MENU_FOCUS_*)と、各欄のカーソル位置 */
-			int focus        = MAGIC_MENU_FOCUS_SLOTS;
-			int slotCursor   = 0;
-			int ownedCursor  = 0;
+			uint8_t focus        = MAGIC_MENU_FOCUS_SLOTS;
+			uint8_t slotCursor   = 0;
+			uint8_t ownedCursor  = 0;
 
 			/** 画面下の操作案内 */
 			std::string hint;
@@ -274,14 +274,14 @@ namespace app
 			void OnEnter() override;
 
 			/** 選択中の項目を強調する */
-			void SetCursor(const int index);
+			void SetCursor(const int32_t index);
 		};
 
 
 
 
 		/** クリア画面の結果欄の行数(レイアウト JSON の Stat0〜Stat3) */
-		static constexpr int CLEAR_STAT_COUNT = 4;
+		static constexpr int32_t CLEAR_STAT_COUNT = 4;
 
 
 		/** クリア画面に渡す結果(InGameState が集める。01 §6) */

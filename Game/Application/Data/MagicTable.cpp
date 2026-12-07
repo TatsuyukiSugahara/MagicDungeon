@@ -85,7 +85,7 @@ namespace app
 
 			const JsonValue& list = root["magics"];
 			MagicTable table;
-			for (size_t i = 0; i < list.Size(); ++i)
+			for (uint32_t i = 0; i < list.Size(); ++i)
 			{
 				const JsonValue& v = list[i];
 				const std::string prefix = "magics[" + std::to_string(i) + "].";

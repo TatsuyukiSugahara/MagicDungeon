@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "DungeonSystems.h"
+#include "StairsSystem.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
 #include "ECS/PlayerComponents.h"

@@ -94,7 +94,7 @@ namespace app
 				const double ml = root["maxLevel"].AsDouble();
 				if (ml != std::floor(ml)) { return Fail(path, "maxLevel", "整数ではありません", error); }
 				if (ml < 2.0 || ml > 1000000.0) { return Fail(path, "maxLevel", "2 以上の整数ではありません", error); }
-				t.maxLevel = static_cast<int>(ml);
+				t.maxLevel = static_cast<int32_t>(ml);
 			}
 			if (!root.Contains("healOnLevelUp")) { return Fail(path, "healOnLevelUp", "項目がありません", error); }
 			if (!root["healOnLevelUp"].IsBool()) { return Fail(path, "healOnLevelUp", "true / false ではありません", error); }
@@ -117,7 +117,7 @@ namespace app
 			{
 				if (!root["table"].IsArray()) { return Fail(path, "table", "配列ではありません", error); }
 				const JsonValue& arr = root["table"];
-				for (size_t i = 0; i < arr.Size(); ++i)
+				for (uint32_t i = 0; i < arr.Size(); ++i)
 				{
 					const std::string prefix = "table[" + std::to_string(i) + "].";
 					const JsonValue& r = arr[i];
@@ -133,7 +133,7 @@ namespace app
 					}
 
 					GrowthTableRow row;
-					row.level = static_cast<int>(lv);
+					row.level = static_cast<int32_t>(lv);
 					for (const GrowthTableRow& prev : t.table)
 					{
 						if (prev.level == row.level) { return Fail(path, prefix + "level", "同じレベルの行が重複しています", error); }
@@ -165,7 +165,7 @@ namespace app
 			if (t.melee.cooldown < 0.0f) { return Fail(path, "melee.cooldown", "0 以上の数値ではありません", error); }
 
 			// 計算結果の検証
-			for (int lv = 1; lv <= t.maxLevel; ++lv)
+			for (int32_t lv = 1; lv <= t.maxLevel; ++lv)
 			{
 				const PlayerStats6 s = rules::StatsAtLevel(lv, t);
 				if (s.maxHp <= 0.0f) { return Fail(path, "maxHp", "Lv" + std::to_string(lv) + " で 0 以下になります", error); }

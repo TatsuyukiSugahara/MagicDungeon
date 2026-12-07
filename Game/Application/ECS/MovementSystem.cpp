@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "DungeonSystems.h"
+#include "MovementSystem.h"
 #include "ECS/CombatComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/PlayerComponents.h"
@@ -54,8 +54,8 @@ namespace app
 							bodies.push_back({ transform, mover->radius });
 						});
 
-					for (size_t i = 0; i < bodies.size(); ++i) {
-						for (size_t j = i + 1; j < bodies.size(); ++j) {
+					for (uint32_t i = 0; i < static_cast<uint32_t>(bodies.size()); ++i) {
+						for (uint32_t j = i + 1; j < static_cast<uint32_t>(bodies.size()); ++j) {
 							aq::math::Vector3& a = bodies[i].transform->position;
 							aq::math::Vector3& b = bodies[j].transform->position;
 							float       dx       = b.x - a.x;

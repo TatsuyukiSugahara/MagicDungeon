@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "DungeonSystems.h"
+#include "EnemyAISystem.h"
 #include "ECS/CombatComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
@@ -96,7 +96,7 @@ namespace app
 							return;
 						}
 						if (enemy->defIndex < 0 || enemy->defIndex >= static_cast<int32_t>(enemyTable.enemies.size())) { return; }
-						const EnemyDef& def = enemyTable.enemies[static_cast<size_t>(enemy->defIndex)];
+						const EnemyDef& def = enemyTable.enemies[static_cast<uint32_t>(enemy->defIndex)];
 
 						const float x = transform->position.x;
 						const float z = transform->position.z;
