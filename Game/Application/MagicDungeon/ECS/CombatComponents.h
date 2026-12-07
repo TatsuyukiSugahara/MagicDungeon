@@ -1,0 +1,178 @@
+#pragma once
+#include <cstdint>
+
+
+namespace app
+{
+	namespace md
+	{
+		namespace ecs
+		{
+			/** 敵の状態(01 §2.3) */
+			enum class EnemyState : uint8_t
+			{
+				Idle,       // 待機(初期位置へ戻る)
+				Chase,      // 追跡
+				Windup,     // 攻撃の予備動作(点滅する)
+				Attack,     // 攻撃(予備動作の終わりに当たりを出したフレームの次で追跡へ戻る)
+				Stagger,    // ひるみ
+				Defeated,   // 倒れた(破棄の遅延コマンドを積んだ印。どの System も無視する)
+			};
+
+
+
+
+			/**
+			 * 敵 1 体(02 §3.3)。見た目は同じエンティティの BoxStaticMeshComponent、移動は MoverComponent。
+			 * 状態は EnemyAISystem が、HP・ひるみ・倒れたは CombatSystem が書く。
+			 * 種類の値(HP の最大・攻撃力など)は持たず、セッションの敵表を defIndex で引く。
+			 */
+			class EnemyComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::EnemyComponent);
+
+			public:
+				/** 敵表(EnemyTable::enemies)の添字 = 種類 */
+				int32_t defIndex = 0;
+
+				/** ダンジョンの enemies の添字(ログの番号) */
+				int32_t enemyIndex = 0;
+
+				/** 所属する部屋(DungeonData::rooms の添字)。-1 は部屋に属さない */
+				int32_t roomIndex = -1;
+
+				/** 現在 HP(0 以下にはしない) */
+				int32_t hp = 1;
+
+				/** 状態と、その残り時間 [秒](予備動作・ひるみで使う) */
+				EnemyState state      = EnemyState::Idle;
+				float      stateTimer = 0.0f;
+
+				/** 攻撃の再使用待ちの残り時間 [秒] */
+				float attackCooldown = 0.0f;
+
+				/** 初期位置(待機に戻ったら帰る先) */
+				float homeX = 0.0f;
+				float homeZ = 0.0f;
+
+				/** ひるみで押される向き(XZ の単位ベクトル。CombatSystem が書く) */
+				float knockbackX = 0.0f;
+				float knockbackZ = 0.0f;
+
+				/**
+				 * 最後にこの敵へ当たったプレイヤーの攻撃の通し番号(AttackIntentComponent::serial)。
+				 * 同じ 1 回の攻撃が同じ敵に 2 回当たらないことを保証する。0 はまだ当たっていない
+				 */
+				uint32_t lastHitPlayerSerial = 0;
+
+				/** 予備動作の点滅で、今が点灯側の色か(色を変えるときだけ SetColor するため) */
+				bool flashOn = false;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/** 攻撃の形 */
+			enum class AttackShape : uint8_t
+			{
+				None,     // 今フレームは攻撃しない
+				Fan,      // 扇(中心・向き・半径・角度)
+				Circle,   // 円(中心・半径)
+			};
+
+
+			/** 誰の攻撃か */
+			enum class AttackOwner : uint8_t
+			{
+				Player,
+				Enemy,
+			};
+
+
+
+
+			/**
+			 * 今フレームの攻撃(02 §3.3)。**攻撃する側(プレイヤー・敵)に最初から付けておく。**
+			 * PlayerControlSystem / EnemyAISystem が書き、同じフレームの CombatSystem が読んで「なし」に戻す。
+			 * エンティティを作らないので、遅延コマンドを待たずに同じフレームで判定できる。
+			 * ダメージは受ける側の防御力で変わるので、ここには攻撃力を入れ、CombatSystem が rules の式で計算する。
+			 * 属性は P5 で足す。
+			 */
+			class AttackIntentComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::AttackIntentComponent);
+
+			public:
+				AttackShape shape = AttackShape::None;
+				AttackOwner owner = AttackOwner::Player;
+
+				/** 中心(XZ) */
+				float centerX = 0.0f;
+				float centerZ = 0.0f;
+
+				/** 向き(Y 軸回り [rad]。0 で +Z)。扇だけ */
+				float yaw = 0.0f;
+
+				/** 半径 [m] */
+				float radius = 0.0f;
+
+				/** 扇の全幅 [度]。扇だけ */
+				float angleDeg = 0.0f;
+
+				/** 攻撃する側の攻撃力(ダメージは CombatSystem が受ける側の防御力から計算する) */
+				float attack = 0.0f;
+
+				/** 攻撃の通し番号。書く側が攻撃のたびに 1 足す(0 は使わない) */
+				uint32_t serial = 0;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/** 頭上の文字が出ている時間 [秒](04 §2) */
+			static constexpr float FLOATING_TEXT_LIFETIME = 0.8f;
+
+
+			/**
+			 * 敵の頭上に出る文字(02 §3.3)。CombatSystem が遅延コマンドで作り、FloatingTextSystem だけが
+			 * 残り時間を減らして上へ動かし、0 で破棄の遅延コマンドを積む。
+			 * 表示は InGameState(メインスレッド)が読んで HUD に渡す(04 §2)。「無効」は P5 で足す。
+			 */
+			class FloatingTextComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::FloatingTextComponent);
+
+			public:
+				/** ダメージの数値 */
+				int32_t value = 0;
+
+				/** ワールド座標 */
+				aq::math::Vector3 position;
+
+				/** 残り時間 [秒] */
+				float remaining = 0.0f;
+
+				/** 破棄の遅延コマンドを積んだか(2 回積まないため) */
+				bool destroyRequested = false;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+		}
+	}
+}

@@ -42,11 +42,60 @@ namespace app
 
 
 
+		/** HUD の頭上の文字のプールの大きさ(同時に出せる数。レイアウト JSON の Float0〜Float15) */
+		static constexpr int HUD_FLOATING_TEXT_COUNT = 16;
+
+
 		/**
-		 * インゲームの画面。P0 は仮の操作説明だけを出す(HUD 本体は P2 以降。04 §2)
+		 * HUD に渡す頭上の文字 1 つ。位置は画面の割合(左上 (0, 0)・右下 (1, 1))で、画面クラスがキャンバスの座標へ直す
+		 */
+		struct HudFloatingText
+		{
+			float   u     = 0.0f;
+			float   v     = 0.0f;
+			int32_t value = 0;
+			float   alpha = 1.0f;   // 0〜1(消える前に薄くする)
+		};
+
+
+
+
+		/**
+		 * インゲームの画面(04 §2)。P2 は HP バー(数値つき)・敵の頭上の文字・操作説明。
+		 * 値は InGameState から SetHud / SetFloatingTexts で受け取る(画面クラスは ECS を読まない。02 §7)。
+		 * 要素の名前(レイアウト JSON): HpBarFill(HP の割合で幅を変える画像)、HpText、Float0〜Float15
 		 */
 		class HudScreen : public aq::ui::UIScreen
 		{
+		// ── メンバ変数 ──
+		private:
+			/** HP の表示(名前解決は OnEnter で一度だけ行いキャッシュ) */
+			aq::ui::UIObject* hpBarFill_ = nullptr;
+			aq::ui::UIObject* hpText_    = nullptr;
+
+			/** 前回表示した HP(変わったときだけ文字を作り直す)。-1 は未表示 */
+			int32_t shownHp_    = -1;
+			int32_t shownMaxHp_ = -1;
+
+			/** 頭上の文字のプール */
+			aq::ui::UIObject* floatingTexts_[HUD_FLOATING_TEXT_COUNT] = {};
+
+			/** プールの各要素に出している数値(変わったときだけ文字を作り直す) */
+			int32_t shownFloatingValues_[HUD_FLOATING_TEXT_COUNT] = {};
+
+			/** キャンバスの解像度(ルートの UICanvasComponent) */
+			aq::math::Vector2 canvasSize_ = { 1920.0f, 1080.0f };
+
+
+		// ── メンバ関数 ──
+		public:
+			void OnEnter() override;
+
+			/** HP バーと数値(「HP 52/70」)を更新する */
+			void SetHud(const int32_t hp, const int32_t maxHp);
+
+			/** 頭上の文字を出す。count 個までをプールの先頭から使い、残りは隠す(プールより多い分は出さない) */
+			void SetFloatingTexts(const HudFloatingText* texts, const int count);
 		};
 
 

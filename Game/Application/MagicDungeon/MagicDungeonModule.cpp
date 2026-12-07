@@ -110,14 +110,17 @@ namespace app
 			auto& context = aq::ecs::EntityContext::Get();
 
 			// 02 §6 の表の順に一列につなぐ(同じ Component を書く System を並走させないため)。
-			// P1 に無い System(#3 EnemyAI・#5 Projectile・#6 Combat・#7 PlayerHealth・#8 Interact・#10 Door・
-			// #13 FloatingText)は飛ばし、後のフェーズで間に差し込む。
+			// P2 に無い System(#5 Projectile・#8 Interact・#10 Door)は飛ばし、後のフェーズで間に差し込む。
 			context.AddSystem<ecs::PlayerInputSystem>();
 			context.AddSystem<ecs::PlayerControlSystem,   ecs::PlayerInputSystem>();
-			context.AddSystem<ecs::MovementSystem,        ecs::PlayerControlSystem>();
-			context.AddSystem<ecs::StairsSystem,          ecs::MovementSystem>();
+			context.AddSystem<ecs::EnemyAISystem,         ecs::PlayerControlSystem>();
+			context.AddSystem<ecs::MovementSystem,        ecs::EnemyAISystem>();
+			context.AddSystem<ecs::CombatSystem,          ecs::MovementSystem>();
+			context.AddSystem<ecs::PlayerHealthSystem,    ecs::CombatSystem>();
+			context.AddSystem<ecs::StairsSystem,          ecs::PlayerHealthSystem>();
 			context.AddSystem<ecs::DungeonCameraSystem,   ecs::StairsSystem>();
 			context.AddSystem<ecs::PlayerAnimationSystem, ecs::DungeonCameraSystem>();
+			context.AddSystem<ecs::FloatingTextSystem,    ecs::PlayerAnimationSystem>();
 
 			// エンジンの System との順: 動かした Transform をワールド変換へ、切り替えたアニメをその
 			// フレームのアニメ更新へ、動かしたカメラをそのフレームの描画へ載せる。
@@ -126,8 +129,9 @@ namespace app
 			context.AddDependency<aq::ecs::RenderSystem,               ecs::DungeonCameraSystem>();
 
 			// 自動確認用(AquaDash の System が混ざっていないこと。02 §9)。
-			aq::StartupMark("[md] 登録した System: PlayerInputSystem -> PlayerControlSystem -> MovementSystem"
-			                " -> StairsSystem -> DungeonCameraSystem -> PlayerAnimationSystem(+ エンジン標準)");
+			aq::StartupMark("[md] 登録した System: PlayerInputSystem -> PlayerControlSystem -> EnemyAISystem -> MovementSystem"
+			                " -> CombatSystem -> PlayerHealthSystem -> StairsSystem -> DungeonCameraSystem -> PlayerAnimationSystem"
+			                " -> FloatingTextSystem(+ エンジン標準)");
 		}
 	}
 }

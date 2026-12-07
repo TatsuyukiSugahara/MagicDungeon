@@ -40,11 +40,15 @@ namespace app
 				// TODO(P4): 調べる入力の割り当てを見直す(01 §1)。P1 は Confirm(Space / パッド A)。
 				const bool interact = input.IsTriggered(GameAction::Confirm);
 
-				aq::ecs::Foreach<PlayerInputComponent>([&move, &look, interact](const aq::ecs::Entity&, PlayerInputComponent* playerInput)
+				// 物理攻撃(Enter / マウス左 / パッド X)。
+				const bool attack = input.IsTriggered(GameAction::Attack);
+
+				aq::ecs::Foreach<PlayerInputComponent>([&move, &look, interact, attack](const aq::ecs::Entity&, PlayerInputComponent* playerInput)
 					{
 						playerInput->move              = move;
 						playerInput->look              = look;
 						playerInput->interactTriggered = interact;
+						playerInput->attackTriggered   = attack;
 					});
 			}
 		}

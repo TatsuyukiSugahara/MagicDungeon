@@ -13,6 +13,10 @@ namespace app
 			static constexpr const char* PLAYER_ANIM_WALK = "walk";
 			static constexpr const char* PLAYER_ANIM_RUN  = "run";
 
+			/** 敵の色(BoxStaticMeshComponent)。属性の色は P5(01 §3.1)。予備動作の間は点滅の色と交互にする(01 §2.3) */
+			static const aq::math::Vector4 ENEMY_BASE_COLOR  = { 0.6f, 0.6f, 0.6f, 1.0f };
+			static const aq::math::Vector4 ENEMY_FLASH_COLOR = { 1.0f, 0.3f, 0.2f, 1.0f };
+
 
 
 
@@ -29,7 +33,7 @@ namespace app
 
 
 			/**
-			 * #2 移動の目標速度と向き(02 §6)。P1 は移動だけ
+			 * #2 移動の目標速度と向き、物理攻撃(自分の AttackIntent に扇を書く)、無敵時間と再使用待ちを減らす(02 §6)
 			 */
 			class PlayerControlSystem : public aq::ecs::SystemBase
 			{
@@ -41,10 +45,49 @@ namespace app
 
 
 			/**
-			 * #4 Mover の速度で動かし、マス目で押し戻す(02 §4・§6)。
+			 * #3 敵の状態機械(01 §2.3・02 §6)。待機 → 追跡 → 予備動作 → 攻撃 → 追跡、ひるみ。
+			 * 攻撃は予備動作の終わりに自分の AttackIntent に円を書く。予備動作の間は色を点滅させる
+			 */
+			class EnemyAISystem : public aq::ecs::SystemBase
+			{
+			public:
+				void Update() override;
+			};
+
+
+
+
+			/**
+			 * #4 Mover の速度で動かし、マス目で押し戻す(02 §4・§6)。敵どうしは重ならないよう押し合う。
 			 * プレイヤーのマスが変わったら、自動確認用のログを出す
 			 */
 			class MovementSystem : public aq::ecs::SystemBase
+			{
+			public:
+				void Update() override;
+			};
+
+
+
+
+			/**
+			 * #6 全員の AttackIntent を集めてダメージを決める(02 §6。P2 は物理のみ)。
+			 * HP を減らし、ひるみ・無敵を付け、頭上の文字を出す(作成の遅延コマンド)。
+			 * 撃破 → 倒れた印 + 破棄の遅延コマンド + 撃破数。読んだ AttackIntent は「なし」に戻す
+			 */
+			class CombatSystem : public aq::ecs::SystemBase
+			{
+			public:
+				void Update() override;
+			};
+
+
+
+
+			/**
+			 * #7 プレイヤーの HP が 0 以下 → 結果を Dead にする(02 §6)。StairsSystem より前に置き、死亡を優先する
+			 */
+			class PlayerHealthSystem : public aq::ecs::SystemBase
 			{
 			public:
 				void Update() override;
@@ -96,6 +139,19 @@ namespace app
 			 * #12 速さに応じて待機 / 歩き / 走りを切り替える(02 §6)
 			 */
 			class PlayerAnimationSystem : public aq::ecs::SystemBase
+			{
+			public:
+				void Update() override;
+			};
+
+
+
+
+			/**
+			 * #13 頭上の文字の残り時間を減らし、上へ動かす。0 になったら破棄の遅延コマンドを積む(02 §6)。
+			 * 一時停止中・結果が出たあとも動かす(残った文字が消えるように)
+			 */
+			class FloatingTextSystem : public aq::ecs::SystemBase
 			{
 			public:
 				void Update() override;

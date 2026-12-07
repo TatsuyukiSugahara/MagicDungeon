@@ -1,5 +1,7 @@
 #pragma once
 #include "MagicDungeon/Data/DungeonData.h"
+#include "MagicDungeon/Data/EnemyTable.h"
+#include "MagicDungeon/Data/GrowthTable.h"
 #include "MagicDungeon/Rules/GridCollision.h"
 #include <cstdint>
 #include <memory>
@@ -27,6 +29,10 @@ namespace app
 
 				/** 読み込んだダンジョン。ワールドが無い間は空 */
 				std::shared_ptr<const DungeonData> dungeon;
+
+				/** 読み込んだ敵表(Enemy.json)と成長表(Growth.json)。ワールドが無い間は空 */
+				std::shared_ptr<const EnemyTable>  enemyTable;
+				std::shared_ptr<const GrowthTable> growth;
 
 				/** プレイヤーのハンドル */
 				aq::ecs::EntityHandle playerHandle;
@@ -73,8 +79,7 @@ namespace app
 			/**
 			 * ダンジョンの結果欄(02 §3.1)。セッションエンティティに載せる。
 			 * **System が書き、メインスレッドの InGameState が読む。** 書く System は 1 つの値につき 1 つ
-			 * (結果の Cleared は StairsSystem。Dead は P2 の PlayerHealthSystem)。
-			 * 撃破数は P2 で足す。
+			 * (結果の Cleared は StairsSystem、Dead は PlayerHealthSystem、撃破数は CombatSystem)。
 			 */
 			class DungeonResultComponent : public aq::ecs::IComponent
 			{
@@ -82,6 +87,9 @@ namespace app
 
 			public:
 				DungeonResult result = DungeonResult::None;
+
+				/** 倒した敵の数 */
+				int32_t killCount = 0;
 
 
 			public:
@@ -96,7 +104,7 @@ namespace app
 			/**
 			 * ゲームの System が動いてよいか(02 §6 の実行条件)。
 			 * ワールドがある・一時停止していない・結果がまだ出ていない、のすべてを満たすと true。
-			 * PlayerInputSystem / DungeonCameraSystem 以外の System は、false のとき何もしない。
+			 * PlayerInputSystem / DungeonCameraSystem / FloatingTextSystem 以外の System は、false のとき何もしない。
 			 */
 			inline bool IsGameplayActive()
 			{

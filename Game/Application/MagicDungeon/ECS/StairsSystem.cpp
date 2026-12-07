@@ -35,7 +35,7 @@ namespace app
 			void StairsSystem::Update()
 			{
 				// 結果がまだ None のときだけ書く(IsGameplayActive が結果欄も見る)。
-				// HP が 1 以上かの確認は、HP ができる P2 で足す(02 §3.1。死亡を優先する)。
+				// PlayerHealthSystem が先に Dead を書いていれば、ここには来ない(02 §3.1。死亡を優先する)。
 				if (!IsGameplayActive()) { return; }
 
 				auto&       context = aq::ecs::EntityContext::Get();
@@ -48,8 +48,12 @@ namespace app
 				// TODO(P4): InteractSystem が立てる「階段で調べた印」を読む形に置き換える(02 §6)。
 				const auto* playerInput = context.GetComponent<PlayerInputComponent>(session->playerHandle);
 				const auto* transform   = context.GetComponent<aq::ecs::TransformComponent>(session->playerHandle);
-				if (playerInput == nullptr || transform == nullptr) { return; }
+				const auto* stats       = context.GetComponent<PlayerStatsComponent>(session->playerHandle);
+				if (playerInput == nullptr || transform == nullptr || stats == nullptr) { return; }
 				if (!playerInput->interactTriggered) { return; }
+
+				// HP が 1 以上のときだけクリアにする(02 §3.1)。
+				if (stats->hp <= 0) { return; }
 
 				const float     tileSize   = session->dungeon->tileSize;
 				const WorldCell playerCell = ToWorldCell(transform->position, tileSize);

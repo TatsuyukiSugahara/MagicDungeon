@@ -23,7 +23,7 @@ namespace app
 
 		/**
 		 * ローディング。入るときに前のワールドを壊す(02 §8.3)。ロード画面を数フレーム見せてから
-		 * ダンジョンの JSON を読み、ワールドを作って InGame へ遷移する。読めなければタイトルへ戻す。
+		 * ダンジョン・敵表・成長表の JSON を読み、ワールドを作って InGame へ遷移する。読めなければタイトルへ戻す。
 		 */
 		class LoadingState : public IDungeonState
 		{
@@ -43,7 +43,8 @@ namespace app
 
 
 		/**
-		 * インゲーム。DungeonResultComponent を読み、結果が出ていればクリア / ゲームオーバーへ遷移する。
+		 * インゲーム。毎フレーム PlayerStatsComponent と FloatingTextComponent を読んで HUD に渡す(02 §7)。
+		 * DungeonResultComponent を読み、結果が出ていればクリア / ゲームオーバーへ遷移する。
 		 */
 		class InGameState : public IDungeonState
 		{

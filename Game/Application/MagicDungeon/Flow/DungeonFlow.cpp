@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "DungeonFlow.h"
 #include "MagicDungeon/Data/DungeonData.h"
+#include "MagicDungeon/Data/EnemyTable.h"
+#include "MagicDungeon/Data/GrowthTable.h"
+#include "MagicDungeon/ECS/CombatComponents.h"
 #include "MagicDungeon/ECS/DungeonObjectComponents.h"
 #include "MagicDungeon/ECS/DungeonSessionComponent.h"
 #include "MagicDungeon/ECS/DungeonSystems.h"
@@ -38,9 +41,6 @@ namespace app
 			 * 約 6m になる。AquaDash と同じく 0.25 倍して約 1.5m にする
 			 */
 			static constexpr float PLAYER_MODEL_SCALE = 0.25f;
-
-			/** 主人公の当たり半径 [m]。TODO(P3): Growth.json の radius(03 §3。初期値 0.4)から取る */
-			static constexpr float PLAYER_RADIUS = 0.4f;
 
 			/** 床と壁に使う共有の箱の登録名(02 §6。md_ で始める) */
 			static const char* BOX_MESH_NAME = "md_box";
@@ -259,9 +259,11 @@ namespace app
 		}
 
 
-		void DungeonFlow::CreateWorld(const std::shared_ptr<const DungeonData>& dungeon)
+		void DungeonFlow::CreateWorld(const std::shared_ptr<const DungeonData>& dungeon,
+		                              const std::shared_ptr<const EnemyTable>&  enemyTable,
+		                              const std::shared_ptr<const GrowthTable>& growth)
 		{
-			if (!dungeon) { return; }
+			if (!dungeon || !enemyTable || !growth) { return; }
 
 			auto& context = aq::ecs::EntityContext::Get();
 			auto* session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_);
@@ -315,6 +317,62 @@ namespace app
 				}
 			}
 
+			// 敵(02 §3.3。1 体ずつ BoxStaticMeshComponent)。種類は LoadingState で敵表にあることを確かめてある。
+			// エンジンに球のメッシュが無いので、shape が Sphere でも箱で描く。色は属性によらず灰色(属性の色は P5)。
+			for (size_t i = 0; i < data.enemies.size(); ++i) {
+				const DungeonData::Enemy& placement = data.enemies[i];
+
+				int32_t defIndex = -1;
+				for (size_t d = 0; d < enemyTable->enemies.size(); ++d) {
+					if (enemyTable->enemies[d].id == placement.type) {
+						defIndex = static_cast<int32_t>(d);
+						break;
+					}
+				}
+				if (defIndex < 0) { continue; }
+				const EnemyDef& def = enemyTable->enemies[static_cast<size_t>(defIndex)];
+
+				int32_t roomIndex = -1;
+				for (size_t r = 0; r < data.rooms.size(); ++r) {
+					if (!placement.room.empty() && data.rooms[r].id == placement.room) {
+						roomIndex = static_cast<int32_t>(r);
+						break;
+					}
+				}
+
+				const float             x = data.TileCenterX(placement.x);
+				const float             z = data.TileCenterZ(placement.y);
+				const aq::math::Vector3 position(x, def.scale * 0.5f, z);
+				const aq::math::Vector3 size(def.scale, def.scale, def.scale);
+
+				auto entity = context.CreateEntity<
+					aq::ecs::BoxStaticMeshComponent,
+					ecs::EnemyComponent,
+					ecs::MoverComponent,
+					ecs::AttackIntentComponent>();
+
+				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+				transform->position = position;
+				transform->scale    = size;
+				entity.GetComponent<aq::ecs::BoxStaticMeshComponent>()->SetColor(ecs::ENEMY_BASE_COLOR);
+
+				auto* enemy = entity.GetComponent<ecs::EnemyComponent>();
+				enemy->defIndex   = defIndex;
+				enemy->enemyIndex = static_cast<int32_t>(i);
+				enemy->roomIndex  = roomIndex;
+				enemy->hp         = std::max(1, static_cast<int32_t>(std::lround(def.hp)));
+				enemy->state      = ecs::EnemyState::Idle;
+				enemy->homeX      = x;
+				enemy->homeZ      = z;
+
+				entity.GetComponent<ecs::MoverComponent>()->radius = def.radius;
+				entity.GetComponent<ecs::AttackIntentComponent>()->owner = ecs::AttackOwner::Enemy;
+#ifdef AQ_DEBUG_IMGUI
+				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDEnemy");
+#endif
+				worldEntities_.push_back(entity.GetHandle());
+			}
+
 			// 主人公(スタートのマスの中心。02 §3.3)。
 			const aq::math::Vector3 startPosition(data.TileCenterX(data.startX), 0.0f, data.TileCenterZ(data.startY));
 			aq::ecs::EntityHandle playerHandle;
@@ -324,7 +382,9 @@ namespace app
 					aq::ecs::AnimationComponent,
 					ecs::PlayerComponent,
 					ecs::PlayerInputComponent,
-					ecs::MoverComponent>();
+					ecs::MoverComponent,
+					ecs::PlayerStatsComponent,
+					ecs::AttackIntentComponent>();
 
 				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
 				transform->position = startPosition;
@@ -346,7 +406,18 @@ namespace app
 				animation->Play(aqHash32(ecs::PLAYER_ANIM_IDLE), true, 0.0f);
 				entity.GetComponent<ecs::PlayerComponent>()->currentAnimHash = aqHash32(ecs::PLAYER_ANIM_IDLE);
 
-				entity.GetComponent<ecs::MoverComponent>()->radius = PLAYER_RADIUS;
+				entity.GetComponent<ecs::MoverComponent>()->radius = growth->radius;
+
+				// ステータスは Growth.json の base(レベル 1 の値。03 §3)。
+				auto* stats = entity.GetComponent<ecs::PlayerStatsComponent>();
+				stats->maxHp           = std::max(1, static_cast<int32_t>(std::lround(growth->base.maxHp)));
+				stats->hp              = stats->maxHp;
+				stats->attack          = growth->base.attack;
+				stats->defense         = growth->base.defense;
+				stats->invincibleTimer = 0.0f;
+				stats->meleeCooldown   = 0.0f;
+
+				entity.GetComponent<ecs::AttackIntentComponent>()->owner = ecs::AttackOwner::Player;
 #ifdef AQ_DEBUG_IMGUI
 				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDPlayer");
 #endif
@@ -379,11 +450,14 @@ namespace app
 			if (session != nullptr) {
 				session->gameplayPaused = false;
 				session->dungeon        = dungeon;
+				session->enemyTable     = enemyTable;
+				session->growth         = growth;
 				session->playerHandle   = playerHandle;
 				BuildBlockedTiles(data, session->blockedTiles);
 			}
 			if (result != nullptr) {
-				result->result = ecs::DungeonResult::None;
+				result->result    = ecs::DungeonResult::None;
+				result->killCount = 0;
 			}
 
 			// 自動確認用(「もう一度」でエンティティが増えていかないこと)。書式は固定(05)。
@@ -395,9 +469,8 @@ namespace app
 		{
 			if (worldEntities_.empty()) { return; }
 
-			// 1. 一覧のハンドルの破棄を積む。
-			//    P1 には System が途中で作るもの(弾・頭上の文字)が無い。P2 / P4 で、ProjectileComponent /
-			//    FloatingTextComponent を持つものもここで同じく積む(一覧に入っていないため。02 §8.3)。
+			// 1. 一覧のハンドルの破棄を積む。System が途中で作った頭上の文字(FloatingTextComponent)も、
+			//    一覧に入っていないので同じく積む(02 §8.3)。TODO(P4): ProjectileComponent を持つものも積む。
 			auto& context = aq::ecs::EntityContext::Get();
 			for (const auto& handle : worldEntities_) {
 				if (context.IsValid(handle)) {
@@ -406,9 +479,16 @@ namespace app
 			}
 			worldEntities_.clear();
 
+			aq::ecs::Foreach<ecs::FloatingTextComponent>([&context](const aq::ecs::Entity& entity, ecs::FloatingTextComponent*)
+				{
+					context.RequestDestroyEntity(entity.GetHandle());
+				});
+
 			// 2. セッションのデータとハンドルを空にする。
 			if (auto* session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_)) {
 				session->dungeon.reset();
+				session->enemyTable.reset();
+				session->growth.reset();
 				session->playerHandle = aq::ecs::EntityHandle();
 				session->blockedTiles.clear();
 			}

@@ -23,6 +23,13 @@
     <ClCompile Include="Application\MagicDungeon\ECS\PlayerInputSystem.cpp" />
     <ClCompile Include="Application\MagicDungeon\ECS\StairsSystem.cpp" />
     <ClCompile Include="Application\MagicDungeon\Rules\GridCollision.cpp" />
+    <ClCompile Include="Application\MagicDungeon\Data\EnemyTable.cpp" />
+    <ClCompile Include="Application\MagicDungeon\Data\GrowthTable.cpp" />
+    <ClCompile Include="Application\MagicDungeon\Rules\Combat.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\EnemyAISystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\CombatSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\PlayerHealthSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\FloatingTextSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application\GameModule.h" />
@@ -40,5 +47,9 @@
     <ClInclude Include="Application\MagicDungeon\ECS\DungeonSystems.h" />
     <ClInclude Include="Application\MagicDungeon\ECS\PlayerComponents.h" />
     <ClInclude Include="Application\MagicDungeon\Rules\GridCollision.h" />
+    <ClInclude Include="Application\MagicDungeon\Data\EnemyTable.h" />
+    <ClInclude Include="Application\MagicDungeon\Data\GrowthTable.h" />
+    <ClInclude Include="Application\MagicDungeon\Rules\Combat.h" />
+    <ClInclude Include="Application\MagicDungeon\ECS\CombatComponents.h" />
   </ItemGroup>
 </Project>

@@ -9,6 +9,8 @@ namespace app
 	{
 		class DungeonFlow;
 		struct DungeonData;
+		struct EnemyTable;
+		struct GrowthTable;
 
 
 		/**
@@ -75,11 +77,15 @@ namespace app
 			/**
 			 * ダンジョンのワールドを作る(02 §8.2)。メインスレッドの System の外で呼ぶので、遅延コマンドを使わずに作る。
 			 * 前のワールドは呼ぶ前に DestroyWorld で壊しておくこと。
+			 * ダンジョンの敵の種類は、呼ぶ前に敵表にあることを確かめておくこと(無い敵は作らない)。
 			 */
-			void CreateWorld(const std::shared_ptr<const DungeonData>& dungeon);
+			void CreateWorld(const std::shared_ptr<const DungeonData>& dungeon,
+			                 const std::shared_ptr<const EnemyTable>&  enemyTable,
+			                 const std::shared_ptr<const GrowthTable>& growth);
 
 			/**
-			 * ワールドを壊す(02 §8.3)。破棄を積み、セッションを空にし、レンダースレッドと GPU を待ってから確定する。
+			 * ワールドを壊す(02 §8.3)。一覧のエンティティと、System が途中で作った頭上の文字の破棄を積み、
+			 * セッションを空にし、レンダースレッドと GPU を待ってから確定する。
 			 * ワールドが無ければ何もしない。
 			 */
 			void DestroyWorld();

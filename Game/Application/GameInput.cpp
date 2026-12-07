@@ -57,11 +57,17 @@ namespace app
 		keyboardMap_.BindStick(GameAction::Move,    BindLStick());
 
 		// マジックダンジョン用(01_ゲームルール設計.md §1)。
-		// キーボードの J / K / Q / E / Tab は KeyBoardType に無く(エンジン側の HID 実装の拡張が要る)、
-		// 未割り当てのまま。スロットの直接指定(1 / 2 / 3)は割り当てられる。
+		// KeyBoardType に J / K / Q / E / Tab が無いので、エンジンは変えずに、ある範囲のキーとマウスで割り当てる
+		// (2026-12-07 に決定)。矢印キーはカメラ(視点)に使うので、攻撃と魔法はキー(Enter / G)とマウスのボタンを併用する。
+		// スロットの前後切り替え(SlotPrev / SlotNext)のキーは P4 で決める(今はパッドだけ)。
 		keyboardMap_.Bind(GameAction::Slot1,        BindKey(KeyBoardType::Num1));
 		keyboardMap_.Bind(GameAction::Slot2,        BindKey(KeyBoardType::Num2));
 		keyboardMap_.Bind(GameAction::Slot3,        BindKey(KeyBoardType::Num3));
+		keyboardMap_.Bind(GameAction::Attack,       BindKey(KeyBoardType::Enter));
+		keyboardMap_.Bind(GameAction::Attack,       BindMouse(MouseButton::Left));
+		keyboardMap_.Bind(GameAction::CastMagic,    BindKey(KeyBoardType::G));
+		keyboardMap_.Bind(GameAction::CastMagic,    BindMouse(MouseButton::Right));
+		keyboardMap_.Bind(GameAction::Menu,         BindKey(KeyBoardType::Escape));
 		keyboardMap_.Bind(GameAction::Attack,       BindPad(PadButton::X));
 		keyboardMap_.Bind(GameAction::CastMagic,    BindPad(PadButton::B));
 		keyboardMap_.Bind(GameAction::SlotPrev,     BindPad(PadButton::LB));

@@ -1,0 +1,19 @@
+{
+  "maxLevel": 20,
+  "healOnLevelUp": true,
+  "mpRegenPerSec": 1.0,
+
+  "base":     { "maxHp": 40, "maxMp": 20, "attack": 8, "magic": 10, "defense": 4, "moveSpeed": 5.0 },
+  "perLevel": { "maxHp": 6,  "maxMp": 3,  "attack": 2, "magic": 3,  "defense": 1, "moveSpeed": 0.0 },
+
+  "expA": 10.0,
+  "expB": 1.6,
+
+  "table": [
+    { "level": 10, "nextExp": 500, "maxHp": 98 }
+  ],
+
+  "melee": { "range": 1.6, "angle": 100.0, "cooldown": 0.45 },
+  "invincibleTime": 0.8,
+  "radius": 0.4
+}

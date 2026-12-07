@@ -13,16 +13,268 @@
             }
         },
         {
+            "name": "HpBarBack",
+            "components": {
+                "transform": { "position": [-720, -484, 0], "sizeDelta": [400, 32] },
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.08, 0.08, 0.1, 0.75] }
+            }
+        },
+        {
+            "name": "HpBarFill",
+            "components": {
+                "transform": { "position": [-720, -484, 0], "sizeDelta": [392, 24] },
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.85, 0.2, 0.2, 1.0], "fillAmount": 1.0, "fillDir": "Right" }
+            }
+        },
+        {
+            "name": "HpText",
+            "components": {
+                "transform": { "position": [-350, -484, 0], "sizeDelta": [300, 50] },
+                "text": {
+                    "content": "HP",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 36,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
             "name": "Info",
             "components": {
-                "transform": { "position": [0, -480, 0], "sizeDelta": [1800, 60] },
+                "transform": { "position": [0, 490, 0], "sizeDelta": [1800, 60] },
                 "text": {
-                    "content": "インゲーム(仮)  WASD: 移動 / 矢印キー: 視点 / Space: 階段でクリア",
+                    "content": "WASD: 移動 / 矢印キー: 視点 / Enter: 攻撃 / Space: 階段でクリア",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 36,
                     "alignH": "Center",
                     "alignV": "Middle",
                     "color": [1.0, 1.0, 1.0, 0.95]
+                }
+            }
+        },
+        {
+            "name": "Float0",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float1",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float2",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float3",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float4",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float5",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float6",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float7",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float8",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float9",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float10",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float11",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float12",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float13",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float14",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Float15",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "text": {
+                    "content": "0",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 44,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
                 }
             }
         }

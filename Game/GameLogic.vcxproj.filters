@@ -61,6 +61,27 @@
     <ClCompile Include="Application\MagicDungeon\Rules\GridCollision.cpp">
       <Filter>Rules</Filter>
     </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\Data\EnemyTable.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\Data\GrowthTable.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\Rules\Combat.cpp">
+      <Filter>Rules</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\ECS\EnemyAISystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\ECS\CombatSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\ECS\PlayerHealthSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\ECS\FloatingTextSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application\stdafx.h" />
@@ -95,6 +116,18 @@
     </ClInclude>
     <ClInclude Include="Application\MagicDungeon\Rules\GridCollision.h">
       <Filter>Rules</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\MagicDungeon\Data\EnemyTable.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\MagicDungeon\Data\GrowthTable.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\MagicDungeon\Rules\Combat.h">
+      <Filter>Rules</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\MagicDungeon\ECS\CombatComponents.h">
+      <Filter>ECS</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

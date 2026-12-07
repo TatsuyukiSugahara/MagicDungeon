@@ -17,3 +17,8 @@ project(MagicDungeon LANGUAGES C CXX)
 set(AQ_ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Engine")
 set(AQ_GAME_DIR   "${CMAKE_CURRENT_SOURCE_DIR}/Game")
 include("${AQ_ENGINE_DIR}/cmake/AqEngineBuild.cmake")
+
+# ルールの自己テスト(CMake 専用。Android / iOS では実行ファイルを直接叩けないので作らない)
+if(NOT ANDROID AND NOT IOS AND NOT AQ_BUILD_EDITOR)
+	add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/Tools/MagicDungeonTest" Tools/MagicDungeonTest)
+endif()
