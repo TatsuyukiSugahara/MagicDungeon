@@ -1,48 +1,56 @@
-# aqEngine / Game
+# MagicDungeon
 
-自作 C++ ゲームエンジン(`DirectX/aqEngine`)とゲーム(`DirectX/Game`)。
-Windows(D3D11/12・Vulkan・UWP)、Mac(Metal/Vulkan)、iOS、Android に対応する。
+自作ゲームエンジン aqEngine で作るゲーム「MagicDungeon」(ダンジョンを進むアクション)。エンジンはサブモジュール `Engine/`
+([aqEngine](https://github.com/TatsuyukiSugahara/aqEngine))。分離の経緯は `Engine/設計書/リポジトリ分離設計.md` と
+`Engine/設計書/ゲーム分離設計.md`。
 
 ## 基本方針
 
 - 応答・コメント・コミットメッセージ・設計書は**日本語**。
-- **設計書が正本**。`DirectX/設計書/`(エンジン)と `DirectX/Game/Design/`(ゲーム)。
-  まず `DirectX/設計書/README.md` の読順と、関連する設計書の「到達点」節を読む。
-  推測で設計せず、実コードを読んで書く。
+- **設計書が正本**。ゲーム固有は `Game/Design/MagicDungeon/`(まず `README.md`)、エンジンの機構・契約は `Engine/設計書/`
+  (索引は `Engine/設計書/README.md`)。推測で設計せず、実コードを読んで書く。同じ内容を 2 つの設計書に書かない。
 - Claude の memory(`~/.claude/`)はリポジトリに入れない。別 PC へ引き継ぐ知見は設計書へ書く。
-- 既存ファイルの**改行コードと BOM は保持する**(多くは LF だが、`aqEngine/aq.h` など
-  CRLF + BOM のファイルがある)。エディタ任せで変換しない。
+- 既存ファイルの**改行コードと BOM は保持する**(多くは CRLF。エディタ任せで変換しない)。
+- **`Engine/` はサブモジュール**。エンジンを直すときは `Engine/` の中で commit・push してから、
+  このリポジトリでポインタの更新を 1 コミットにする。**エンジンの修正をゲームのコミットに混ぜない**。
+- `git push --force`、ブランチの削除などリモートに影響する操作は、実行前にユーザーへ確認する。
 
-## 設計書の運用規約
+## 構成
 
-- 設計書は「ファイル別責務表 + 末尾チェックポイント(`- [ ]` 形式)」を基本形とする。
-- タイトル直下に `> 対象コミット: <hash> / 最終更新: <日付>` を置く。設計に影響するコミットで更新する。
-  **本文を実コードと突き合わせずに日付・ハッシュだけを進めない。** 未反映の差分があるときは、
-  直下に `> ⚠ 鮮度: ...` で未反映の範囲を明記する。
-- **同じ内容を 2 つの設計書に書かない。** 一方を一次資料と明記し、他方はリンクで参照する。
-- 内容は必ず実コード(ヘッダ / 主要 .cpp)を読んで書く。推測で埋めない。未確認箇所は TODO として残す。
-- 発見したバグ・命名の澱みは README の「既知の課題」節に追記する(その場で直さない)。
-- Feature Level 等のプラットフォーム固有の具体値は該当プラットフォーム設計書に一元化し、
-  他書は条件表記(例: FL11_0 未満)で参照する。
-- 置き場所: エンジン機能は `DirectX/設計書/`、ゲーム固有は `DirectX/Game/Design/<プロジェクト>/`。
+| パス | 内容 |
+|---|---|
+| `Engine/` | aqEngine(サブモジュール)。`Engine/aqEngine/` がソース、`Engine/Editor/` がエディタ |
+| `Game/Application/` | ゲームのコード(`app` 名前空間。`GameModule` が AppHost のモジュール) |
+| `Game/Assets/` | ゲームのアセット |
+| `Game/Design/MagicDungeon/` | ゲームの設計書 |
+| `Game/Tools/` | アセット生成スクリプト(Python) |
+| `Android/AndroidManifest.xml` | Android のマニフェスト(label と package) |
+
+## ビルド・実行の入口
+
+- clone: `git clone --recurse-submodules https://github.com/TatsuyukiSugahara/MagicDungeon.git`(**短いパスへ**。
+  深いパスだと CMake のコンパイラ検出が MSBuild のトラッカーで失敗する)。既に clone 済みなら `git submodule update --init --recursive`。
+- Windows(MSBuild): `MagicDungeon.sln`。新しい clone では先に NuGet を復元する
+  (`msbuild MagicDungeon.sln -t:Restore -p:RestorePackagesConfig=true -p:Configuration=Debug -p:Platform=x64`)。
+  Bullet の `.lib` は sln のビルドでできる。実行は `Game`(CWD は `Game/`)。エディタは `Editor_Debug|x64` の `Editor`。
+- CMake: ルートの `CMakeLists.txt`(`Engine/cmake/AqEngineBuild.cmake` を include)。Windows で CMake を使う前に、
+  上の sln のビルドで Bullet の prebuilt `.lib`(`Engine/ThirdParty/BulletPhysics/lib/`。git 管理外)を作る。
+  `cmake --preset windows-vs2026` → `cmake --build build/windows-vs2026 --config Debug --target Game`。
+  Mac / iOS / Android は `Engine/Tools/SetupCMake/README.md`。
+- アプリ名は `app::RegisterAppModules`(`Game/Application/GameModule.cpp`)で `aq::SetAppName("MagicDungeon")` を呼ぶ。
 
 ## スキル(`.claude/skills/`)
+
+エンジンのリポジトリが正本で、ここへはコピーしている(更新はエンジン側から手動でコピーし直す)。
 
 | 作業 | スキル |
 |---|---|
 | C++ を書く・直す・レビューする | `cpp-gamedev`(規約) |
-| まとまった機能の開発 | `aq-dlc`(AI-DLC の個人開発版。設計 → Codex レビュー → 承認 → 実装 → テスト → コミット) |
-| `.cpp` / `.h` の追加・移動・削除 | `vs-project-files` |
+| まとまった機能の開発 | `aq-dlc`(設計 → レビュー → 承認 → 実装 → テスト → コミット) |
+| `.cpp` / `.h` の追加・移動・削除 | `vs-project-files`(ゲームのファイルリストは `Game/GameSources.props`) |
 | コミット | `git-commit`(件名は `<Game|Engine|Build|Chore> 内容`) |
 
 ## サブエージェントのモデル
 
 - `model` はタスクの難しさに応じて Claude が選ぶ(定型は `sonnet`、軽作業は `haiku`、難所のみ `opus`)。
 - **`fable` は使わない**(`fork` も使わない)。
-
-## ビルド・実行の入口
-
-- Windows: `DirectX/DirectX.sln`(Visual Studio)。
-- Mac / iOS / Android: CMake(`DirectX/CMakeLists.txt`、`DirectX/Tools/SetupCMake/README.md`)。
-  この Mac は Homebrew 無しで、実行前に環境スクリプトの source が要る(手順は memory の `mac-build-environment`)。
-- 移植ごとの手順と落とし穴は `DirectX/設計書/` の Mac / iOS / Android 移植設計を参照。

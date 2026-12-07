@@ -1,5 +1,5 @@
 # ============================================================================
-#  Game(AquaDash 実行ファイル)
+#  Game(MagicDungeon 実行ファイル)
 #
 #  ソース集合は Game/GameSources.props と同じ。ただし UWP 専用エントリの
 #  Application/UWPMain.cpp は CMake では扱わない(UWP は GameUWP.vcxproj の
@@ -87,8 +87,8 @@ source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${AQ_GAME_SOURCES} ${AQ_GA
 # ----------------------------------------------------------------------------
 if(IOS)
 	set_target_properties(Game PROPERTIES
-		MACOSX_BUNDLE_BUNDLE_NAME          "AquaDash"
-		MACOSX_BUNDLE_GUI_IDENTIFIER       "com.aqengine.aquadash"
+		MACOSX_BUNDLE_BUNDLE_NAME          "MagicDungeon"
+		MACOSX_BUNDLE_GUI_IDENTIFIER       "com.aqengine.magicdungeon"
 		MACOSX_BUNDLE_BUNDLE_VERSION       "1.0"
 		MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0"
 		MACOSX_BUNDLE_INFO_PLIST           "${CMAKE_CURRENT_SOURCE_DIR}/iOSInfo.plist.in"
@@ -111,7 +111,7 @@ if(IOS)
 		#  Team ID は Xcode に Apple ID を追加すると発行される。無料アカウントでも
 		#  「Personal Team」として使えるが、プロビジョニングの有効期間は 7 日間。
 		# ------------------------------------------------------------------
-		XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.aqengine.aquadash"
+		XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.aqengine.magicdungeon"
 	)
 
 	if(AQ_IOS_DEVELOPMENT_TEAM)
@@ -119,15 +119,15 @@ if(IOS)
 			XCODE_ATTRIBUTE_CODE_SIGN_STYLE      "Automatic"
 			XCODE_ATTRIBUTE_DEVELOPMENT_TEAM     "${AQ_IOS_DEVELOPMENT_TEAM}"
 		)
-		message(STATUS "AquaDash: iOS の自動署名を有効化 (team = ${AQ_IOS_DEVELOPMENT_TEAM})")
+		message(STATUS "MagicDungeon: iOS の自動署名を有効化 (team = ${AQ_IOS_DEVELOPMENT_TEAM})")
 	else()
-		message(STATUS "AquaDash: AQ_IOS_DEVELOPMENT_TEAM が未指定のため署名を設定しません"
+		message(STATUS "MagicDungeon: AQ_IOS_DEVELOPMENT_TEAM が未指定のため署名を設定しません"
 		               " (シミュレータのみ。実機は -D AQ_IOS_DEVELOPMENT_TEAM=<TeamID> が要ります)")
 	endif()
 elseif(APPLE)
 	set_target_properties(Game PROPERTIES
-		MACOSX_BUNDLE_BUNDLE_NAME          "AquaDash"
-		MACOSX_BUNDLE_GUI_IDENTIFIER       "com.aqengine.aquadash"
+		MACOSX_BUNDLE_BUNDLE_NAME          "MagicDungeon"
+		MACOSX_BUNDLE_GUI_IDENTIFIER       "com.aqengine.magicdungeon"
 		MACOSX_BUNDLE_BUNDLE_VERSION       "1.0"
 		MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0"
 	)
@@ -259,11 +259,11 @@ if(APPLE)
 			"-DAQ_PKG_BUNDLE_DIR=$<TARGET_BUNDLE_DIR:Game>"
 			"-DAQ_PKG_EXECUTABLE=$<TARGET_FILE:Game>"
 			"-DAQ_PKG_ASSETS_DIR=${CMAKE_CURRENT_SOURCE_DIR}/Assets"
-			"-DAQ_PKG_ENGINE_ASSETS_DIR=${CMAKE_SOURCE_DIR}/aqEngine/Assets"
+			"-DAQ_PKG_ENGINE_ASSETS_DIR=${AQ_ENGINE_DIR}/aqEngine/Assets"
 			"-DAQ_PKG_GRAPHICS_API=${AQ_GRAPHICS_API}"
 			"-DAQ_PKG_PLATFORM=${AQ_PKG_PLATFORM}"
 			"-DAQ_PKG_VULKAN_SDK=${AQ_VULKAN_SDK}"
-			-P "${CMAKE_SOURCE_DIR}/Tools/PackageApp/package_app.cmake"
+			-P "${AQ_ENGINE_DIR}/Tools/PackageApp/package_app.cmake"
 		VERBATIM
 		COMMENT "Game.app へ Assets(と Vulkan ランタイム)を同梱"
 	)
@@ -288,10 +288,10 @@ if(APPLE)
 				"-DAQ_PKG_BUNDLE_DIR=$<TARGET_BUNDLE_DIR:Game>"
 				"-DAQ_PKG_EXECUTABLE=$<TARGET_FILE:Game>"
 				"-DAQ_PKG_ASSETS_DIR=${CMAKE_CURRENT_SOURCE_DIR}/Assets"
-				"-DAQ_PKG_ENGINE_ASSETS_DIR=${CMAKE_SOURCE_DIR}/aqEngine/Assets"
+				"-DAQ_PKG_ENGINE_ASSETS_DIR=${AQ_ENGINE_DIR}/aqEngine/Assets"
 				"-DAQ_PKG_GRAPHICS_API=${AQ_GRAPHICS_API}"
 				"-DAQ_PKG_PLATFORM=iOS"
-				-P "${CMAKE_SOURCE_DIR}/Tools/PackageApp/package_app.cmake"
+				-P "${AQ_ENGINE_DIR}/Tools/PackageApp/package_app.cmake"
 			VERBATIM
 			COMMENT "Game.app へ Assets を同梱(署名の前)"
 		)

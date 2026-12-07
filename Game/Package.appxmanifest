@@ -18,7 +18,7 @@
   <mp:PhoneIdentity PhoneProductId="b7e2b9a1-4c3d-4e5f-8a6b-9c0d1e2f3a4b" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
 
   <Properties>
-    <DisplayName>aqEngine Game</DisplayName>
+    <DisplayName>MagicDungeon</DisplayName>
     <PublisherDisplayName>aqEngine</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -36,8 +36,8 @@
       Executable="$targetnametoken$.exe"
       EntryPoint="$targetentrypoint$">
       <uap:VisualElements
-        DisplayName="aqEngine Game"
-        Description="aqEngine UWP build"
+        DisplayName="MagicDungeon"
+        Description="MagicDungeon (aqEngine UWP build)"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

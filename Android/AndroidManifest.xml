@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-	AquaDash / Android マニフェスト
+	MagicDungeon / Android マニフェスト
 
 	Gradle を使わず aapt2 で直接 APK を作るため、このファイル 1 枚だけで
 	パッケージ情報を完結させる(Tools/PackageApk/package_apk.ps1 が入力として使う)。
@@ -8,7 +8,7 @@
 	Debug 構成では aapt2 link のオプション(debug-mode)で注入する。
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-	package="com.aqengine.aquadash"
+	package="com.aqengine.magicdungeon"
 	android:versionCode="1"
 	android:versionName="0.1.0">
 
@@ -29,7 +29,7 @@
 		android:required="true" />
 
 	<application
-		android:label="AquaDash"
+		android:label="MagicDungeon"
 		android:allowBackup="false"
 		android:hasCode="false"
 		android:extractNativeLibs="true">
@@ -46,7 +46,7 @@
 		-->
 		<activity
 			android:name="android.app.NativeActivity"
-			android:label="AquaDash"
+			android:label="MagicDungeon"
 			android:exported="true"
 			android:launchMode="singleTask"
 			android:screenOrientation="landscape"

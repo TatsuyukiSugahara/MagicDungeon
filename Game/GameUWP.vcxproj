@@ -23,7 +23,7 @@
     <ApplicationTypeRevision>10.0</ApplicationTypeRevision>
     <WindowsTargetPlatformVersion>10.0.22621.0</WindowsTargetPlatformVersion>
     <WindowsTargetPlatformMinVersion>10.0.19041.0</WindowsTargetPlatformMinVersion>
-    <EngineDir>$(SolutionDir)</EngineDir>
+    <EngineDir>$(SolutionDir)Engine\</EngineDir>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <!-- UWP の SDK 解決が TargetPlatformVersion を低く解決してしまう(SDK 一覧が空)問題への対処。
@@ -46,7 +46,7 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <!-- グラフィックス API の選択(AqGraphicsApi)と API 別ライブラリ -->
-  <Import Project="GraphicsApi.props" />
+  <Import Project="..\Engine\aqEngine\GraphicsApi.props" />
   <ImportGroup Label="ExtensionSettings">
   </ImportGroup>
   <ImportGroup Label="Shared">
@@ -68,13 +68,13 @@
     <HoursBetweenUpdateChecks>0</HoursBetweenUpdateChecks>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugXbox|x64'">
-    <IncludePath>$(SolutionDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
+    <IncludePath>$(EngineDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
     <LibraryPath>$(SolutionDir)x64\$(Configuration);$(LibraryPath)</LibraryPath>
     <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\$(ProjectName)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseXbox|x64'">
-    <IncludePath>$(SolutionDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
+    <IncludePath>$(EngineDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
     <LibraryPath>$(SolutionDir)x64\$(Configuration);$(LibraryPath)</LibraryPath>
     <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\$(ProjectName)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
@@ -87,7 +87,7 @@
       <ConformanceMode>false</ConformanceMode>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>$(SolutionDir)ThirdParty\DirectXMath\Inc;$(ProjectDir);$(ProjectDir)Application;$(EngineDir);$(EngineDir)aqEngine;$(SolutionDir)ThirdParty;$(FBXSDK_DIR)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(EngineDir)ThirdParty\DirectXMath\Inc;$(ProjectDir);$(ProjectDir)Application;$(EngineDir);$(EngineDir)aqEngine;$(EngineDir)ThirdParty;$(FBXSDK_DIR)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
@@ -97,7 +97,7 @@
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>d3d11.lib;d3dcompiler.lib;dxguid.lib;xaudio2.lib;mfplat.lib;mfreadwrite.lib;mfuuid.lib;propsys.lib;BulletCollision.lib;BulletDynamics.lib;LinearMath.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(SolutionDir)x64\$(Configuration);$(SolutionDir)ThirdParty;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(SolutionDir)x64\$(Configuration);$(EngineDir)ThirdParty;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
@@ -111,7 +111,7 @@
       <ConformanceMode>false</ConformanceMode>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>$(SolutionDir)ThirdParty\DirectXMath\Inc;$(ProjectDir);$(ProjectDir)Application;$(EngineDir);$(EngineDir)aqEngine;$(SolutionDir)ThirdParty;$(FBXSDK_DIR)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(EngineDir)ThirdParty\DirectXMath\Inc;$(ProjectDir);$(ProjectDir)Application;$(EngineDir);$(EngineDir)aqEngine;$(EngineDir)ThirdParty;$(FBXSDK_DIR)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
@@ -123,7 +123,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>d3d11.lib;d3dcompiler.lib;dxguid.lib;xaudio2.lib;mfplat.lib;mfreadwrite.lib;mfuuid.lib;propsys.lib;BulletCollision.lib;BulletDynamics.lib;LinearMath.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(SolutionDir)x64\$(Configuration);$(SolutionDir)ThirdParty;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(SolutionDir)x64\$(Configuration);$(EngineDir)ThirdParty;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
@@ -134,7 +134,7 @@
     <ClCompile Include="Application\UWPMain.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\aqEngine\Engine.vcxproj">
+    <ProjectReference Include="..\Engine\aqEngine\Engine.vcxproj">
       <Project>{D5A06DB3-5460-46E4-8D0D-39823C8D0D12}</Project>
     </ProjectReference>
   </ItemGroup>
@@ -158,7 +158,7 @@
     <!-- シェーダが #include する engine 共有ヘッダを install/aqEngine/Graphics/ に同梱。
          install/aqEngine/Assets/Shader/MaterialDef.h が ../../Graphics/MaterialDef.h を引くので、
          下のエンジンアセットと深さが一致している必要がある。 -->
-    <None Include="..\aqEngine\Graphics\MaterialDef.h">
+    <None Include="..\Engine\aqEngine\Graphics\MaterialDef.h">
       <DeploymentContent>true</DeploymentContent>
       <Link>aqEngine\Graphics\MaterialDef.h</Link>
     </None>
@@ -166,7 +166,7 @@
          コンテンツ基点の番兵が aqEngine/Assets なので、これが無いと基点が採用されず、
          エンジンが要求するアセットを 1 つも解決できない。
          spv / msl / .metal は Vulkan・Apple 用なので UWP(D3D11)には要らない。 -->
-    <None Include="..\aqEngine\Assets\**\*.*" Exclude="..\aqEngine\Assets\Shader\spv\**\*.*;..\aqEngine\Assets\Shader\msl\**\*.*;..\aqEngine\Assets\Shader\msl-ios\**\*.*;..\aqEngine\Assets\Shader\*.metal">
+    <None Include="..\Engine\aqEngine\Assets\**\*.*" Exclude="..\Engine\aqEngine\Assets\Shader\spv\**\*.*;..\Engine\aqEngine\Assets\Shader\msl\**\*.*;..\Engine\aqEngine\Assets\Shader\msl-ios\**\*.*;..\Engine\aqEngine\Assets\Shader\*.metal">
       <DeploymentContent>true</DeploymentContent>
       <Link>aqEngine\Assets\%(RecursiveDir)%(Filename)%(Extension)</Link>
     </None>

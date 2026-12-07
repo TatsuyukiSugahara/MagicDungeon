@@ -56,7 +56,7 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <!-- グラフィックス API の選択(AqGraphicsApi)と API 別ライブラリ -->
-  <Import Project="GraphicsApi.props" />
+  <Import Project="..\Engine\aqEngine\GraphicsApi.props" />
   <ImportGroup Label="ExtensionSettings">
   </ImportGroup>
   <ImportGroup Label="Shared">
@@ -66,36 +66,36 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Editor_Debug|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
-    <Import Project="..\Editor.props" />
+    <Import Project="..\Engine\Editor.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Editor_Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
-    <Import Project="..\Editor.props" />
+    <Import Project="..\Engine\Editor.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros">
-    <EngineDir>$(SolutionDir)</EngineDir>
+    <EngineDir>$(SolutionDir)Engine\</EngineDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <IncludePath>$(SolutionDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
-    <LibraryPath>$(SolutionDir)ThirdParty\BulletPhysics\lib\Debug;$(LibraryPath)</LibraryPath>
+    <IncludePath>$(EngineDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
+    <LibraryPath>$(EngineDir)ThirdParty\BulletPhysics\lib\Debug;$(LibraryPath)</LibraryPath>
     <IntDir>$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Editor_Debug|x64'">
-    <IncludePath>$(SolutionDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
-    <LibraryPath>$(SolutionDir)ThirdParty\BulletPhysics\lib\Debug;$(LibraryPath)</LibraryPath>
+    <IncludePath>$(EngineDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
+    <LibraryPath>$(EngineDir)ThirdParty\BulletPhysics\lib\Debug;$(LibraryPath)</LibraryPath>
     <IntDir>$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <IncludePath>$(SolutionDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
-    <LibraryPath>$(SolutionDir)ThirdParty\BulletPhysics\lib\Release;$(LibraryPath)</LibraryPath>
+    <IncludePath>$(EngineDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
+    <LibraryPath>$(EngineDir)ThirdParty\BulletPhysics\lib\Release;$(LibraryPath)</LibraryPath>
     <IntDir>$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Editor_Release|x64'">
-    <IncludePath>$(SolutionDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
-    <LibraryPath>$(SolutionDir)ThirdParty\BulletPhysics\lib\Release;$(LibraryPath)</LibraryPath>
+    <IncludePath>$(EngineDir)ThirdParty\BulletPhysics\src;$(IncludePath)</IncludePath>
+    <LibraryPath>$(EngineDir)ThirdParty\BulletPhysics\lib\Release;$(LibraryPath)</LibraryPath>
     <IntDir>$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -109,8 +109,8 @@
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Application;$(EngineDir);$(EngineDir)aqEngine;$(FBXSDK_DIR)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
-      <AdditionalOptions Condition="'$(RunCodeAnalysis)'!='true'">/utf-8 /external:I "$(SolutionDir)ThirdParty" /external:I "$(SolutionDir)ThirdParty\DirectXMath\Inc" %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalOptions Condition="'$(RunCodeAnalysis)'=='true'">/utf-8 /external:I "$(SolutionDir)ThirdParty" /external:I "$(SolutionDir)ThirdParty\DirectXMath\Inc" /analyze:external- %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions Condition="'$(RunCodeAnalysis)'!='true'">/utf-8 /external:I "$(EngineDir)ThirdParty" /external:I "$(EngineDir)ThirdParty\DirectXMath\Inc" %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions Condition="'$(RunCodeAnalysis)'=='true'">/utf-8 /external:I "$(EngineDir)ThirdParty" /external:I "$(EngineDir)ThirdParty\DirectXMath\Inc" /analyze:external- %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Editor_Debug|x64'">
@@ -124,8 +124,8 @@
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Application;$(EngineDir);$(EngineDir)aqEngine;$(FBXSDK_DIR)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
-      <AdditionalOptions Condition="'$(RunCodeAnalysis)'!='true'">/utf-8 /external:I "$(SolutionDir)ThirdParty" /external:I "$(SolutionDir)ThirdParty\DirectXMath\Inc" %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalOptions Condition="'$(RunCodeAnalysis)'=='true'">/utf-8 /external:I "$(SolutionDir)ThirdParty" /external:I "$(SolutionDir)ThirdParty\DirectXMath\Inc" /analyze:external- %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions Condition="'$(RunCodeAnalysis)'!='true'">/utf-8 /external:I "$(EngineDir)ThirdParty" /external:I "$(EngineDir)ThirdParty\DirectXMath\Inc" %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions Condition="'$(RunCodeAnalysis)'=='true'">/utf-8 /external:I "$(EngineDir)ThirdParty" /external:I "$(EngineDir)ThirdParty\DirectXMath\Inc" /analyze:external- %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -141,8 +141,8 @@
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Application;$(EngineDir);$(EngineDir)aqEngine;$(FBXSDK_DIR)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
-      <AdditionalOptions Condition="'$(RunCodeAnalysis)'!='true'">/utf-8 /external:I "$(SolutionDir)ThirdParty" /external:I "$(SolutionDir)ThirdParty\DirectXMath\Inc" %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalOptions Condition="'$(RunCodeAnalysis)'=='true'">/utf-8 /external:I "$(SolutionDir)ThirdParty" /external:I "$(SolutionDir)ThirdParty\DirectXMath\Inc" /analyze:external- %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions Condition="'$(RunCodeAnalysis)'!='true'">/utf-8 /external:I "$(EngineDir)ThirdParty" /external:I "$(EngineDir)ThirdParty\DirectXMath\Inc" %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions Condition="'$(RunCodeAnalysis)'=='true'">/utf-8 /external:I "$(EngineDir)ThirdParty" /external:I "$(EngineDir)ThirdParty\DirectXMath\Inc" /analyze:external- %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Editor_Release|x64'">
@@ -158,17 +158,17 @@
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Application;$(EngineDir);$(EngineDir)aqEngine;$(FBXSDK_DIR)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
-      <AdditionalOptions Condition="'$(RunCodeAnalysis)'!='true'">/utf-8 /external:I "$(SolutionDir)ThirdParty" /external:I "$(SolutionDir)ThirdParty\DirectXMath\Inc" %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalOptions Condition="'$(RunCodeAnalysis)'=='true'">/utf-8 /external:I "$(SolutionDir)ThirdParty" /external:I "$(SolutionDir)ThirdParty\DirectXMath\Inc" /analyze:external- %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions Condition="'$(RunCodeAnalysis)'!='true'">/utf-8 /external:I "$(EngineDir)ThirdParty" /external:I "$(EngineDir)ThirdParty\DirectXMath\Inc" %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions Condition="'$(RunCodeAnalysis)'=='true'">/utf-8 /external:I "$(EngineDir)ThirdParty" /external:I "$(EngineDir)ThirdParty\DirectXMath\Inc" /analyze:external- %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
   </ItemDefinitionGroup>
   <!-- ゲームロジックのソース一覧(GameUWP と共有)。ファイル追加/削除は GameSources.props を編集する。 -->
   <Import Project="GameSources.props" />
   <ItemGroup>
-    <ProjectReference Include="..\aqEngine\Engine.vcxproj">
+    <ProjectReference Include="..\Engine\aqEngine\Engine.vcxproj">
       <Project>{D5A06DB3-5460-46E4-8D0D-39823C8D0D12}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\ThirdParty\imgui\imgui.vcxproj">
+    <ProjectReference Include="..\Engine\ThirdParty\imgui\imgui.vcxproj">
       <Project>{EDAFA9B5-E723-4C02-9FE8-998CD822A808}</Project>
     </ProjectReference>
   </ItemGroup>

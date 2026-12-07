@@ -151,7 +151,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
 - 攻撃とキャラクター: 円と円、扇と円(距離と角度)。敵の数が少ない(1 部屋 2〜4 体、合計 20 体以下)ので、
   総当たりで足りる。
 - 将来、斜面や複数階が要るようになったら Bullet への切り替えを検討する(このときは
-  `DirectX/設計書/` 側に Physics の ECS 統合の設計を先に書く)。
+  `Engine/設計書/` 側に Physics の ECS 統合の設計を先に書く)。
 
 ## 5. ルール関数(`app::md::rules`)
 
@@ -195,7 +195,7 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
   並列化はプロトタイプでは狙わない。
 - 文字の寿命を持つのは `FloatingTextSystem` だけで、Flow と UI は読むだけ(消さない)。
 - 床と壁のメッシュを `RegisterInstancedMesh` で登録する名前は、`md_` で始める。登録は名前で共有され、同じ名前なら
-  前に登録したメッシュが返る(`DirectX/設計書/README.md` の既知の課題「`InstancedStaticMesh::RegisterFromData` は…」)。
+  前に登録したメッシュが返る(`Engine/設計書/README.md` の既知の課題「`InstancedStaticMesh::RegisterFromData` は…」)。
   プロトタイプの箱は形が 1 つなので困らないが、ダンジョンごとに形を変えるときは名前にダンジョン ID を含める。
 - System の中で作る / 消すものは、**弾・頭上の文字の作成と、敵・弾・文字の破棄だけ**で、すべて
   遅延コマンド(`RequestDestroyEntity` 等)で行う(`cpp-gamedev` の architecture.md §5)。
