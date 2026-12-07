@@ -373,6 +373,7 @@ namespace app
 		{
 			flow.SetGameplayPaused(false);
 			notificationCount_ = 0;
+			elapsed_           = 0.0f;
 			menuOpen_          = false;
 			menuFocus_         = MAGIC_MENU_FOCUS_SLOTS;
 			menuSlotCursor_    = 0;
@@ -517,6 +518,7 @@ namespace app
 			if (session != nullptr) {
 				UpdateNotifications(*session, dt);
 				UpdateMagicMenu(flow, *session);
+				if (!menuOpen_) { elapsed_ += dt; }
 				if (auto* hud = dynamic_cast<HudScreen*>(screens.Top())) {
 					UpdateHud(*hud, *session);
 					hud->SetNotifications(notifications_, notificationCount_);
@@ -529,8 +531,23 @@ namespace app
 			case ecs::DungeonResult::Cleared:
 				// 自動確認用。書式は固定(05)。
 				aq::StartupMark("[md] result: Cleared");
-				screens.Replace(SCREEN_CLEAR);
-				flow.ChangeState(std::make_unique<ClearState>());
+				{
+					ClearStats stats;
+					stats.seconds = elapsed_;
+					stats.kills   = result->killCount;
+					if (session != nullptr) {
+						if (const auto* playerStats = context.GetComponent<ecs::PlayerStatsComponent>(session->playerHandle)) {
+							stats.level = playerStats->level;
+						}
+						if (const auto* magic = context.GetComponent<ecs::MagicInventoryComponent>(session->playerHandle)) {
+							stats.magics = magic->inventory.ownedCount;
+						}
+					}
+					aq::StartupMarkf("[md] clear stats: time=%.1f kills=%d level=%d magics=%d", stats.seconds,
+					                 static_cast<int>(stats.kills), static_cast<int>(stats.level), static_cast<int>(stats.magics));
+					screens.Replace(SCREEN_CLEAR);
+					flow.ChangeState(std::make_unique<ClearState>(stats));
+				}
 				break;
 			case ecs::DungeonResult::Dead:
 				// PlayerHealthSystem が書く。自動確認用。書式は固定(05)。
@@ -553,6 +570,19 @@ namespace app
 		/**
 		 * クリアとゲームオーバー共通の選択
 		 */
+		void ClearState::OnUpdate(DungeonFlow& flow, const float dt)
+		{
+			// 画面の Replace が反映されるまで Top は別の画面なので、ClearScreen になったときに 1 回だけ渡す。
+			if (!statsShown_) {
+				if (auto* screen = dynamic_cast<ClearScreen*>(aq::ui::UIContext::Get().Screens().Top())) {
+					screen->SetStats(stats_);
+					statsShown_ = true;
+				}
+			}
+			ResultMenuState::OnUpdate(flow, dt);
+		}
+
+
 		void ResultMenuState::OnEnter(DungeonFlow& flow)
 		{
 			// System は結果欄を見て止まっているが、一時停止も立てておく(02 §2)。

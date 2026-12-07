@@ -280,11 +280,33 @@ namespace app
 
 
 
+		/** クリア画面の結果欄の行数(レイアウト JSON の Stat0〜Stat3) */
+		static constexpr int CLEAR_STAT_COUNT = 4;
+
+
+		/** クリア画面に渡す結果(InGameState が集める。01 §6) */
+		struct ClearStats
+		{
+			float   seconds = 0.0f;   // かかった時間(魔法メニューを開いている間は数えない)
+			int32_t kills   = 0;      // 倒した敵の数
+			int32_t level   = 1;      // 到達レベル
+			int32_t magics  = 0;      // 手に入れた魔法の数
+		};
+
+
 		/**
-		 * クリア画面
+		 * クリア画面。「もう一度 / タイトルへ」に加えて、かかった時間・倒した敵の数・到達レベル・手に入れた魔法の数を出す
 		 */
 		class ClearScreen : public ResultMenuScreen
 		{
+		private:
+			aq::ui::UIObject* statTexts_[CLEAR_STAT_COUNT] = {};
+
+		public:
+			void OnEnter() override;
+
+			/** 結果欄の文字を書く */
+			void SetStats(const ClearStats& stats);
 		};
 
 

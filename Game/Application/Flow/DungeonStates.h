@@ -71,6 +71,9 @@ namespace app
 			int   menuOwnedCursor_ = 0;
 			float prevStickY_      = 0.0f;   // スティック上下のエッジ検出用
 
+			/** かかった時間 [秒]。魔法メニューを開いている間は数えない(クリア画面に出す) */
+			float elapsed_ = 0.0f;
+
 
 		public:
 			const char* GetName() const override { return "InGame"; }
@@ -118,8 +121,17 @@ namespace app
 		 */
 		class ClearState : public ResultMenuState
 		{
+		private:
+			ClearStats stats_;
+			bool       statsShown_ = false;   // 結果欄を画面へ渡したか(画面の Replace が反映されてから 1 回だけ)
+
+
 		public:
+			explicit ClearState(const ClearStats& stats) : stats_(stats) {}
+
 			const char* GetName() const override { return "Clear"; }
+
+			void OnUpdate(DungeonFlow& flow, const float dt) override;
 		};
 
 

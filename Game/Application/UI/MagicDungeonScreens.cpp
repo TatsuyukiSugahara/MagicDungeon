@@ -391,6 +391,32 @@ namespace app
 		}
 
 
+		void ClearScreen::OnEnter()
+		{
+			ResultMenuScreen::OnEnter();
+			for (int i = 0; i < CLEAR_STAT_COUNT; ++i) {
+				statTexts_[i] = Resolve(FindHandle("Stat" + std::to_string(i)));
+			}
+		}
+
+
+		void ClearScreen::SetStats(const ClearStats& stats)
+		{
+			const int totalSeconds = static_cast<int>(stats.seconds);
+
+			char lines[CLEAR_STAT_COUNT][64];
+			std::snprintf(lines[0], sizeof(lines[0]), "かかった時間  %d:%02d", totalSeconds / 60, totalSeconds % 60);
+			std::snprintf(lines[1], sizeof(lines[1]), "倒した敵  %d", static_cast<int>(stats.kills));
+			std::snprintf(lines[2], sizeof(lines[2]), "到達レベル  %d", static_cast<int>(stats.level));
+			std::snprintf(lines[3], sizeof(lines[3]), "手に入れた魔法  %d", static_cast<int>(stats.magics));
+
+			for (int i = 0; i < CLEAR_STAT_COUNT; ++i) {
+				if (!statTexts_[i]) { continue; }
+				if (auto* text = statTexts_[i]->GetComponent<aq::ui::UITextComponent>()) { text->content = lines[i]; }
+			}
+		}
+
+
 		void ResultMenuScreen::SetCursor(const int index)
 		{
 			for (int i = 0; i < RESULT_MENU_COUNT; ++i) {
