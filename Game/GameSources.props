@@ -15,6 +15,14 @@
     <ClCompile Include="Application\MagicDungeon\Flow\DungeonFlow.cpp" />
     <ClCompile Include="Application\MagicDungeon\Flow\DungeonStates.cpp" />
     <ClCompile Include="Application\MagicDungeon\UI\MagicDungeonScreens.cpp" />
+    <ClCompile Include="Application\MagicDungeon\Data\DungeonData.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\DungeonCameraSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\MovementSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\PlayerAnimationSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\PlayerControlSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\PlayerInputSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\StairsSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\Rules\GridCollision.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application\GameModule.h" />
@@ -26,5 +34,11 @@
     <ClInclude Include="Application\MagicDungeon\UI\MagicDungeonScreens.h" />
     <ClInclude Include="Application\stdafx.h" />
     <ClInclude Include="Application\Utility.h" />
+    <ClInclude Include="Application\MagicDungeon\Data\DungeonData.h" />
+    <ClInclude Include="Application\MagicDungeon\ECS\DungeonObjectComponents.h" />
+    <ClInclude Include="Application\MagicDungeon\ECS\DungeonSessionComponent.h" />
+    <ClInclude Include="Application\MagicDungeon\ECS\DungeonSystems.h" />
+    <ClInclude Include="Application\MagicDungeon\ECS\PlayerComponents.h" />
+    <ClInclude Include="Application\MagicDungeon\Rules\GridCollision.h" />
   </ItemGroup>
 </Project>

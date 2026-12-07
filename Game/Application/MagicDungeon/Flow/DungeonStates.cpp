@@ -1,7 +1,11 @@
 #include "stdafx.h"
 #include "DungeonStates.h"
+#include "MagicDungeon/Data/DungeonData.h"
+#include "MagicDungeon/ECS/DungeonSessionComponent.h"
 #include "MagicDungeon/UI/MagicDungeonScreens.h"
-#include "HID/Input.h"
+#include "Core/AppHost.h"
+#include "Rendering/Pipeline/Passes/ShadowPass.h"
+#include <string>
 
 namespace app
 {
@@ -9,17 +13,45 @@ namespace app
 	{
 		namespace
 		{
-			/** Loading で待つフレーム数(P0 の仮。実際の読み込みは P1 以降) */
+			/** 読む前にロード画面を見せるフレーム数(同期で読む間は画面が止まるので、先に 1 枚描かせる) */
 			static constexpr int LOADING_WAIT_FRAME_COUNT = 5;
+
+			/** どのダンジョンを読むか(03 §1) */
+			static const char* DUNGEON_LIST_PATH = "Assets/MagicDungeon/Dungeons/DungeonList.json";
 
 			/** スティック上下をカーソル移動として拾うしきい値 */
 			static constexpr float STICK_EDGE = 0.5f;
+
+
+			/**
+			 * 影を落とす範囲の中心を主人公に合わせる(影の範囲は MagicDungeonModule のプリセットで狭めてある)。
+			 * 影の行列はメインスレッドの描画の組み立てで作られるので、メインスレッドのここから書く。
+			 */
+			void FollowShadowCenter(const aq::math::Vector3& center)
+			{
+				if (!aq::AppHost::IsAvailable()) { return; }
+
+				auto* pipeline = aq::AppHost::Get().GetRenderer().GetPipeline();
+				if (pipeline == nullptr) { return; }
+
+				auto* shadowPass = pipeline->Find<aq::rendering::ShadowPass>();
+				if (shadowPass == nullptr || shadowPass->GetShadowRenderer() == nullptr) { return; }
+
+				shadowPass->GetShadowRenderer()->SetSceneCenter(center);
+			}
 		}
 
 
 		/**
 		 * タイトル
 		 */
+		void TitleState::OnEnter(DungeonFlow& flow)
+		{
+			// 前のワールドが残っていれば壊す(02 §2・§8.3)。
+			flow.DestroyWorld();
+		}
+
+
 		void TitleState::OnUpdate(DungeonFlow& flow, const float /*dt*/)
 		{
 			if (!GameInput::Get().IsTriggered(GameAction::Confirm)) { return; }
@@ -37,18 +69,37 @@ namespace app
 		/**
 		 * ローディング
 		 */
-		void LoadingState::OnEnter(DungeonFlow& /*flow*/)
+		void LoadingState::OnEnter(DungeonFlow& flow)
 		{
+			// 前のワールドが残っていれば壊す(02 §2・§8.3)。「もう一度」はここで作り直しになる。
+			flow.DestroyWorld();
 			frameCount_ = 0;
 		}
 
 
 		void LoadingState::OnUpdate(DungeonFlow& flow, const float /*dt*/)
 		{
-			// 画面を数フレーム見せるだけ。ワールドの作成は P1 以降でここに入る。
 			if (++frameCount_ < LOADING_WAIT_FRAME_COUNT) { return; }
 
-			aq::ui::UIContext::Get().Screens().Replace(SCREEN_HUD);
+			auto& screens = aq::ui::UIContext::Get().Screens();
+
+			// P1 はダンジョンの JSON だけを、メインスレッドで同期で読む(小さいので待ちは短い)。
+			// TODO(P2): データ JSON が増えたら ThreadPool のジョブで読み、終わるまでロード画面を描き続ける(02 §8.1)。
+			std::string dungeonPath;
+			std::string error;
+			auto        dungeon = std::make_shared<DungeonData>();
+			if (!LoadDungeonListStart(DUNGEON_LIST_PATH, dungeonPath, error)
+			 || !LoadDungeonData(dungeonPath, *dungeon, error)) {
+				// 読めなければタイトルへ戻す(その場で止めない。03 §1)。書式は固定(05)。
+				aq::StartupMarkf("[md] dungeon load error: %s", error.c_str());
+				screens.Replace(SCREEN_TITLE);
+				flow.ChangeState(std::make_unique<TitleState>());
+				return;
+			}
+
+			flow.CreateWorld(dungeon);
+
+			screens.Replace(SCREEN_HUD);
 			flow.ChangeState(std::make_unique<InGameState>());
 		}
 
@@ -61,21 +112,44 @@ namespace app
 		/**
 		 * インゲーム
 		 */
+		void InGameState::OnEnter(DungeonFlow& flow)
+		{
+			flow.SetGameplayPaused(false);
+		}
+
+
 		void InGameState::OnUpdate(DungeonFlow& flow, const float /*dt*/)
 		{
-			auto& screens = aq::ui::UIContext::Get().Screens();
+			// このフレームの System はすべて終わっているので、結果欄を読んでも書き換わらない(02 §0)。
+			auto&       context = aq::ecs::EntityContext::Get();
+			const auto* session = context.GetSingletonComponent<const ecs::DungeonSessionComponent>();
+			const auto* result  = context.GetSingletonComponent<const ecs::DungeonResultComponent>();
 
-			// P0 限定の仮実装: クリアは Confirm(Space / パッド A)。
-			// ゲームオーバーはキー G の直読み(GameAction を設計外に増やさないため)。P1 以降で
-			// DungeonResultComponent を読む実装に置き換えるときに、この直読みごと消す。
-			if (GameInput::Get().IsTriggered(GameAction::Confirm)) {
+			if (session != nullptr) {
+				if (const auto* transform = context.GetComponent<aq::ecs::TransformComponent>(session->playerHandle)) {
+					FollowShadowCenter(transform->position);
+				}
+			}
+
+			if (result == nullptr) { return; }
+
+			auto& screens = aq::ui::UIContext::Get().Screens();
+			switch (result->result) {
+			case ecs::DungeonResult::Cleared:
+				// 自動確認用。書式は固定(05)。
+				aq::StartupMark("[md] result: Cleared");
 				screens.Replace(SCREEN_CLEAR);
 				flow.ChangeState(std::make_unique<ClearState>());
-				return;
-			}
-			if (aq::hid::IsKeyTriggered(aq::hid::KeyBoardType::G)) {
+				break;
+			case ecs::DungeonResult::Dead:
+				// P2 の PlayerHealthSystem が書く。P1 では来ない。
+				aq::StartupMark("[md] result: Dead");
 				screens.Replace(SCREEN_GAMEOVER);
 				flow.ChangeState(std::make_unique<GameOverState>());
+				break;
+			case ecs::DungeonResult::None:
+			default:
+				break;
 			}
 		}
 
@@ -88,8 +162,11 @@ namespace app
 		/**
 		 * クリアとゲームオーバー共通の選択
 		 */
-		void ResultMenuState::OnEnter(DungeonFlow& /*flow*/)
+		void ResultMenuState::OnEnter(DungeonFlow& flow)
 		{
+			// System は結果欄を見て止まっているが、一時停止も立てておく(02 §2)。
+			flow.SetGameplayPaused(true);
+
 			// 画面側も OnEnter で先頭の項目を選んだ見た目にする。
 			cursor_     = 0;
 			prevStickY_ = 0.0f;

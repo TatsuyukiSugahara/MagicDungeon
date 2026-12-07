@@ -1,12 +1,187 @@
 #include "stdafx.h"
 #include "DungeonFlow.h"
+#include "MagicDungeon/Data/DungeonData.h"
+#include "MagicDungeon/ECS/DungeonObjectComponents.h"
+#include "MagicDungeon/ECS/DungeonSessionComponent.h"
+#include "MagicDungeon/ECS/DungeonSystems.h"
+#include "MagicDungeon/ECS/PlayerComponents.h"
 #include "MagicDungeon/Flow/DungeonStates.h"
 #include "MagicDungeon/UI/MagicDungeonScreens.h"
+#include "Component/AnimationComponentSystem.h"
+#include "Component/InstancedPointListComponentSystem.h"
+#include "Component/InstancedStaticMeshComponentSystem.h"
+#include "Core/AppHost.h"
+#include <algorithm>
+#include <cmath>
 
 namespace app
 {
 	namespace md
 	{
+		namespace
+		{
+			/**
+			 * P1 の間だけ、扉を開いた状態で読む(扉のマスを床として作り、歩けるようにする。05 P1)。
+			 * false にすると扉のマスは壁として作られ、通れない。
+			 * TODO(P5): 消す(DoorComponent / DoorSystem で開け閉めする)
+			 */
+			static constexpr bool P1_DOORS_OPEN = true;
+
+			/** 主人公のモデルとアニメ(02 §3.3) */
+			static const char* PLAYER_MODEL_PATH = "Assets/modelData/unityChan.tkm";
+			static const char* PLAYER_IDLE_PATH  = "Assets/animData/idle.tka";
+			static const char* PLAYER_WALK_PATH  = "Assets/animData/walk.tka";
+			static const char* PLAYER_RUN_PATH   = "Assets/animData/run.tka";
+
+			/**
+			 * 主人公の大きさ。unityChan.tkm はメートル基準でなく、SkeletalMeshComponent の既定の補正(0.05 倍)だけでは
+			 * 約 6m になる。AquaDash と同じく 0.25 倍して約 1.5m にする
+			 */
+			static constexpr float PLAYER_MODEL_SCALE = 0.25f;
+
+			/** 主人公の当たり半径 [m]。TODO(P3): Growth.json の radius(03 §3。初期値 0.4)から取る */
+			static constexpr float PLAYER_RADIUS = 0.4f;
+
+			/** 床と壁に使う共有の箱の登録名(02 §6。md_ で始める) */
+			static const char* BOX_MESH_NAME = "md_box";
+
+			/** 床の厚み [m](上面を Y = 0 に置く) */
+			static constexpr float FLOOR_THICKNESS = 0.2f;
+
+			/** ベイクのセルの 1 辺 [m](視錐台カリングの単位) */
+			static constexpr float BAKE_CELL_SIZE = 16.0f;
+
+			/** 床と壁の色(InstancedSimple はライトを受けず、固定の向きの陰影だけが付く) */
+			static const aq::math::Vector4 FLOOR_COLOR_A = { 0.46f, 0.43f, 0.38f, 1.0f };
+			static const aq::math::Vector4 FLOOR_COLOR_B = { 0.40f, 0.37f, 0.33f, 1.0f };   // 市松にして動きを見やすくする
+			static const aq::math::Vector4 WALL_COLOR    = { 0.28f, 0.30f, 0.38f, 1.0f };
+
+			/** 宝箱と階段の印(BoxStaticMeshComponent。SimpleBox の単色) */
+			static const aq::math::Vector4 CHEST_COLOR  = { 0.70f, 0.42f, 0.16f, 1.0f };
+			static const aq::math::Vector4 STAIRS_COLOR = { 0.95f, 0.85f, 0.25f, 1.0f };
+			static const aq::math::Vector3 CHEST_SIZE   = { 1.0f, 0.7f, 0.7f };
+			static constexpr float         STAIRS_SIZE_RATE = 0.8f;    // マスに対する大きさ
+			static constexpr float         STAIRS_HEIGHT    = 0.2f;
+
+			/** 環境光(弱め) */
+			static const aq::math::Vector3 AMBIENT_COLOR     = { 0.30f, 0.30f, 0.36f };
+			static constexpr float         AMBIENT_INTENSITY = 1.0f;
+
+			/** ディレクショナルライト(弱め。主人公の影を落とすのと、部屋の外で主人公が暗くなりすぎないため) */
+			static const aq::math::Vector3 DIRECTIONAL_DIRECTION = { 0.3f, -1.0f, 0.4f };
+			static const aq::math::Vector3 DIRECTIONAL_COLOR     = { 1.0f, 0.95f, 0.9f };
+			static constexpr float         DIRECTIONAL_INTENSITY = 0.5f;
+
+			/** 部屋ごとの天井の点光源(02 §8.2) */
+			static const aq::math::Vector3 ROOM_LIGHT_COLOR      = { 1.0f, 0.85f, 0.6f };
+			static constexpr float         ROOM_LIGHT_INTENSITY  = 2.0f;
+			static constexpr float         ROOM_LIGHT_RANGE_RATE = 0.75f;   // 部屋の対角線に対する届く距離
+			static constexpr float         ROOM_LIGHT_DROP       = 0.2f;    // 天井からの下げ幅 [m]
+
+
+			/** 地図の文字が壁として作るマスか(扉は P1_DOORS_OPEN で切り替える) */
+			bool IsBlockingTile(const char tile)
+			{
+				if (tile == '#') { return true; }
+				if (tile >= '1' && tile <= '9') { return !P1_DOORS_OPEN; }
+				return false;
+			}
+
+
+			/** 通れないマスの表を作る(rules::GridMap の並び。段 cz = height - 1 - y) */
+			void BuildBlockedTiles(const DungeonData& dungeon, std::vector<uint8_t>& out)
+			{
+				out.assign(static_cast<size_t>(dungeon.width) * static_cast<size_t>(dungeon.height), 0);
+				for (int y = 0; y < dungeon.height; ++y) {
+					const int cz = dungeon.height - 1 - y;
+					for (int x = 0; x < dungeon.width; ++x) {
+						out[static_cast<size_t>(cz) * static_cast<size_t>(dungeon.width) + static_cast<size_t>(x)] =
+							IsBlockingTile(dungeon.TileAt(x, y)) ? 1 : 0;
+					}
+				}
+			}
+
+
+			/**
+			 * 共有の箱をインスタンス点に並べたエンティティを作り、動かないのでベイクする(02 §3.3)。
+			 * 点はワールド座標で置く(エンティティは原点・無回転・等倍)。
+			 */
+			aq::ecs::EntityHandle CreateInstancedBoxes(const char* debugName, std::vector<aq::ecs::InstancePoint>&& points)
+			{
+				auto entity = aq::ecs::EntityContext::Get().CreateEntity<
+					aq::ecs::InstancedStaticMeshComponent,
+					aq::ecs::InstancedPointListComponent>();
+				entity.GetComponent<aq::ecs::InstancedStaticMeshComponent>()->SetMesh(BOX_MESH_NAME);
+
+				auto* pointList = entity.GetComponent<aq::ecs::InstancedPointListComponent>();
+				pointList->InstancePoints() = std::move(points);
+
+				// 共有の箱は ±0.5 の単位キューブ(BoxStaticMeshComponent::RegisterInstancedMesh)。
+				const aq::math::AABB boxBounds(aq::math::Vector3(0.0f, 0.0f, 0.0f), aq::math::Vector3(0.5f, 0.5f, 0.5f));
+				pointList->BakeStatic(aq::math::Matrix4x4::Identity, boxBounds, BAKE_CELL_SIZE);
+#ifdef AQ_DEBUG_IMGUI
+				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName(debugName);
+#else
+				(void)debugName;
+#endif
+				return entity.GetHandle();
+			}
+
+
+			/** 1 つずつ置く印の箱(宝箱・階段)を作る。Component T を一緒に付ける */
+			template <typename T>
+			aq::ecs::Entity CreateMarkerBox(const char* debugName, const aq::math::Vector3& position,
+			                                const aq::math::Vector3& size, const aq::math::Vector4& color)
+			{
+				auto entity = aq::ecs::EntityContext::Get().CreateEntity<aq::ecs::BoxStaticMeshComponent, T>();
+
+				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+				transform->position = position;
+				transform->scale    = size;
+
+				entity.GetComponent<aq::ecs::BoxStaticMeshComponent>()->SetColor(color);
+#ifdef AQ_DEBUG_IMGUI
+				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName(debugName);
+#else
+				(void)debugName;
+#endif
+				return entity;
+			}
+
+
+			/**
+			 * ライト(02 §8.2): 弱い環境光 + 弱いディレクショナル(影用)+ 部屋ごとの天井の点光源。
+			 * 点光源はエンジンの上限(MaxPointLights)までで、超えた部屋には置かない。
+			 * 注: 床・壁(InstancedSimple)と印の箱(SimpleBox)はライトを受けないので、ライトが効くのは主人公だけ。
+			 */
+			void SetupLights(const DungeonData& dungeon)
+			{
+				auto& lights = aq::graphics::LightManager::Get();
+				lights.SetAmbientColor(AMBIENT_COLOR);
+				lights.SetAmbientIntensity(AMBIENT_INTENSITY);
+
+				aq::math::Vector3 direction = DIRECTIONAL_DIRECTION;
+				direction.Normalize();
+				lights.SetDirectionalLightCount(1);
+				lights.SetDirectionalLight(0, direction, DIRECTIONAL_COLOR, DIRECTIONAL_INTENSITY);
+
+				lights.ClearPointLights();
+				for (const auto& room : dungeon.rooms) {
+					if (lights.GetPointLightCount() >= aq::graphics::MaxPointLights) { break; }
+
+					const float centerX = (dungeon.TileCenterX(room.x0) + dungeon.TileCenterX(room.x1)) * 0.5f;
+					const float centerZ = (dungeon.TileCenterZ(room.y0) + dungeon.TileCenterZ(room.y1)) * 0.5f;
+					const float sizeX   = static_cast<float>(room.x1 - room.x0 + 1) * dungeon.tileSize;
+					const float sizeZ   = static_cast<float>(room.y1 - room.y0 + 1) * dungeon.tileSize;
+					const float range   = std::sqrt(sizeX * sizeX + sizeZ * sizeZ) * ROOM_LIGHT_RANGE_RATE;
+
+					lights.AddPointLight(aq::math::Vector3(centerX, dungeon.wallHeight - ROOM_LIGHT_DROP, centerZ),
+					                     ROOM_LIGHT_COLOR, ROOM_LIGHT_INTENSITY, range);
+				}
+			}
+		}
+
+
 		DungeonFlow::DungeonFlow()
 		{
 		}
@@ -27,6 +202,17 @@ namespace app
 			screens.Register<ClearScreen>   (SCREEN_CLEAR,    "Assets/MagicDungeon/UI/Clear.screen.json");
 			screens.Register<GameOverScreen>(SCREEN_GAMEOVER, "Assets/MagicDungeon/UI/GameOver.screen.json");
 
+			// セッションエンティティ(1 体だけ)。ワールドを作り直しても残し、中身だけ入れ替える(02 §3.1)。
+			{
+				auto entity = aq::ecs::EntityContext::Get().CreateEntity<
+					ecs::DungeonSessionComponent,
+					ecs::DungeonResultComponent>();
+#ifdef AQ_DEBUG_IMGUI
+				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDSession");
+#endif
+				sessionHandle_ = entity.GetHandle();
+			}
+
 			// 最初の状態はタイトル。画面は遷移元が Replace してから ChangeState する流儀なので、ここでも同じ順にする。
 			screens.Replace(SCREEN_TITLE);
 			current_ = std::make_unique<TitleState>();
@@ -41,6 +227,16 @@ namespace app
 				current_->OnExit(*this);
 				current_.reset();
 			}
+
+			// ワールドとセッションを壊す。セッションは GPU のリソースを持たないので、ワールドの破棄の確定のあとに積んで確定する。
+			DestroyWorld();
+
+			auto& context = aq::ecs::EntityContext::Get();
+			if (context.IsValid(sessionHandle_)) {
+				context.RequestDestroyEntity(sessionHandle_);
+				context.FlushPendingCommands();
+			}
+			sessionHandle_ = aq::ecs::EntityHandle();
 		}
 
 
@@ -60,6 +256,177 @@ namespace app
 		void DungeonFlow::ChangeState(std::unique_ptr<IDungeonState> next)
 		{
 			pending_ = std::move(next);
+		}
+
+
+		void DungeonFlow::CreateWorld(const std::shared_ptr<const DungeonData>& dungeon)
+		{
+			if (!dungeon) { return; }
+
+			auto& context = aq::ecs::EntityContext::Get();
+			auto* session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_);
+			auto* result  = context.GetComponent<ecs::DungeonResultComponent>(sessionHandle_);
+			if (session == nullptr || result == nullptr) { return; }
+
+			const DungeonData& data     = *dungeon;
+			const float        tileSize = data.tileSize;
+
+			// 床と壁(02 §3.3)。全マスを床か壁のインスタンス点にして、それぞれ 1 体にまとめる。
+			{
+				aq::ecs::BoxStaticMeshComponent::RegisterInstancedMesh(BOX_MESH_NAME);
+
+				std::vector<aq::ecs::InstancePoint> floorPoints;
+				std::vector<aq::ecs::InstancePoint> wallPoints;
+				for (int y = 0; y < data.height; ++y) {
+					for (int x = 0; x < data.width; ++x) {
+						aq::ecs::InstancePoint point;
+						if (IsBlockingTile(data.TileAt(x, y))) {
+							point.position.Set(data.TileCenterX(x), data.wallHeight * 0.5f, data.TileCenterZ(y));
+							point.scale.Set(tileSize, data.wallHeight, tileSize);
+							point.color = WALL_COLOR;
+							wallPoints.push_back(point);
+						} else {
+							point.position.Set(data.TileCenterX(x), -FLOOR_THICKNESS * 0.5f, data.TileCenterZ(y));
+							point.scale.Set(tileSize, FLOOR_THICKNESS, tileSize);
+							point.color = ((x + y) % 2 == 0) ? FLOOR_COLOR_A : FLOOR_COLOR_B;
+							floorPoints.push_back(point);
+						}
+					}
+				}
+				worldEntities_.push_back(CreateInstancedBoxes("MDFloor", std::move(floorPoints)));
+				worldEntities_.push_back(CreateInstancedBoxes("MDWalls", std::move(wallPoints)));
+			}
+
+			// 宝箱と階段の印(P1 は置くだけ。宝箱を開けるのは P4)。
+			for (int y = 0; y < data.height; ++y) {
+				for (int x = 0; x < data.width; ++x) {
+					const char tile = data.TileAt(x, y);
+					if (tile >= 'a' && tile <= 'z') {
+						const aq::math::Vector3 position(data.TileCenterX(x), CHEST_SIZE.y * 0.5f, data.TileCenterZ(y));
+						auto entity = CreateMarkerBox<ecs::ChestComponent>("MDChest", position, CHEST_SIZE, CHEST_COLOR);
+						entity.GetComponent<ecs::ChestComponent>()->chestId = tile;
+						worldEntities_.push_back(entity.GetHandle());
+					} else if (tile == 'G') {
+						const aq::math::Vector3 position(data.TileCenterX(x), STAIRS_HEIGHT * 0.5f, data.TileCenterZ(y));
+						const aq::math::Vector3 size(tileSize * STAIRS_SIZE_RATE, STAIRS_HEIGHT, tileSize * STAIRS_SIZE_RATE);
+						auto entity = CreateMarkerBox<ecs::StairsComponent>("MDStairs", position, size, STAIRS_COLOR);
+						worldEntities_.push_back(entity.GetHandle());
+					}
+				}
+			}
+
+			// 主人公(スタートのマスの中心。02 §3.3)。
+			const aq::math::Vector3 startPosition(data.TileCenterX(data.startX), 0.0f, data.TileCenterZ(data.startY));
+			aq::ecs::EntityHandle playerHandle;
+			{
+				auto entity = context.CreateEntity<
+					aq::ecs::SkeletalMeshComponent,
+					aq::ecs::AnimationComponent,
+					ecs::PlayerComponent,
+					ecs::PlayerInputComponent,
+					ecs::MoverComponent>();
+
+				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+				transform->position = startPosition;
+				transform->scale.Set(PLAYER_MODEL_SCALE, PLAYER_MODEL_SCALE, PLAYER_MODEL_SCALE);
+
+				// 影は主人公だけが落とす(02 §8.2)。SetShaderType は SetModelPath より前に呼ぶ。
+				auto* skeletalMesh = entity.GetComponent<aq::ecs::SkeletalMeshComponent>();
+				skeletalMesh->SetShaderType(aq::graphics::SkeletalMesh::ShaderType::SkeletalPBRLit);
+				skeletalMesh->SetModelPath(PLAYER_MODEL_PATH);
+				skeletalMesh->GetSkeletalMesh()->SetCastShadow(true);
+				skeletalMesh->GetSkeletalMesh()->SetReceiveShadow(true);
+				skeletalMesh->GetSkeletalMesh()->SetReceivesDecal(false);
+
+				// 切り替えは PlayerAnimationSystem。ここでは候補を登録して待機から始める。
+				auto* animation = entity.GetComponent<aq::ecs::AnimationComponent>();
+				animation->AddAnimation(ecs::PLAYER_ANIM_IDLE, PLAYER_IDLE_PATH);
+				animation->AddAnimation(ecs::PLAYER_ANIM_WALK, PLAYER_WALK_PATH);
+				animation->AddAnimation(ecs::PLAYER_ANIM_RUN,  PLAYER_RUN_PATH);
+				animation->Play(aqHash32(ecs::PLAYER_ANIM_IDLE), true, 0.0f);
+				entity.GetComponent<ecs::PlayerComponent>()->currentAnimHash = aqHash32(ecs::PLAYER_ANIM_IDLE);
+
+				entity.GetComponent<ecs::MoverComponent>()->radius = PLAYER_RADIUS;
+#ifdef AQ_DEBUG_IMGUI
+				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDPlayer");
+#endif
+				playerHandle = entity.GetHandle();
+				worldEntities_.push_back(playerHandle);
+			}
+
+			// カメラ(スタート位置から追い始める)。最初のフレームから正しい位置で描くよう、ここでも 1 回書いておく。
+			{
+				auto entity = context.CreateEntity<ecs::DungeonCameraComponent>();
+				entity.GetComponent<ecs::DungeonCameraComponent>()->focus = startPosition;
+#ifdef AQ_DEBUG_IMGUI
+				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDCamera");
+#endif
+				worldEntities_.push_back(entity.GetHandle());
+
+				ecs::DungeonCameraSystem::SetupMainCamera();
+				{
+					const auto* cameraComponent = entity.GetComponent<ecs::DungeonCameraComponent>();
+					ecs::DungeonCameraSystem::ApplyToMainCamera(startPosition, cameraComponent->yaw, cameraComponent->pitchDeg, nullptr);
+				}
+			}
+
+			SetupLights(data);
+
+			// セッションを書き、結果を初期値に戻す(02 §8.2)。
+			// CreateEntity でチャンクが動いていることがあるので、ポインタは取り直す。
+			session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_);
+			result  = context.GetComponent<ecs::DungeonResultComponent>(sessionHandle_);
+			if (session != nullptr) {
+				session->gameplayPaused = false;
+				session->dungeon        = dungeon;
+				session->playerHandle   = playerHandle;
+				BuildBlockedTiles(data, session->blockedTiles);
+			}
+			if (result != nullptr) {
+				result->result = ecs::DungeonResult::None;
+			}
+
+			// 自動確認用(「もう一度」でエンティティが増えていかないこと)。書式は固定(05)。
+			aq::StartupMarkf("[md] world: created entities=%d", static_cast<int>(worldEntities_.size()));
+		}
+
+
+		void DungeonFlow::DestroyWorld()
+		{
+			if (worldEntities_.empty()) { return; }
+
+			// 1. 一覧のハンドルの破棄を積む。
+			//    P1 には System が途中で作るもの(弾・頭上の文字)が無い。P2 / P4 で、ProjectileComponent /
+			//    FloatingTextComponent を持つものもここで同じく積む(一覧に入っていないため。02 §8.3)。
+			auto& context = aq::ecs::EntityContext::Get();
+			for (const auto& handle : worldEntities_) {
+				if (context.IsValid(handle)) {
+					context.RequestDestroyEntity(handle);
+				}
+			}
+			worldEntities_.clear();
+
+			// 2. セッションのデータとハンドルを空にする。
+			if (auto* session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_)) {
+				session->dungeon.reset();
+				session->playerHandle = aq::ecs::EntityHandle();
+				session->blockedTiles.clear();
+			}
+			aq::graphics::LightManager::Get().ClearPointLights();
+
+			// 3. レンダースレッドを止めて GPU を待ってから破棄を確定する(描画中のフレームが参照しているバッファを消さないため)。
+			if (aq::AppHost::IsAvailable()) {
+				aq::AppHost::Get().WaitForRenderIdle();
+			}
+			context.FlushPendingCommands();
+		}
+
+
+		void DungeonFlow::SetGameplayPaused(const bool paused)
+		{
+			if (auto* session = aq::ecs::EntityContext::Get().GetComponent<ecs::DungeonSessionComponent>(sessionHandle_)) {
+				session->gameplayPaused = paused;
+			}
 		}
 
 

@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "MagicDungeonModule.h"
+#include "MagicDungeon/ECS/DungeonSystems.h"
 #include "MagicDungeon/Flow/DungeonFlow.h"
+#include "Component/AnimationComponentSystem.h"
 #include "UI/Font/FontAssetCache.h"
 
 namespace app
@@ -14,6 +16,16 @@ namespace app
 
 			/** 画面の背景の単色塗りに使う白テクスチャ(1x1) */
 			static const char* WHITE_TEXTURE_PATH = "Assets/UI/Textures/white.png";
+
+			/**
+			 * 影を落とす範囲(正射影の幅と高さ)[m]。影を落とすのは主人公だけ(02 §8.2)なので、主人公の周りだけを
+			 * 細かく取る。範囲の中心は InGameState が毎フレーム主人公の位置に合わせる
+			 */
+			static constexpr float SHADOW_RANGE = 24.0f;
+
+			/** 影のライトの近平面・遠平面 [m](ライトは範囲の中心から遠平面の半分だけ離れた位置に置かれる) */
+			static constexpr float SHADOW_NEAR = 1.0f;
+			static constexpr float SHADOW_FAR  = 60.0f;
 		}
 
 
@@ -37,9 +49,15 @@ namespace app
 			aq::ui::FontAssetCache::Get().Load(UI_FONT_PATH);
 			aq::res::ResourceManager::Get().Load<aq::res::GPUResource>(WHITE_TEXTURE_PATH);
 
-			// 標準の描画構成(Shadow + Deferred + PostProcess + Sky)。影・IBL などは既定のまま。
+			// 標準の描画構成(Shadow + Deferred + PostProcess + Sky)。影の範囲だけ主人公の周りに狭める。IBL などは既定のまま。
 			{
-				auto builder = host.BuildStandardPipeline();
+				aq::RendererPreset preset;
+				preset.shadow.orthoWidth  = SHADOW_RANGE;
+				preset.shadow.orthoHeight = SHADOW_RANGE;
+				preset.shadow.nearPlane   = SHADOW_NEAR;
+				preset.shadow.farPlane    = SHADOW_FAR;
+
+				auto builder = host.BuildStandardPipeline(preset);
 
 				// Build 失敗(nullptr)は黙って続けると全描画が消えるので、初期化失敗として返す。
 				if (!host.SetRenderPipeline(builder.Build(aq::Engine::Get().GetRenderWidth(),
@@ -89,8 +107,27 @@ namespace app
 
 		void MagicDungeonModule::OnRegister()
 		{
-			// P0 時点ではエンジン標準以外の System は登録しない(固有の System は P1 以降で足す)。
-			aq::StartupMark("[md] 登録した System なし(エンジン標準のみ)");
+			auto& context = aq::ecs::EntityContext::Get();
+
+			// 02 §6 の表の順に一列につなぐ(同じ Component を書く System を並走させないため)。
+			// P1 に無い System(#3 EnemyAI・#5 Projectile・#6 Combat・#7 PlayerHealth・#8 Interact・#10 Door・
+			// #13 FloatingText)は飛ばし、後のフェーズで間に差し込む。
+			context.AddSystem<ecs::PlayerInputSystem>();
+			context.AddSystem<ecs::PlayerControlSystem,   ecs::PlayerInputSystem>();
+			context.AddSystem<ecs::MovementSystem,        ecs::PlayerControlSystem>();
+			context.AddSystem<ecs::StairsSystem,          ecs::MovementSystem>();
+			context.AddSystem<ecs::DungeonCameraSystem,   ecs::StairsSystem>();
+			context.AddSystem<ecs::PlayerAnimationSystem, ecs::DungeonCameraSystem>();
+
+			// エンジンの System との順: 動かした Transform をワールド変換へ、切り替えたアニメをその
+			// フレームのアニメ更新へ、動かしたカメラをそのフレームの描画へ載せる。
+			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::MovementSystem>();
+			context.AddDependency<aq::ecs::AnimationSystem,            ecs::PlayerAnimationSystem>();
+			context.AddDependency<aq::ecs::RenderSystem,               ecs::DungeonCameraSystem>();
+
+			// 自動確認用(AquaDash の System が混ざっていないこと。02 §9)。
+			aq::StartupMark("[md] 登録した System: PlayerInputSystem -> PlayerControlSystem -> MovementSystem"
+			                " -> StairsSystem -> DungeonCameraSystem -> PlayerAnimationSystem(+ エンジン標準)");
 		}
 	}
 }

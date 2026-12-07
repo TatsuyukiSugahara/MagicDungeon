@@ -17,7 +17,7 @@
             "components": {
                 "transform": { "position": [0, -480, 0], "sizeDelta": [1800, 60] },
                 "text": {
-                    "content": "インゲーム(仮)  Space: クリア / G: ゲームオーバー",
+                    "content": "インゲーム(仮)  WASD: 移動 / 矢印キー: 視点 / Space: 階段でクリア",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 36,
                     "alignH": "Center",

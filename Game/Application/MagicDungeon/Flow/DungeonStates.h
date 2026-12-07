@@ -7,14 +7,14 @@ namespace app
 	namespace md
 	{
 		/**
-		 * タイトル。決定入力でローディングへ遷移する。
-		 * 前のワールドを壊す処理(02 §8.3)は P1 でここに足す。
+		 * タイトル。入るときに前のワールドを壊す(02 §8.3)。決定入力でローディングへ遷移する。
 		 */
 		class TitleState : public IDungeonState
 		{
 		public:
 			const char* GetName() const override { return "Title"; }
 
+			void OnEnter (DungeonFlow& flow)                 override;
 			void OnUpdate(DungeonFlow& flow, const float dt) override;
 		};
 
@@ -22,8 +22,8 @@ namespace app
 
 
 		/**
-		 * ローディング。P0 では数フレーム待つだけ(データ JSON の読み込みとワールドの作成は P1 以降)。
-		 * 待ったら InGame へ遷移する。
+		 * ローディング。入るときに前のワールドを壊す(02 §8.3)。ロード画面を数フレーム見せてから
+		 * ダンジョンの JSON を読み、ワールドを作って InGame へ遷移する。読めなければタイトルへ戻す。
 		 */
 		class LoadingState : public IDungeonState
 		{
@@ -43,14 +43,14 @@ namespace app
 
 
 		/**
-		 * インゲーム。P0 の仮仕様: Space(Confirm)でクリア、G でゲームオーバー。
-		 * 結果の判定(DungeonResultComponent を読む)は P1 以降で置き換える。
+		 * インゲーム。DungeonResultComponent を読み、結果が出ていればクリア / ゲームオーバーへ遷移する。
 		 */
 		class InGameState : public IDungeonState
 		{
 		public:
 			const char* GetName() const override { return "InGame"; }
 
+			void OnEnter (DungeonFlow& flow)                 override;
 			void OnUpdate(DungeonFlow& flow, const float dt) override;
 		};
 

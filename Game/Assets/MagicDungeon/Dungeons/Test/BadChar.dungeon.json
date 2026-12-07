@@ -1,0 +1,14 @@
+{
+    "name": "Test",
+    "tileSize": 2.0,
+    "wallHeight": 3.0,
+    "map": [
+        "#####",
+        "#S?G#",
+        "#####"
+    ],
+    "rooms": [],
+    "doors": [],
+    "chests": [],
+    "enemies": []
+}

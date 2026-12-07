@@ -1,0 +1,69 @@
+#pragma once
+#include <cstdint>
+
+
+namespace app
+{
+	namespace md
+	{
+		namespace rules
+		{
+			/**
+			 * 当たり判定に使う通れないマスの表(02 §4)。データは持たず、呼び出し側の配列を指すだけ。
+			 * マスはワールドの向きに合わせて数える: 列 cx は X が [cx * tileSize, (cx + 1) * tileSize)、
+			 * 段 cz は Z が [cz * tileSize, (cz + 1) * tileSize)。blocked[cz * width + cx] が 0 以外なら通れない。
+			 * 範囲外は通れないマスとして扱う。
+			 * ECS・UI・描画に依存しない(自己テストに入れるため)。
+			 */
+			struct GridMap
+			{
+				const uint8_t* blocked  = nullptr;
+				int32_t        width    = 0;
+				int32_t        height   = 0;
+				float          tileSize = 1.0f;
+
+
+				/** マスが通れないか。範囲外と表が無いときは通れない */
+				bool IsBlocked(const int32_t cx, const int32_t cz) const
+				{
+					if (blocked == nullptr) { return true; }
+					if (cx < 0 || cz < 0 || cx >= width || cz >= height) { return true; }
+					return blocked[cz * width + cx] != 0;
+				}
+			};
+
+
+
+
+			/**
+			 * 円を動かした結果
+			 */
+			struct CircleMoveResult
+			{
+				float x    = 0.0f;   // 動かしたあとの中心 X
+				float z    = 0.0f;   // 動かしたあとの中心 Z
+				bool  hitX = false;  // X 方向に押し戻されたか
+				bool  hitZ = false;  // Z 方向に押し戻されたか
+			};
+
+
+			/**
+			 * 円(中心 x, z・半径 radius)を (moveX, moveZ) だけ動かし、通れないマスから押し戻す(02 §4)。
+			 * X と Z を別々に動かして押し戻すので、壁に斜めに当たると壁に沿って滑る。
+			 * 1 回の移動量が半径を超えるときは、半径以下の小さな移動に分けて動かす(壁のすり抜けを防ぐ)。
+			 * 状態を持たない純粋な関数。
+			 * @param grid   通れないマスの表
+			 * @param x      動かす前の中心 X
+			 * @param z      動かす前の中心 Z
+			 * @param moveX  X の移動量 [m]
+			 * @param moveZ  Z の移動量 [m]
+			 * @param radius 円の半径 [m](0 より大きく、tileSize の半分より小さいこと)
+			 * @return 動かしたあとの中心と、押し戻しがあったか
+			 */
+			CircleMoveResult ResolveCircleVsGrid(const GridMap& grid,
+			                                     const float x, const float z,
+			                                     const float moveX, const float moveZ,
+			                                     const float radius);
+		}
+	}
+}

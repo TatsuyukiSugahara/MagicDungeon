@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <vector>
 
 
 namespace app
@@ -7,6 +8,7 @@ namespace app
 	namespace md
 	{
 		class DungeonFlow;
+		struct DungeonData;
 
 
 		/**
@@ -33,7 +35,7 @@ namespace app
 		/**
 		 * マジックダンジョンの最上位進行。状態オブジェクト(IDungeonState 派生)を 1 つ保持して駆動する状態機械。
 		 * AquaDash の GameFlow と違いシングルトンにせず、MagicDungeonModule が所有する。
-		 * ダンジョンのワールドの持ち主になるのは P1 以降(02 §8)。
+		 * セッションエンティティと、ダンジョンのワールド(作ったエンティティのハンドル一覧)の持ち主(02 §1・§8)。
 		 */
 		class DungeonFlow
 		{
@@ -42,6 +44,12 @@ namespace app
 			/** 状態関連 */
 			std::unique_ptr<IDungeonState> current_;
 			std::unique_ptr<IDungeonState> pending_;   // 次状態 (Update 境界で適用し、更新中の自己破棄を避ける)
+
+			/** セッションエンティティ(DungeonSessionComponent + DungeonResultComponent。02 §3.1) */
+			aq::ecs::EntityHandle sessionHandle_;
+
+			/** ワールドとして作ったエンティティ(壊すときに使う。02 §8.2) */
+			std::vector<aq::ecs::EntityHandle> worldEntities_;
 
 
 		// ── メンバ関数 ──
@@ -61,6 +69,23 @@ namespace app
 
 			/** 状態遷移。次の Update 境界で current_ を差し替える (状態の OnUpdate 内から安全に呼べる) */
 			void ChangeState(std::unique_ptr<IDungeonState> next);
+
+
+		public:
+			/**
+			 * ダンジョンのワールドを作る(02 §8.2)。メインスレッドの System の外で呼ぶので、遅延コマンドを使わずに作る。
+			 * 前のワールドは呼ぶ前に DestroyWorld で壊しておくこと。
+			 */
+			void CreateWorld(const std::shared_ptr<const DungeonData>& dungeon);
+
+			/**
+			 * ワールドを壊す(02 §8.3)。破棄を積み、セッションを空にし、レンダースレッドと GPU を待ってから確定する。
+			 * ワールドが無ければ何もしない。
+			 */
+			void DestroyWorld();
+
+			/** 一時停止を書く(メインスレッドの状態クラスだけが呼ぶ。System には次のフレームから効く) */
+			void SetGameplayPaused(const bool paused);
 
 
 		private:
