@@ -3,6 +3,7 @@
 #include "GridCollision.h"
 #include "EnemyTable.h"
 #include "GrowthTable.h"
+#include "Growth.h"
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -354,24 +355,231 @@ static void TestGrowthTable()
 	CHECK(Near(t.base.magic, 10.0f) && Near(t.base.defense, 4.0f) && Near(t.base.moveSpeed, 5.0f));
 	CHECK(Near(t.melee.range, 1.6f) && Near(t.melee.angle, 100.0f) && Near(t.melee.cooldown, 0.45f));
 	CHECK(Near(t.invincibleTime, 0.8f) && Near(t.radius, 0.4f));
+}
 
-	const std::string base6 = "\"base\": { \"maxHp\": 40, \"maxMp\": 20, \"attack\": 8, \"magic\": 10, \"defense\": 4, \"moveSpeed\": 5.0 }, ";
-	// P2 で読まない項目・知らない項目名があっても読める
+
+// ---- T4〜T6 成長(式・表・経験値・読み込みの検証) ---------------------------
+namespace
+{
+	/** Growth.json の本文を作る。項目ごとに差し替えられる(既定は 03 §3 の例。table は無し) */
+	struct GJ
 	{
-		GrowthTable m;
-		CHECK(LoadGrowthTable(WriteTemp("ok_growth.json", "{ \"unknownThing\": 1, " + base6 + GOOD_GROWTH_TAIL), m, error));
+		std::string top   = "\"maxLevel\": 20, \"healOnLevelUp\": true, \"mpRegenPerSec\": 1.0, ";
+		std::string base  = "\"maxHp\": 40, \"maxMp\": 20, \"attack\": 8, \"magic\": 10, \"defense\": 4, \"moveSpeed\": 5.0";
+		std::string per   = "\"maxHp\": 6, \"maxMp\": 3, \"attack\": 2, \"magic\": 3, \"defense\": 1, \"moveSpeed\": 0.0";
+		std::string exp   = "\"expA\": 10.0, \"expB\": 1.6, ";
+		std::string table = "";
+		std::string melee = "\"melee\": { \"range\": 1.6, \"angle\": 100.0, \"cooldown\": 0.45 }, ";
+		std::string tail  = "\"invincibleTime\": 0.8, \"radius\": 0.4";
+
+		std::string Str() const
+		{
+			return "{ " + top + "\"base\": { " + base + " }, \"perLevel\": { " + per + " }, " + exp + table + melee + tail + " }";
+		}
+	};
+
+	GrowthTable LoadGJ(const GJ& g, bool* ok = nullptr)
+	{
+		GrowthTable t;
+		std::string error;
+		const bool r = LoadGrowthTable(WriteTemp("good_growth.json", g.Str()), t, error);
+		if (!r) { std::printf("    読み込み失敗: %s\n", error.c_str()); }
+		if (ok != nullptr) { *ok = r; }
+		return t;
 	}
-	CHECK(GrowthFails("{ }", "base"));
-	CHECK(GrowthFails("{ " + std::string(GOOD_GROWTH_TAIL), "base"));
-	CHECK(GrowthFails("{ \"base\": { \"maxHp\": 40, \"maxMp\": 20, \"attack\": 8, \"magic\": 10, \"defense\": 4 }, " + std::string(GOOD_GROWTH_TAIL), "moveSpeed"));
-	CHECK(GrowthFails("{ \"base\": { \"maxHp\": -1, \"maxMp\": 20, \"attack\": 8, \"magic\": 10, \"defense\": 4, \"moveSpeed\": 5 }, " + std::string(GOOD_GROWTH_TAIL), "maxHp"));
-	CHECK(GrowthFails("{ " + base6 + "\"invincibleTime\": 0.8, \"radius\": 0.4 }", "melee"));
-	CHECK(GrowthFails("{ " + base6 + "\"melee\": { \"range\": 1.6, \"angle\": 100.0 }, \"invincibleTime\": 0.8, \"radius\": 0.4 }", "cooldown"));
-	CHECK(GrowthFails("{ " + base6 + "\"melee\": { \"range\": 0, \"angle\": 100.0, \"cooldown\": 0.45 }, \"invincibleTime\": 0.8, \"radius\": 0.4 }", "range"));
-	CHECK(GrowthFails("{ " + base6 + "\"melee\": { \"range\": 1.6, \"angle\": -10, \"cooldown\": 0.45 }, \"invincibleTime\": 0.8, \"radius\": 0.4 }", "angle"));
-	CHECK(GrowthFails("{ " + base6 + "\"melee\": { \"range\": 1.6, \"angle\": 100, \"cooldown\": -0.1 }, \"invincibleTime\": 0.8, \"radius\": 0.4 }", "cooldown"));
-	CHECK(GrowthFails("{ " + base6 + "\"melee\": { \"range\": 1.6, \"angle\": 100, \"cooldown\": 0.45 }, \"radius\": 0.4 }", "invincibleTime"));
-	CHECK(GrowthFails("{ " + base6 + "\"melee\": { \"range\": 1.6, \"angle\": 100, \"cooldown\": 0.45 }, \"invincibleTime\": 0.8, \"radius\": 0 }", "radius"));
+
+	bool GJFails(const GJ& g, const char* expectInError) { return GrowthFails(g.Str(), expectInError); }
+
+	std::string Tbl(const std::string& rows) { return "\"table\": [ " + rows + " ], "; }
+}
+
+static void TestGrowthFormula()
+{
+	Section("T4 成長の式と表");
+	bool ok = false;
+	GrowthTable t = LoadGJ(GJ(), &ok);
+	CHECK(ok);
+
+	// 式だけ
+	CHECK(rules::NextExp(1, t) == 10);
+	CHECK(rules::NextExp(2, t) == 30);
+	CHECK(rules::NextExp(5, t) == 131);
+	CHECK(rules::NextExp(10, t) == 398);     // 10 * 10^1.6 = 398.1
+	{
+		const PlayerStats6 s1 = rules::StatsAtLevel(1, t);
+		CHECK(Near(s1.maxHp, 40) && Near(s1.maxMp, 20) && Near(s1.attack, 8) && Near(s1.magic, 10) && Near(s1.defense, 4) && Near(s1.moveSpeed, 5));
+		const PlayerStats6 s10 = rules::StatsAtLevel(10, t);
+		CHECK(Near(s10.maxHp, 94) && Near(s10.maxMp, 47) && Near(s10.attack, 26) && Near(s10.magic, 37) && Near(s10.defense, 13) && Near(s10.moveSpeed, 5));
+		const PlayerStats6 s20 = rules::StatsAtLevel(20, t);
+		CHECK(Near(s20.maxHp, 154) && Near(s20.defense, 23));
+		// 範囲外は丸める
+		CHECK(Near(rules::StatsAtLevel(0, t).maxHp, 40) && Near(rules::StatsAtLevel(99, t).maxHp, 154));
+		CHECK(rules::NextExp(0, t) == 10);
+	}
+
+	// 式に表を重ねる(書いたレベルの、書いた項目だけ置き換わる)
+	{
+		GJ g; g.table = Tbl("{ \"level\": 10, \"nextExp\": 500, \"maxHp\": 98 }, { \"level\": 3, \"attack\": 13 }, { \"level\": 20, \"moveSpeed\": 6 }");
+		GrowthTable u = LoadGJ(g, &ok);
+		CHECK(ok);
+		CHECK(u.table.size() == 3);
+		CHECK(Near(rules::StatsAtLevel(10, u).maxHp, 98));
+		CHECK(Near(rules::StatsAtLevel(10, u).maxMp, 47) && Near(rules::StatsAtLevel(10, u).attack, 26));   // 書かない項目は式
+		CHECK(Near(rules::StatsAtLevel(11, u).maxHp, 100));    // 次のレベルは式に戻る(98 から積み上がらない)
+		CHECK(Near(rules::StatsAtLevel(9, u).maxHp, 88));
+		CHECK(Near(rules::StatsAtLevel(3, u).attack, 13) && Near(rules::StatsAtLevel(3, u).moveSpeed, 5));
+		CHECK(Near(rules::StatsAtLevel(20, u).moveSpeed, 6) && Near(rules::StatsAtLevel(19, u).moveSpeed, 5));
+		CHECK(Near(rules::StatsAtLevel(3, u).maxHp, 52));
+		CHECK(Near(rules::StatsAtLevel(4, u).attack, 14));
+		CHECK(rules::NextExp(10, u) == 500);
+		CHECK(rules::NextExp(9, u) == rules::NextExp(9, t));
+		CHECK(rules::NextExp(11, u) == rules::NextExp(11, t));
+		CHECK(rules::NextExp(3, u) == rules::NextExp(3, t));    // nextExp を書かない行は式
+	}
+
+	// 実際の Growth.json
+	{
+		GrowthTable r;
+		std::string error;
+		CHECK(LoadGrowthTable(DataPath("Growth.json"), r, error));
+		if (!error.empty()) { std::printf("  エラー: %s\n", error.c_str()); }
+		CHECK(r.maxLevel == 20 && r.healOnLevelUp && Near(r.mpRegenPerSec, 1.0f));
+		CHECK(Near(r.perLevel.maxHp, 6) && Near(r.perLevel.maxMp, 3) && Near(r.perLevel.attack, 2));
+		CHECK(Near(r.perLevel.magic, 3) && Near(r.perLevel.defense, 1) && Near(r.perLevel.moveSpeed, 0));
+		CHECK(Near(r.expA, 10.0f) && Near(r.expB, 1.6f));
+		CHECK(r.table.size() == 1 && r.table[0].level == 10);
+		CHECK(r.table[0].nextExp.has_value() && Near(*r.table[0].nextExp, 500));
+		CHECK(r.table[0].maxHp.has_value() && Near(*r.table[0].maxHp, 98) && !r.table[0].maxMp.has_value());
+		CHECK(rules::NextExp(10, r) == 500 && rules::NextExp(5, r) == 131);
+		CHECK(Near(rules::StatsAtLevel(10, r).maxHp, 98) && Near(rules::StatsAtLevel(11, r).maxHp, 100));
+	}
+}
+
+static void TestAddExp()
+{
+	Section("T5 経験値とレベルアップ");
+	GrowthTable t = LoadGJ(GJ());
+	int lv = 1, exp = 0;
+
+	CHECK(rules::AddExp(lv, exp, 40, t) == 2 && lv == 3 && exp == 0);    // 10 + 30 ちょうど
+	lv = 1; exp = 0;
+	CHECK(rules::AddExp(lv, exp, 9, t) == 0 && lv == 1 && exp == 9);     // 足りない
+	CHECK(rules::AddExp(lv, exp, 1, t) == 1 && lv == 2 && exp == 0);     // ちょうど必要量で上がる(以上)
+	lv = 1; exp = 0;
+	CHECK(rules::AddExp(lv, exp, 15, t) == 1 && lv == 2 && exp == 5);    // 持ち越し
+	CHECK(rules::AddExp(lv, exp, 26, t) == 1 && lv == 3 && exp == 1);    // 5 + 26 = 31 → 30 を引いて 1
+	lv = 1; exp = 0;
+	CHECK(rules::AddExp(lv, exp, 50, t) == 2 && lv == 3 && exp == 10);   // 複数レベル + 持ち越し
+	lv = 1; exp = 3;
+	CHECK(rules::AddExp(lv, exp, 0, t) == 0 && lv == 1 && exp == 3);     // gained <= 0 は何もしない
+	CHECK(rules::AddExp(lv, exp, -5, t) == 0 && lv == 1 && exp == 3);
+
+	// 最大レベルで止まる
+	lv = 19; exp = 0;
+	CHECK(rules::AddExp(lv, exp, 1000000, t) == 1 && lv == 20 && exp == 0);
+	CHECK(rules::AddExp(lv, exp, 100, t) == 0 && lv == 20 && exp == 0);
+	lv = 1; exp = 0;
+	const int up = rules::AddExp(lv, exp, 100000000, t);
+	CHECK(up == 19 && lv == 20 && exp == 0);
+
+	// 表の nextExp が効く
+	{
+		GJ g; g.table = Tbl("{ \"level\": 1, \"nextExp\": 100 }");
+		GrowthTable u = LoadGJ(g);
+		lv = 1; exp = 0;
+		CHECK(rules::AddExp(lv, exp, 99, u) == 0 && lv == 1 && exp == 99);
+		CHECK(rules::AddExp(lv, exp, 1, u) == 1 && lv == 2 && exp == 0);
+	}
+
+	// healOnLevelUp は true / false 両方読める
+	{
+		GJ g; g.top = "\"maxLevel\": 20, \"healOnLevelUp\": false, \"mpRegenPerSec\": 2.5, ";
+		bool ok = false;
+		GrowthTable u = LoadGJ(g, &ok);
+		CHECK(ok && !u.healOnLevelUp && Near(u.mpRegenPerSec, 2.5f));
+		CHECK(t.healOnLevelUp);
+		CHECK(LoadGJ(GJ()).healOnLevelUp);
+	}
+}
+
+static void TestGrowthValidation()
+{
+	Section("T6 Growth.json の検証");
+	const std::string good = GJ().Str();
+	CHECK(LoadGJ(GJ()).maxLevel == 20);
+
+	// 知らない項目名
+	{ GJ g; g.top += "\"bogus\": 1, "; CHECK(GJFails(g, "bogus")); }
+	{ GJ g; g.base += ", \"luck\": 1"; CHECK(GJFails(g, "base.luck")); }
+	{ GJ g; g.per += ", \"luck\": 1"; CHECK(GJFails(g, "perLevel.luck")); }
+	{ GJ g; g.table = Tbl("{ \"level\": 2, \"hp\": 5 }"); CHECK(GJFails(g, "hp")); }
+	{ GJ g; g.table = Tbl("{ \"level\": 2, \"maxHP\": 5 }"); CHECK(GJFails(g, "maxHP")); }
+
+	// 型違い
+	{ GJ g; g.base = "\"maxHp\": \"x\", \"maxMp\": 20, \"attack\": 8, \"magic\": 10, \"defense\": 4, \"moveSpeed\": 5.0"; CHECK(GJFails(g, "base.maxHp")); }
+	{ GJ g; g.per = "\"maxHp\": true, \"maxMp\": 3, \"attack\": 2, \"magic\": 3, \"defense\": 1, \"moveSpeed\": 0.0"; CHECK(GJFails(g, "perLevel.maxHp")); }
+	{ GJ g; g.exp = "\"expA\": \"10\", \"expB\": 1.6, "; CHECK(GJFails(g, "expA")); }
+	{ GJ g; g.top = "\"maxLevel\": \"20\", \"healOnLevelUp\": true, \"mpRegenPerSec\": 1.0, "; CHECK(GJFails(g, "maxLevel")); }
+	{ GJ g; g.top = "\"maxLevel\": 20, \"healOnLevelUp\": 1, \"mpRegenPerSec\": 1.0, "; CHECK(GJFails(g, "healOnLevelUp")); }
+	{ GJ g; g.top = "\"maxLevel\": 20, \"healOnLevelUp\": true, \"mpRegenPerSec\": \"a\", "; CHECK(GJFails(g, "mpRegenPerSec")); }
+	{ GJ g; g.table = "\"table\": { }, "; CHECK(GJFails(g, "table")); }
+	{ GJ g; g.table = Tbl("{ \"level\": 2, \"maxHp\": \"a\" }"); CHECK(GJFails(g, "maxHp")); }
+	{ GJ g; g.table = Tbl("{ \"level\": \"2\" }"); CHECK(GJFails(g, "level")); }
+	{ GJ g; g.table = Tbl("5"); CHECK(GJFails(g, "table[0]")); }
+	{ GJ g; g.melee = "\"melee\": { \"range\": \"a\", \"angle\": 100.0, \"cooldown\": 0.45 }, "; CHECK(GJFails(g, "melee.range")); }
+
+	// 必須項目なし
+	{ GJ g; g.exp = "\"expB\": 1.6, "; CHECK(GJFails(g, "expA")); }
+	{ GJ g; g.exp = "\"expA\": 10.0, "; CHECK(GJFails(g, "expB")); }
+	{ GJ g; g.melee = ""; CHECK(GJFails(g, "melee")); }
+	{ GJ g; g.top = "\"healOnLevelUp\": true, \"mpRegenPerSec\": 1.0, "; CHECK(GJFails(g, "maxLevel")); }
+	{ GJ g; g.top = "\"maxLevel\": 20, \"mpRegenPerSec\": 1.0, "; CHECK(GJFails(g, "healOnLevelUp")); }
+	{ GJ g; g.top = "\"maxLevel\": 20, \"healOnLevelUp\": true, "; CHECK(GJFails(g, "mpRegenPerSec")); }
+	{ GJ g; g.tail = "\"radius\": 0.4"; CHECK(GJFails(g, "invincibleTime")); }
+	{ GJ g; g.tail = "\"invincibleTime\": 0.8"; CHECK(GJFails(g, "radius")); }
+	{
+		static const char* const KEYS[] = { "maxHp", "maxMp", "attack", "magic", "defense", "moveSpeed" };
+		const char* const BASE_V[] = { "40", "20", "8", "10", "4", "5.0" };
+		const char* const PER_V[]  = { "6", "3", "2", "3", "1", "0.0" };
+		for (int omit = 0; omit < 6; ++omit)
+		{
+			GJ gb, gp; gb.base.clear(); gp.per.clear();
+			for (int i = 0; i < 6; ++i)
+			{
+				if (i == omit) { continue; }
+				gb.base += std::string(gb.base.empty() ? "" : ", ") + "\"" + KEYS[i] + "\": " + BASE_V[i];
+				gp.per  += std::string(gp.per.empty() ? "" : ", ") + "\"" + KEYS[i] + "\": " + PER_V[i];
+			}
+			CHECK(GJFails(gb, KEYS[omit]));
+			CHECK(GJFails(gp, KEYS[omit]));
+		}
+		GJ gn; gn.base.clear(); CHECK(GJFails(gn, "maxHp"));
+	}
+	{ GJ g; g.table = Tbl("{ \"nextExp\": 5 }"); CHECK(GJFails(g, "level")); }
+	CHECK(GrowthFails("{ }", "maxLevel"));
+	CHECK(GrowthFails("これは JSON ではない", "ファイル全体"));
+
+	// 範囲
+	{ GJ g; g.top = "\"maxLevel\": 1, \"healOnLevelUp\": true, \"mpRegenPerSec\": 1.0, "; CHECK(GJFails(g, "maxLevel")); }
+	{ GJ g; g.top = "\"maxLevel\": 0, \"healOnLevelUp\": true, \"mpRegenPerSec\": 1.0, "; CHECK(GJFails(g, "maxLevel")); }
+	{ GJ g; g.top = "\"maxLevel\": 2, \"healOnLevelUp\": true, \"mpRegenPerSec\": 1.0, "; CHECK(LoadGJ(g).maxLevel == 2); }
+	{ GJ g; g.exp = "\"expA\": 0, \"expB\": 1.6, "; CHECK(GJFails(g, "expA")); }
+	{ GJ g; g.exp = "\"expA\": -3, \"expB\": 1.6, "; CHECK(GJFails(g, "expA")); }
+	{ GJ g; g.table = Tbl("{ \"level\": 0, \"maxHp\": 5 }"); CHECK(GJFails(g, "level")); }
+	{ GJ g; g.table = Tbl("{ \"level\": 21, \"maxHp\": 5 }"); CHECK(GJFails(g, "level")); }
+	{ GJ g; g.table = Tbl("{ \"level\": 2.5, \"maxHp\": 5 }"); CHECK(GJFails(g, "level")); }
+	{ GJ g; g.table = Tbl("{ \"level\": 20, \"maxHp\": 200 }"); CHECK(LoadGJ(g).table.size() == 1); }
+	{ GJ g; g.table = Tbl("{ \"level\": 5, \"maxHp\": 70 }, { \"level\": 5, \"attack\": 30 }"); CHECK(GJFails(g, "重複")); }
+
+	// 計算結果
+	{ GJ g; g.table = Tbl("{ \"level\": 5, \"maxHp\": 1 }"); CHECK(GJFails(g, "maxHp")); }          // Lv5 だけ極端に小さい(下がる)
+	{ GJ g; g.table = Tbl("{ \"level\": 6, \"attack\": 5 }"); CHECK(GJFails(g, "attack")); }
+	{ GJ g; g.per = "\"maxHp\": 6, \"maxMp\": 3, \"attack\": 2, \"magic\": 3, \"defense\": -1, \"moveSpeed\": 0.0"; CHECK(GJFails(g, "defense")); }
+	{ GJ g; g.table = Tbl("{ \"level\": 4, \"nextExp\": 0 }"); CHECK(GJFails(g, "nextExp")); }
+	{ GJ g; g.table = Tbl("{ \"level\": 4, \"nextExp\": -3 }"); CHECK(GJFails(g, "nextExp")); }
+	{ GJ g; g.exp = "\"expA\": 0.01, \"expB\": 1.0, "; CHECK(GJFails(g, "nextExp")); }          // round(0.01) = 0
+	{ GJ g; g.table = Tbl("{ \"level\": 20, \"nextExp\": 0 }"); CHECK(LoadGJ(g).maxLevel == 20); }   // maxLevel の nextExp は使わない
+	{ GJ g; g.per = "\"maxHp\": 6, \"maxMp\": 3, \"attack\": 2, \"magic\": 3, \"defense\": 1, \"moveSpeed\": -0.1"; CHECK(GJFails(g, "moveSpeed")); }
 }
 
 
@@ -397,6 +605,9 @@ int main(int argc, char** argv)
 	TestGridCollision();
 	TestEnemyTable();
 	TestGrowthTable();
+	TestGrowthFormula();
+	TestAddExp();
+	TestGrowthValidation();
 
 	std::printf("\n%d 項目中 %d 件失敗\n", g_checkCount, g_failCount);
 	return g_failCount == 0 ? 0 : 1;

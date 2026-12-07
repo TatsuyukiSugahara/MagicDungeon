@@ -105,7 +105,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
 | `MoverComponent` | 速度、向き(Y 回転)、当たり半径 | プレイヤーと敵が共有する移動の状態 |
 | `PlayerStatsComponent` | レベル、今のレベルで貯めた経験値、現在 HP / MP、ステータス 6 種([01 §6](01_ゲームルール設計.md))、無敵の残り時間、物理攻撃の再使用待ち | 成長と戦闘 |
 | `MagicInventoryComponent` | 所持魔法リスト(最大 6)、スロット 3 つ、選択中スロット、魔法ごとの再使用待ち | 魔法の所持と装備([01 §4](01_ゲームルール設計.md)) |
-| `NotificationComponent` | 表示待ちの通知(固定長のリング。文字列 ID と引数) | 宝箱・レベルアップ・「無効」などの通知を System から UI へ渡す |
+| `NotificationComponent` | 表示待ちの通知(8 件の固定長リング。1 件は最終の文言を入れる `char[128]`。P3 で実装。文字列 ID と引数にはしなかった) | 宝箱・レベルアップ・「無効」などの通知を System から UI へ渡す。プレイヤーのエンティティに付く(`ECS/PlayerComponents.h`) |
 
 ### 3.3 敵・攻撃・物
 

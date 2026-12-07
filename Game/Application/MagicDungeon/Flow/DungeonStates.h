@@ -1,11 +1,19 @@
 #pragma once
 #include "MagicDungeon/Flow/DungeonFlow.h"
+#include "MagicDungeon/UI/MagicDungeonScreens.h"
+#include <string>
 
 
 namespace app
 {
 	namespace md
 	{
+		namespace ecs
+		{
+			class DungeonSessionComponent;
+		}
+
+
 		/**
 		 * タイトル。入るときに前のワールドを壊す(02 §8.3)。決定入力でローディングへ遷移する。
 		 */
@@ -44,15 +52,28 @@ namespace app
 
 		/**
 		 * インゲーム。毎フレーム PlayerStatsComponent と FloatingTextComponent を読んで HUD に渡す(02 §7)。
+		 * NotificationComponent から通知を取り出し、通知欄に出す(最大 3 行、4 秒で消える。04 §2)。
 		 * DungeonResultComponent を読み、結果が出ていればクリア / ゲームオーバーへ遷移する。
 		 */
 		class InGameState : public IDungeonState
 		{
+		private:
+			/** 通知欄に出している通知(古い順)と、それぞれが消えるまでの残り時間 [秒] */
+			std::string notifications_[HUD_NOTIFICATION_COUNT];
+			float       notificationRemaining_[HUD_NOTIFICATION_COUNT] = {};
+			int         notificationCount_ = 0;
+
+
 		public:
 			const char* GetName() const override { return "InGame"; }
 
 			void OnEnter (DungeonFlow& flow)                 override;
 			void OnUpdate(DungeonFlow& flow, const float dt) override;
+
+
+		private:
+			/** 通知の残り時間を減らして消えたものを除き、NotificationComponent の未読を取り出して足す */
+			void UpdateNotifications(const ecs::DungeonSessionComponent& session, const float dt);
 		};
 
 

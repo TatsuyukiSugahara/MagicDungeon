@@ -30,6 +30,7 @@
     <ClCompile Include="Application\MagicDungeon\ECS\CombatSystem.cpp" />
     <ClCompile Include="Application\MagicDungeon\ECS\PlayerHealthSystem.cpp" />
     <ClCompile Include="Application\MagicDungeon\ECS\FloatingTextSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\Rules\Growth.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application\GameModule.h" />
@@ -51,5 +52,6 @@
     <ClInclude Include="Application\MagicDungeon\Data\GrowthTable.h" />
     <ClInclude Include="Application\MagicDungeon\Rules\Combat.h" />
     <ClInclude Include="Application\MagicDungeon\ECS\CombatComponents.h" />
+    <ClInclude Include="Application\MagicDungeon\Rules\Growth.h" />
   </ItemGroup>
 </Project>

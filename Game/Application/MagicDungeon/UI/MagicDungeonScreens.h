@@ -1,5 +1,6 @@
 #pragma once
 #include "UI/Screen/UIScreen.h"
+#include <string>
 
 
 namespace app
@@ -60,22 +61,50 @@ namespace app
 
 
 
+		/** HUD の通知欄の行数(04 §2。新しいものが下。レイアウト JSON の Notice0〜Notice2 で、Notice2 が一番下) */
+		static constexpr int HUD_NOTIFICATION_COUNT = 3;
+
+
 		/**
-		 * インゲームの画面(04 §2)。P2 は HP バー(数値つき)・敵の頭上の文字・操作説明。
-		 * 値は InGameState から SetHud / SetFloatingTexts で受け取る(画面クラスは ECS を読まない。02 §7)。
-		 * 要素の名前(レイアウト JSON): HpBarFill(HP の割合で幅を変える画像)、HpText、Float0〜Float15
+		 * HUD に渡すプレイヤーの状態(InGameState が PlayerStatsComponent と成長表から作る)
+		 */
+		struct HudStatus
+		{
+			int32_t level   = 1;
+			int32_t hp      = 0;
+			int32_t maxHp   = 1;
+			int32_t exp     = 0;   // 今のレベルで貯めた量
+			int32_t nextExp = 0;   // 今のレベルの必要量。0 以下は最大レベル(「MAX」と出す)
+		};
+
+
+
+
+		/**
+		 * インゲームの画面(04 §2)。Lv・HP バー・経験値バー(数値つき)・通知欄・敵の頭上の文字・操作説明。
+		 * 値は InGameState から SetHud / SetNotifications / SetFloatingTexts で受け取る(画面クラスは ECS を読まない。02 §7)。
+		 * 要素の名前(レイアウト JSON): LevelText、HpBarFill(HP の割合で幅を変える画像)、HpText、
+		 * ExpBarFill(経験値の割合で幅を変える画像)、ExpText、Notice0〜Notice2、Float0〜Float15
 		 */
 		class HudScreen : public aq::ui::UIScreen
 		{
 		// ── メンバ変数 ──
 		private:
-			/** HP の表示(名前解決は OnEnter で一度だけ行いキャッシュ) */
-			aq::ui::UIObject* hpBarFill_ = nullptr;
-			aq::ui::UIObject* hpText_    = nullptr;
+			/** Lv・HP・経験値の表示(名前解決は OnEnter で一度だけ行いキャッシュ) */
+			aq::ui::UIObject* levelText_  = nullptr;
+			aq::ui::UIObject* hpBarFill_  = nullptr;
+			aq::ui::UIObject* hpText_     = nullptr;
+			aq::ui::UIObject* expBarFill_ = nullptr;
+			aq::ui::UIObject* expText_    = nullptr;
 
-			/** 前回表示した HP(変わったときだけ文字を作り直す)。-1 は未表示 */
-			int32_t shownHp_    = -1;
-			int32_t shownMaxHp_ = -1;
+			/** 前回表示した状態(変わったときだけ文字を作り直す)。level が -1 は未表示 */
+			HudStatus shownStatus_ = { -1, -1, -1, -1, -1 };
+
+			/** 通知欄の行(上から Notice0〜Notice2) */
+			aq::ui::UIObject* notificationTexts_[HUD_NOTIFICATION_COUNT] = {};
+
+			/** 通知欄の各行に出している文字(変わったときだけ書き直す) */
+			std::string shownNotifications_[HUD_NOTIFICATION_COUNT];
 
 			/** 頭上の文字のプール */
 			aq::ui::UIObject* floatingTexts_[HUD_FLOATING_TEXT_COUNT] = {};
@@ -91,8 +120,14 @@ namespace app
 		public:
 			void OnEnter() override;
 
-			/** HP バーと数値(「HP 52/70」)を更新する */
-			void SetHud(const int32_t hp, const int32_t maxHp);
+			/** 「Lv n」、HP バーと数値(「HP 52/70」)、経験値バーと数値(「EXP 12/30」。最大レベルは「EXP MAX」)を更新する */
+			void SetHud(const HudStatus& status);
+
+			/**
+			 * 通知欄を更新する。lines は古い順に count 行(HUD_NOTIFICATION_COUNT まで)。
+			 * 新しいものが下になるよう、下の行から詰めて置き、使わない上の行は隠す
+			 */
+			void SetNotifications(const std::string* lines, const int count);
 
 			/** 頭上の文字を出す。count 個までをプールの先頭から使い、残りは隠す(プールより多い分は出さない) */
 			void SetFloatingTexts(const HudFloatingText* texts, const int count);

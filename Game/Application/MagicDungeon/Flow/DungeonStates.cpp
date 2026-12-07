@@ -6,6 +6,7 @@
 #include "MagicDungeon/ECS/CombatComponents.h"
 #include "MagicDungeon/ECS/DungeonSessionComponent.h"
 #include "MagicDungeon/ECS/PlayerComponents.h"
+#include "MagicDungeon/Rules/Growth.h"
 #include "MagicDungeon/UI/MagicDungeonScreens.h"
 #include "Core/AppHost.h"
 #include "Rendering/Pipeline/Passes/ShadowPass.h"
@@ -29,6 +30,9 @@ namespace app
 
 			/** スティック上下をカーソル移動として拾うしきい値 */
 			static constexpr float STICK_EDGE = 0.5f;
+
+			/** 通知欄の 1 行が消えるまでの時間 [秒](04 §2) */
+			static constexpr float NOTIFICATION_LIFETIME = 4.0f;
 
 
 			/**
@@ -69,7 +73,7 @@ namespace app
 
 
 			/**
-			 * HUD に HP と頭上の文字を渡す(02 §7。画面クラスは ECS を読まない)。
+			 * HUD に Lv・HP・経験値と頭上の文字を渡す(02 §7。画面クラスは ECS を読まない)。
 			 * 頭上の文字は、メインカメラを写した Camera に Update() を呼んで、このフレームのカメラ位置の行列で投影する
 			 * (メインカメラの行列は CameraManager::UpdateAll まで 1 フレーム前のまま。04 §2)。
 			 */
@@ -78,7 +82,16 @@ namespace app
 				auto& context = aq::ecs::EntityContext::Get();
 
 				if (const auto* stats = context.GetComponent<ecs::PlayerStatsComponent>(session.playerHandle)) {
-					hud.SetHud(stats->hp, stats->maxHp);
+					HudStatus status;
+					status.level = stats->level;
+					status.hp    = stats->hp;
+					status.maxHp = stats->maxHp;
+					status.exp   = stats->exp;
+					// 最大レベルでは必要量を出さない(0 で「MAX」。nextExp(maxLevel) は使わない。03 §3)。
+					status.nextExp = (session.growth && stats->level < session.growth->maxLevel)
+					               ? rules::NextExp(stats->level, *session.growth)
+					               : 0;
+					hud.SetHud(status);
 				}
 
 				HudFloatingText texts[HUD_FLOATING_TEXT_COUNT];
@@ -195,10 +208,45 @@ namespace app
 		void InGameState::OnEnter(DungeonFlow& flow)
 		{
 			flow.SetGameplayPaused(false);
+			notificationCount_ = 0;
 		}
 
 
-		void InGameState::OnUpdate(DungeonFlow& flow, const float /*dt*/)
+		void InGameState::UpdateNotifications(const ecs::DungeonSessionComponent& session, const float dt)
+		{
+			// 1. 時間切れの行を除く(古い順を保って詰める)。
+			int kept = 0;
+			for (int i = 0; i < notificationCount_; ++i) {
+				const float remaining = notificationRemaining_[i] - dt;
+				if (remaining <= 0.0f) { continue; }
+				if (kept != i) { notifications_[kept] = std::move(notifications_[i]); }
+				notificationRemaining_[kept] = remaining;
+				++kept;
+			}
+			notificationCount_ = kept;
+
+			// 2. 未読の通知を取り出して下に足す。行が埋まっていたら一番古い行を押し出す。
+			//    読む側の位置を進めるのはメインスレッドのここだけ(02 §7)。
+			auto* notification = aq::ecs::EntityContext::Get().GetComponent<ecs::NotificationComponent>(session.playerHandle);
+			if (notification == nullptr) { return; }
+
+			while (const char* text = notification->Front()) {
+				if (notificationCount_ >= HUD_NOTIFICATION_COUNT) {
+					for (int i = 1; i < notificationCount_; ++i) {
+						notifications_[i - 1]         = std::move(notifications_[i]);
+						notificationRemaining_[i - 1] = notificationRemaining_[i];
+					}
+					--notificationCount_;
+				}
+				notifications_[notificationCount_]         = text;
+				notificationRemaining_[notificationCount_] = NOTIFICATION_LIFETIME;
+				++notificationCount_;
+				notification->Pop();
+			}
+		}
+
+
+		void InGameState::OnUpdate(DungeonFlow& flow, const float dt)
 		{
 			// このフレームの System はすべて終わっているので、結果欄を読んでも書き換わらない(02 §0)。
 			auto&       context = aq::ecs::EntityContext::Get();
@@ -214,9 +262,12 @@ namespace app
 			auto& screens = aq::ui::UIContext::Get().Screens();
 
 			// HUD(Top が HUD でない間 = Replace の反映待ちは dynamic_cast が null になるので何もしない)。
+			// 通知は HUD が出ていなくても取り出し、時間も進める(リングに溜めたままにしない)。
 			if (session != nullptr) {
+				UpdateNotifications(*session, dt);
 				if (auto* hud = dynamic_cast<HudScreen*>(screens.Top())) {
 					UpdateHud(*hud, *session);
+					hud->SetNotifications(notifications_, notificationCount_);
 				}
 			}
 

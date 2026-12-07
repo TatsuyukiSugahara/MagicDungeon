@@ -15,9 +15,6 @@ namespace app
 		{
 			namespace
 			{
-				/** 移動速度 [m/秒]。TODO(P3): Growth.json の moveSpeed(03 §3。初期値 5.0)から取る */
-				static constexpr float PLAYER_MOVE_SPEED = 5.0f;
-
 				/** これより小さい入力は無視する(スティックの遊び) */
 				static constexpr float MOVE_INPUT_DEAD_ZONE = 0.1f;
 
@@ -84,9 +81,10 @@ namespace app
 						} else {
 							// 入力(右 +X、前 +Y)をカメラの向きでワールドの向きへ回す。
 							// 倒し具合で速さを変える(浅く倒すと歩き、深く倒すと走り。PlayerAnimationSystem)。
+							// 速さの上限は今のレベルの移動速度(01 §6.1)。
 							const float dirX  = rightX * inputX + forwardX * inputZ;
 							const float dirZ  = rightZ * inputX + forwardZ * inputZ;
-							const float speed = PLAYER_MOVE_SPEED * amount;
+							const float speed = stats->moveSpeed * amount;
 							mover->velocity.Set(dirX / amount * speed, 0.0f, dirZ / amount * speed);
 
 							// 移動入力がある間は移動方向を向く(01 §1)。yaw 0 で +Z を向く。

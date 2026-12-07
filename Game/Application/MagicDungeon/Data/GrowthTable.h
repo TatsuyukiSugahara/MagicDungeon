@@ -1,5 +1,7 @@
 #pragma once
+#include <optional>
 #include <string>
+#include <vector>
 
 
 namespace app
@@ -32,23 +34,54 @@ namespace app
 
 
 		/**
-		 * Growth.json の読み込み結果。P2 は base / melee / invincibleTime / radius だけ使う。
-		 * 残りの項目(maxLevel・perLevel・expA / expB・table 等)の読み込みと検証は P3 で足す(05)。
+		 * 表(`table`)の 1 行(03 §3)。書いたレベルだけ、書いた項目だけが式より優先される。
+		 * 項目が書かれていないものは空(std::nullopt)。
 		 */
-		struct GrowthTable
+		struct GrowthTableRow
 		{
-			PlayerStats6 base;
-			MeleeDef     melee;
-			float        invincibleTime = 0.8f;   // 被弾後の無敵 [秒]
-			float        radius = 0.4f;           // 当たり半径 [m]
+			int   level = 1;
+			std::optional<float> nextExp;     // そのレベルから次へ上がるのに要る経験値
+			std::optional<float> maxHp;
+			std::optional<float> maxMp;
+			std::optional<float> attack;
+			std::optional<float> magic;
+			std::optional<float> defense;
+			std::optional<float> moveSpeed;
 		};
 
 
 		/**
-		 * Growth.json を読む。成功したら true。失敗したら false を返し、error に「パス: 項目: 理由」を入れる。
-		 * P2 の検証: base(6 ステータスすべて)・melee(range / angle / cooldown すべて)・invincibleTime・radius が必須で、
-		 * maxHp・radius・melee.range・melee.angle は 0 より大きく、melee.cooldown は 0 以上。
-		 * それ以外の項目は P2 では読まず、知らない項目名もエラーにしない(P3 で厳しくする)。
+		 * Growth.json の読み込み結果(03 §3 の全項目)。読み込んだあとは変更しない値として共有する。
+		 */
+		struct GrowthTable
+		{
+			int          maxLevel = 20;
+			bool         healOnLevelUp = true;
+			float        mpRegenPerSec = 1.0f;
+			PlayerStats6 base;                     // レベル 1 の値
+			PlayerStats6 perLevel;                 // 式: 1 レベル上がるごとに足す量
+			float        expA = 10.0f;             // nextExp(L) = round(expA × L ^ expB)
+			float        expB = 1.6f;
+			std::vector<GrowthTableRow> table;     // 任意。書いたレベルは式より優先
+			MeleeDef     melee;
+			float        invincibleTime = 0.8f;    // 被弾後の無敵 [秒]
+			float        radius = 0.4f;            // 当たり半径 [m]
+		};
+
+
+		/**
+		 * Growth.json を読んで検証する。成功したら true。失敗したら false を返し、error に「パス: 項目: 理由」を入れる。
+		 * 検証は 03 §3 の「読み込みの決まり」のとおり:
+		 * - maxLevel / healOnLevelUp / mpRegenPerSec / invincibleTime / radius は必須。maxLevel は 2 以上
+		 * - base / perLevel は必須で 6 ステータス(maxHp / maxMp / attack / magic / defense / moveSpeed)すべて。
+		 *   知らない項目名はエラー(トップレベルの知らない項目名もエラー。コメントは JSON のコメント機能を使う)
+		 * - expA / expB は必須。expA は正
+		 * - table は任意。各行の level は 1〜maxLevel の整数で、同じ level の行を 2 つ書いてはいけない。
+		 *   level 以外の項目は nextExp / maxHp / maxMp / attack / magic / defense / moveSpeed のどれかで、知らない項目名はエラー
+		 * - melee は必須で range / angle / cooldown すべて。maxHp・radius・melee.range・melee.angle は 0 より大きく、melee.cooldown は 0 以上
+		 * - 計算結果: Lv1〜maxLevel の StatsAtLevel を作り、どのステータスもレベルが上がって下がることがあればエラー。
+		 *   NextExp が 1 未満になる Lv(1〜maxLevel − 1)があればエラー
+		 * ※ 計算結果の検証は rules::StatsAtLevel / rules::NextExp(Rules/Growth.h)を使ってよい。
 		 */
 		bool LoadGrowthTable(const std::string& path, GrowthTable& out, std::string& error);
 	}

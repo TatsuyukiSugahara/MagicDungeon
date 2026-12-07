@@ -73,7 +73,8 @@ namespace app
 			/**
 			 * #6 全員の AttackIntent を集めてダメージを決める(02 §6。P2 は物理のみ)。
 			 * HP を減らし、ひるみ・無敵を付け、頭上の文字を出す(作成の遅延コマンド)。
-			 * 撃破 → 倒れた印 + 破棄の遅延コマンド + 撃破数。読んだ AttackIntent は「なし」に戻す
+			 * 撃破 → 倒れた印 + 破棄の遅延コマンド + 撃破数 + 経験値(rules::AddExp)。レベルが上がったら
+			 * ステータスを計算し直し、通知を積む(P3)。読んだ AttackIntent は「なし」に戻す
 			 */
 			class CombatSystem : public aq::ecs::SystemBase
 			{

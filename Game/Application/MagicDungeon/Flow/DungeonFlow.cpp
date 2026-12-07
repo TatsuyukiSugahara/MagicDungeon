@@ -9,6 +9,7 @@
 #include "MagicDungeon/ECS/DungeonSystems.h"
 #include "MagicDungeon/ECS/PlayerComponents.h"
 #include "MagicDungeon/Flow/DungeonStates.h"
+#include "MagicDungeon/Rules/Growth.h"
 #include "MagicDungeon/UI/MagicDungeonScreens.h"
 #include "Component/AnimationComponentSystem.h"
 #include "Component/InstancedPointListComponentSystem.h"
@@ -384,6 +385,7 @@ namespace app
 					ecs::PlayerInputComponent,
 					ecs::MoverComponent,
 					ecs::PlayerStatsComponent,
+					ecs::NotificationComponent,
 					ecs::AttackIntentComponent>();
 
 				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
@@ -408,12 +410,13 @@ namespace app
 
 				entity.GetComponent<ecs::MoverComponent>()->radius = growth->radius;
 
-				// ステータスは Growth.json の base(レベル 1 の値。03 §3)。
+				// ステータスはレベル 1 の値(rules::StatsAtLevel。表に Lv1 の行があればそれも効く。03 §3)。
 				auto* stats = entity.GetComponent<ecs::PlayerStatsComponent>();
-				stats->maxHp           = std::max(1, static_cast<int32_t>(std::lround(growth->base.maxHp)));
+				stats->level = 1;
+				stats->exp   = 0;
+				stats->SetStats(rules::StatsAtLevel(1, *growth));
 				stats->hp              = stats->maxHp;
-				stats->attack          = growth->base.attack;
-				stats->defense         = growth->base.defense;
+				stats->mp              = stats->maxMp;
 				stats->invincibleTimer = 0.0f;
 				stats->meleeCooldown   = 0.0f;
 

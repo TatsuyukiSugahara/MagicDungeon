@@ -1,5 +1,8 @@
 #pragma once
+#include "MagicDungeon/Data/GrowthTable.h"
+#include <cmath>
 #include <cstdint>
+#include <cstring>
 
 
 namespace app
@@ -95,23 +98,36 @@ namespace app
 
 
 			/**
-			 * プレイヤーのステータスと戦闘の状態(02 §3.2)。P2 で要る分だけ持つ
-			 * (レベル・経験値・MP・魔力・移動速度は P3 / P4 で足す)。
-			 * 初期値はワールド作成時に Growth.json の base から入れる。
-			 * 無敵の残り時間と再使用待ちを減らすのは PlayerControlSystem、HP を減らし無敵を付けるのは CombatSystem。
+			 * プレイヤーのステータスと戦闘の状態(02 §3.2)。
+			 * 初期値はワールド作成時に rules::StatsAtLevel(1) から入れる(DungeonFlow::CreateWorld)。
+			 * 無敵の残り時間と再使用待ちを減らすのは PlayerControlSystem、HP を減らし無敵を付けるのと、
+			 * 経験値・レベル・ステータスを書き換えるのは CombatSystem。
+			 * MP の消費と回復は P4(maxMp / mp は持つが P3 では使わない)。
 			 */
 			class PlayerStatsComponent : public aq::ecs::IComponent
 			{
 				ecsComponent(app::md::ecs::PlayerStatsComponent);
 
 			public:
+				/** レベルと、今のレベルで貯めた経験値(累計ではない。01 §6.2) */
+				int32_t level = 1;
+				int32_t exp   = 0;
+
 				/** 現在 HP と最大 HP。現在 HP が 0 になるとゲームオーバー(01 §6.1) */
 				int32_t hp    = 1;
 				int32_t maxHp = 1;
 
-				/** 攻撃力・防御力(01 §6.1) */
+				/** 現在 MP と最大 MP(01 §6.1。P4 で使う) */
+				int32_t mp    = 0;
+				int32_t maxMp = 0;
+
+				/** 攻撃力・魔力・防御力(01 §6.1) */
 				float attack  = 0.0f;
+				float magic   = 0.0f;
 				float defense = 0.0f;
+
+				/** 移動速度 [m/秒](01 §6.1) */
+				float moveSpeed = 5.0f;
 
 				/** 被弾後の無敵の残り時間 [秒]。0 より大きい間は敵の攻撃が当たらない(01 §2.4) */
 				float invincibleTimer = 0.0f;
@@ -121,6 +137,99 @@ namespace app
 
 
 			public:
+				/**
+				 * ステータス 6 種(rules::StatsAtLevel の結果)を書く。最大 HP / MP は四捨五入した整数(最大 HP は 1 以上)。
+				 * 現在 HP / MP は変えない(レベルアップで増えた分を足すのは呼ぶ側。01 §6.2)
+				 */
+				void SetStats(const PlayerStats6& stats)
+				{
+					maxHp     = static_cast<int32_t>(std::lround(stats.maxHp));
+					maxHp     = (maxHp < 1) ? 1 : maxHp;
+					maxMp     = static_cast<int32_t>(std::lround(stats.maxMp));
+					maxMp     = (maxMp < 0) ? 0 : maxMp;
+					attack    = stats.attack;
+					magic     = stats.magic;
+					defense   = stats.defense;
+					moveSpeed = stats.moveSpeed;
+				}
+
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/** 通知のリングに溜められる数(読む側は毎フレーム取り出すので、1 フレームに積む数より多ければ足りる) */
+			static constexpr uint32_t NOTIFICATION_RING_COUNT = 8;
+
+			/** 通知 1 件の文字列のバイト数(終端を含む。UTF-8 で全角 40 文字程度まで) */
+			static constexpr uint32_t NOTIFICATION_TEXT_SIZE = 128;
+
+
+			/**
+			 * 表示待ちの通知(02 §3.2・§7)。プレイヤーのエンティティに付ける。
+			 * System(P3 は CombatSystem のレベルアップ)が Push で積み、メインスレッドの InGameState が
+			 * Front / Pop で取り出して HUD の通知欄へ出す。
+			 * 書く側の位置(writeCount)は System だけが、読む側の位置(readCount)はメインスレッドだけが書く。
+			 * 読むのはそのフレームの System がすべて終わったあと(02 §0)なので、atomic にはしない。
+			 * P3 は文字列 ID にせず、最終の文言をそのまま持つ。
+			 */
+			class NotificationComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::NotificationComponent);
+
+			public:
+				/** 通知の文字列(UTF-8。終端あり)。添字は 通し番号 % NOTIFICATION_RING_COUNT */
+				char texts[NOTIFICATION_RING_COUNT][NOTIFICATION_TEXT_SIZE] = {};
+
+				/** 積んだ数の通し番号(System だけが書く) */
+				uint32_t writeCount = 0;
+
+				/** 取り出した数の通し番号(メインスレッドだけが書く) */
+				uint32_t readCount = 0;
+
+
+			public:
+				/**
+				 * 通知を積む(System 側)。リングが埋まっていたら積まずに false(読む側の位置は書かない)。
+				 * 長すぎる文字列は、UTF-8 の文字の途中で切らないように詰める。
+				 */
+				bool Push(const char* text)
+				{
+					if (text == nullptr) { return false; }
+					if (writeCount - readCount >= NOTIFICATION_RING_COUNT) { return false; }
+
+					size_t length = std::strlen(text);
+					if (length >= NOTIFICATION_TEXT_SIZE) {
+						length = NOTIFICATION_TEXT_SIZE - 1;
+						// 続きのバイト(10xxxxxx)で切らない。
+						while (length > 0 && (static_cast<unsigned char>(text[length]) & 0xC0) == 0x80) { --length; }
+					}
+
+					char* slot = texts[writeCount % NOTIFICATION_RING_COUNT];
+					std::memcpy(slot, text, length);
+					slot[length] = '\0';
+					++writeCount;
+					return true;
+				}
+
+				/** 取り出していない通知があるか(メインスレッド側) */
+				bool HasPending() const { return readCount != writeCount; }
+
+				/** 一番古い未読の通知(メインスレッド側)。無ければ nullptr */
+				const char* Front() const
+				{
+					return HasPending() ? texts[readCount % NOTIFICATION_RING_COUNT] : nullptr;
+				}
+
+				/** 一番古い未読の通知を取り出し済みにする(メインスレッド側) */
+				void Pop()
+				{
+					if (HasPending()) { ++readCount; }
+				}
+
 				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
 				template <typename V>
 				void Reflect(V&) {}
