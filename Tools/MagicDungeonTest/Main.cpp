@@ -6,6 +6,7 @@
 #include "Growth.h"
 #include "Magic.h"
 #include "Attribute.h"
+#include "Reachability.h"
 #include "AttributeTable.h"
 #include "MagicTable.h"
 #include "DungeonData.h"
@@ -742,6 +743,183 @@ static void TestAcquireMagicSlots()
 }
 
 
+// ---- T11 〜 T13 スロットの付け替え -----------------------------------------
+static void TestAssignSlot()
+{
+	Section("T11 AssignSlot / ClearSlot / SwapSlots");
+
+	// 空きスロットへ入る(3 は所持しているがスロットに無い)
+	{
+		rules::MagicInventory inv = MakeInv(0, -1, 2, 2);
+		inv.owned[inv.ownedCount] = 3; inv.cooldown[inv.ownedCount] = 0.0f; ++inv.ownedCount;
+		CHECK(rules::AssignSlot(inv, 1, 3));
+		CHECK(inv.slots[0] == 0 && inv.slots[1] == 3 && inv.slots[2] == 2);
+		CHECK(inv.selectedSlot == 2);
+	}
+	// 別の魔法が入っているスロットへ上書き(その魔法はスロットから外れる)
+	{
+		rules::MagicInventory inv = MakeInv(0, 1, 2, 0);
+		inv.owned[inv.ownedCount] = 3; ++inv.ownedCount;
+		CHECK(rules::AssignSlot(inv, 0, 3));
+		CHECK(inv.slots[0] == 3 && inv.slots[1] == 1 && inv.slots[2] == 2);
+	}
+	// 別スロットにある魔法を選ぶと入れ替わる
+	{
+		rules::MagicInventory inv = MakeInv(0, 1, 2, 0);
+		CHECK(rules::AssignSlot(inv, 0, 2));
+		CHECK(inv.slots[0] == 2 && inv.slots[1] == 1 && inv.slots[2] == 0);
+	}
+	// 別スロットにある魔法を空きスロットへ → 元のスロットが空になる
+	{
+		rules::MagicInventory inv = MakeInv(0, -1, 2, 0);
+		CHECK(rules::AssignSlot(inv, 1, 2));
+		CHECK(inv.slots[0] == 0 && inv.slots[1] == 2 && inv.slots[2] == -1);
+	}
+	// 同じスロットに同じ魔法は変化なし
+	{
+		rules::MagicInventory inv = MakeInv(0, 1, 2, 1);
+		const rules::MagicInventory before = inv;
+		CHECK(!rules::AssignSlot(inv, 1, 1));
+		CHECK(SameInv(inv, before));
+	}
+	// 未所持・範囲外・負は false で変化なし
+	{
+		rules::MagicInventory inv = MakeInv(0, 1, -1, 1);
+		const rules::MagicInventory before = inv;
+		CHECK(!rules::AssignSlot(inv, 2, 4));    // 未所持
+		CHECK(!rules::AssignSlot(inv, 2, -1));   // 負
+		CHECK(!rules::AssignSlot(inv, 2, 99));   // 範囲外の魔法
+		CHECK(!rules::AssignSlot(inv, -1, 0));   // 範囲外のスロット
+		CHECK(!rules::AssignSlot(inv, 3, 0));
+		CHECK(SameInv(inv, before));
+	}
+	// ClearSlot
+	{
+		rules::MagicInventory inv = MakeInv(0, 1, -1, 1);
+		CHECK(rules::ClearSlot(inv, 0));
+		CHECK(inv.slots[0] == -1 && inv.slots[1] == 1 && inv.selectedSlot == 1);
+		const rules::MagicInventory before = inv;
+		CHECK(!rules::ClearSlot(inv, 0));   // すでに空
+		CHECK(!rules::ClearSlot(inv, 2));
+		CHECK(!rules::ClearSlot(inv, -1));
+		CHECK(!rules::ClearSlot(inv, 3));
+		CHECK(SameInv(inv, before));
+	}
+	// SwapSlots
+	{
+		rules::MagicInventory inv = MakeInv(0, 1, -1, 0);
+		CHECK(rules::SwapSlots(inv, 0, 2));
+		CHECK(inv.slots[0] == -1 && inv.slots[1] == 1 && inv.slots[2] == 0);
+		CHECK(rules::SwapSlots(inv, 1, 2));
+		CHECK(inv.slots[1] == 0 && inv.slots[2] == 1);
+		const rules::MagicInventory before = inv;
+		CHECK(!rules::SwapSlots(inv, 1, 1));    // 同じスロット
+		CHECK(!rules::SwapSlots(inv, -1, 1));
+		CHECK(!rules::SwapSlots(inv, 0, 3));
+		CHECK(SameInv(inv, before));
+	}
+}
+
+namespace
+{
+	/** slots に同じ魔法(-1 以外)が 2 回出ず、すべて所持している */
+	bool SlotsValid(const rules::MagicInventory& inv)
+	{
+		for (int i = 0; i < rules::MAGIC_SLOT_COUNT; ++i)
+		{
+			if (inv.slots[i] < 0) { continue; }
+			if (rules::FindOwned(inv, inv.slots[i]) < 0) { return false; }
+			for (int j = i + 1; j < rules::MAGIC_SLOT_COUNT; ++j)
+			{
+				if (inv.slots[i] == inv.slots[j]) { return false; }
+			}
+		}
+		return true;
+	}
+
+	/** 操作 op を適用する。0〜(3*ownedCount-1): AssignSlot、続く 3: ClearSlot、続く 3: SwapSlots(0,1)(0,2)(1,2) */
+	void ApplyOp(rules::MagicInventory& inv, const int op)
+	{
+		const int assignCount = rules::MAGIC_SLOT_COUNT * inv.ownedCount;
+		if (op < assignCount) { rules::AssignSlot(inv, op / inv.ownedCount, inv.owned[op % inv.ownedCount]); return; }
+		const int rest = op - assignCount;
+		if (rest < 3) { rules::ClearSlot(inv, rest); return; }
+		static const int PAIRS[3][2] = { { 0, 1 }, { 0, 2 }, { 1, 2 } };
+		rules::SwapSlots(inv, PAIRS[rest - 3][0], PAIRS[rest - 3][1]);
+	}
+}
+
+static void TestSlotInvariants()
+{
+	Section("T12 スロット操作の総当たり(深さ 3)");
+
+	for (int owned = 3; owned <= 4; ++owned)
+	{
+		// 魔法の添字は 0 始まりでなくてよい(owned の添字と区別する)
+		rules::MagicInventory start;
+		for (int i = 0; i < owned; ++i) { start.owned[i] = i + 2; }
+		start.ownedCount = owned;
+		start.slots[0] = 2; start.slots[1] = 3; start.slots[2] = 4;
+		const int opCount = rules::MAGIC_SLOT_COUNT * owned + 3 + 3;
+
+		bool allValid = true;
+		int sequences = 0;
+		for (int a = 0; a < opCount; ++a)
+		{
+			rules::MagicInventory s1 = start;
+			ApplyOp(s1, a);
+			allValid = allValid && SlotsValid(s1);
+			for (int b = 0; b < opCount; ++b)
+			{
+				rules::MagicInventory s2 = s1;
+				ApplyOp(s2, b);
+				allValid = allValid && SlotsValid(s2);
+				for (int c = 0; c < opCount; ++c)
+				{
+					rules::MagicInventory s3 = s2;
+					ApplyOp(s3, c);
+					allValid = allValid && SlotsValid(s3);
+					++sequences;
+				}
+			}
+		}
+		CHECK(allValid);
+		CHECK(sequences == opCount * opCount * opCount);
+	}
+}
+
+static void TestSlotCooldown()
+{
+	Section("T13 スロットを動かしても再使用待ちは魔法についていく");
+
+	// 魔法 5・3・7 を所持(owned の添字 0・1・2)。再使用待ちはそれぞれ違う値
+	rules::MagicInventory inv;
+	inv.owned[0] = 5; inv.owned[1] = 3; inv.owned[2] = 7; inv.ownedCount = 3;
+	inv.cooldown[0] = 0.5f; inv.cooldown[1] = 1.0f; inv.cooldown[2] = 2.0f;
+	inv.slots[0] = 5; inv.slots[1] = 3; inv.slots[2] = -1;
+	inv.selectedSlot = 1;
+
+	CHECK(rules::AssignSlot(inv, 2, 7));
+	CHECK(rules::AssignSlot(inv, 0, 7));   // 入れ替え
+	CHECK(inv.slots[0] == 7 && inv.slots[1] == 3 && inv.slots[2] == 5);
+	CHECK(rules::SwapSlots(inv, 0, 1));
+	CHECK(rules::ClearSlot(inv, 2));
+	CHECK(rules::AssignSlot(inv, 2, 5));
+
+	// cooldown と selectedSlot は変わらない。魔法 → 再使用待ちの対応も変わらない
+	CHECK(inv.cooldown[0] == 0.5f && inv.cooldown[1] == 1.0f && inv.cooldown[2] == 2.0f);
+	CHECK(inv.selectedSlot == 1);
+	CHECK(inv.ownedCount == 3 && inv.owned[0] == 5 && inv.owned[1] == 3 && inv.owned[2] == 7);
+	CHECK(inv.cooldown[rules::FindOwned(inv, 5)] == 0.5f);
+	CHECK(inv.cooldown[rules::FindOwned(inv, 3)] == 1.0f);
+	CHECK(inv.cooldown[rules::FindOwned(inv, 7)] == 2.0f);
+	// 最終的なスロットは 3・7・5。各スロットの魔法の残りは、スロットの位置ではなく魔法で引ける
+	CHECK(inv.slots[0] == 3 && inv.slots[1] == 7 && inv.slots[2] == 5);
+	CHECK(inv.cooldown[rules::FindOwned(inv, inv.slots[1])] == 2.0f);
+}
+
+
+
 // ---- 魔法表(Magic.json)と評価用ダンジョン -------------------------------
 namespace
 {
@@ -1133,6 +1311,56 @@ static void TestAttributeTable()
 }
 
 
+// ---- T14 詰み防止(階段へ届くか) -------------------------------------------
+static void TestCanReachStairs()
+{
+	Section("T14 詰み防止(CanReachStairs)");
+	std::string error;
+	EnemyTable enemies;
+	MagicTable magics;
+	AttributeTable attributes;
+	CHECK(LoadEnemyTable(DataPath("Enemy.json"), enemies, error));
+	CHECK(LoadMagicTable(DataPath("Magic.json"), magics, error));
+	CHECK(LoadAttributeTable(DataPath("Attribute.json"), attributes, error));
+
+	DungeonData real;
+	const bool ok = LoadDungeonData(g_gameDir + "/Assets/MagicDungeon/Dungeons/Dungeon01.dungeon.json", real, error);
+	if (!ok) { std::printf("  エラー: %s\n", error.c_str()); }
+	CHECK(ok);
+	if (ok)
+	{
+		// 実データは階段に届く
+		CHECK(rules::CanReachStairs(real, enemies, magics, attributes));
+
+		// 宝箱 a(ファイアボール)を無くすと R2 のアイスゴーレムに物理も他の魔法も効かず、扉 1 が開かない
+		DungeonData noFire = real;
+		for (size_t i = 0; i < noFire.chests.size(); ++i)
+		{
+			if (noFire.chests[i].id == 'a') { noFire.chests.erase(noFire.chests.begin() + static_cast<std::ptrdiff_t>(i)); break; }
+		}
+		CHECK(noFire.chests.size() == real.chests.size() - 1);
+		CHECK(!rules::CanReachStairs(noFire, enemies, magics, attributes));
+
+		// 全宝箱を外しても届かない
+		DungeonData noChests = real;
+		noChests.chests.clear();
+		CHECK(!rules::CanReachStairs(noChests, enemies, magics, attributes));
+	}
+
+	// 扉が無い最小の地図: 階段に届けば true、壁で隔てられていれば false
+	{
+		DungeonData d;
+		d.map = { "#####", "#S.G#", "#####" };
+		d.width = 5; d.height = 3;
+		d.startX = 1; d.startY = 1; d.stairsX = 3; d.stairsY = 1;
+		CHECK(rules::CanReachStairs(d, enemies, magics, attributes));
+
+		d.map = { "#####", "#S#G#", "#####" };
+		CHECK(!rules::CanReachStairs(d, enemies, magics, attributes));
+	}
+}
+
+
 int main(int argc, char** argv)
 {
 	std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -1160,11 +1388,15 @@ int main(int argc, char** argv)
 	TestGrowthValidation();
 	TestAcquireMagic();
 	TestAcquireMagicSlots();
+	TestAssignSlot();
+	TestSlotInvariants();
+	TestSlotCooldown();
 	TestMagicTable();
 	TestMagicDungeons();
 	TestCanDamage();
 	TestCanDamageSwap();
 	TestAttributeTable();
+	TestCanReachStairs();
 
 	std::printf("\n%d 項目中 %d 件失敗\n", g_checkCount, g_failCount);
 	return g_failCount == 0 ? 0 : 1;

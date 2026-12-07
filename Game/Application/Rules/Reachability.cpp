@@ -1,0 +1,128 @@
+#include "stdafx.h"
+#include "Reachability.h"
+#include "Attribute.h"
+
+
+namespace app
+{
+	namespace md
+	{
+		namespace rules
+		{
+			namespace
+			{
+				/** 部屋の敵すべてに、物理か集めた魔法のどれかでダメージが通るか(敵がいない部屋は true) */
+				bool CanClearRoom(const DungeonData&            dungeon,
+				                  const EnemyTable&             enemies,
+				                  const AttributeTable&         attributes,
+				                  const std::vector<Attribute>& attacks,
+				                  const std::string&            roomId)
+				{
+					for (const DungeonData::Enemy& placement : dungeon.enemies) {
+						if (placement.room != roomId) { continue; }
+
+						const EnemyDef* def = enemies.Find(placement.type);
+						if (def == nullptr) { return false; }
+						Attribute enemyAttr = Attribute::None;
+						if (!ParseAttribute(def->attribute, enemyAttr)) { return false; }
+
+						bool damaged = false;
+						for (const Attribute attack : attacks) {
+							if (CanDamage(enemyAttr, attack, attributes)) {
+								damaged = true;
+								break;
+							}
+						}
+						if (!damaged) { return false; }
+					}
+					return true;
+				}
+			}
+
+
+			bool CanReachStairs(const DungeonData& dungeon, const EnemyTable& enemies, const MagicTable& magics, const AttributeTable& attributes)
+			{
+				const int width  = dungeon.width;
+				const int height = dungeon.height;
+				if (width <= 0 || height <= 0) { return false; }
+
+				// 開いたとみなした扉(地図の文字 '1'〜'9' の添字)。開いた扉は床と同じに通れる
+				bool doorOpened[10] = {};
+
+				// 物理(属性なしの攻撃)は最初から使える
+				std::vector<Attribute> attacks;
+				attacks.push_back(Attribute::None);
+				bool chestTaken[26] = {};
+
+				std::vector<uint8_t> reached(static_cast<size_t>(width) * static_cast<size_t>(height), 0);
+				std::vector<int>     stack;
+
+				bool changed = true;
+				while (changed) {
+					changed = false;
+
+					// 開いている扉だけを通って、スタートから歩けるマスを塗り直す
+					std::fill(reached.begin(), reached.end(), static_cast<uint8_t>(0));
+					stack.clear();
+					stack.push_back(dungeon.startY * width + dungeon.startX);
+					reached[static_cast<size_t>(dungeon.startY * width + dungeon.startX)] = 1;
+					while (!stack.empty()) {
+						const int index = stack.back();
+						stack.pop_back();
+						const int x = index % width;
+						const int y = index / width;
+
+						static constexpr int DX[4] = { 1, -1, 0, 0 };
+						static constexpr int DY[4] = { 0, 0, 1, -1 };
+						for (int d = 0; d < 4; ++d) {
+							const int nx = x + DX[d];
+							const int ny = y + DY[d];
+							if (nx < 0 || ny < 0 || nx >= width || ny >= height) { continue; }
+							const size_t next = static_cast<size_t>(ny * width + nx);
+							if (reached[next] != 0) { continue; }
+
+							const char tile = dungeon.TileAt(nx, ny);
+							if (tile == '#') { continue; }
+							if (tile >= '1' && tile <= '9' && !doorOpened[tile - '0']) { continue; }
+
+							reached[next] = 1;
+							stack.push_back(static_cast<int>(next));
+						}
+					}
+
+					// 届いた宝箱の魔法を集める
+					for (int y = 0; y < height; ++y) {
+						for (int x = 0; x < width; ++x) {
+							if (reached[static_cast<size_t>(y * width + x)] == 0) { continue; }
+							const char tile = dungeon.TileAt(x, y);
+							if (tile < 'a' || tile > 'z' || chestTaken[tile - 'a']) { continue; }
+							chestTaken[tile - 'a'] = true;
+
+							for (const DungeonData::Chest& chest : dungeon.chests) {
+								if (chest.id != tile) { continue; }
+								const int magicIndex = magics.IndexOf(chest.magic);
+								Attribute attr = Attribute::None;
+								if (magicIndex >= 0 && ParseAttribute(magics.magics[static_cast<size_t>(magicIndex)].attribute, attr)) {
+									attacks.push_back(attr);
+									changed = true;
+								}
+								break;
+							}
+						}
+					}
+
+					// 開けられるようになった扉を開く
+					for (const DungeonData::Door& door : dungeon.doors) {
+						if (door.id < '1' || door.id > '9' || doorOpened[door.id - '0']) { continue; }
+						if (CanClearRoom(dungeon, enemies, attributes, attacks, door.openWhenCleared)) {
+							doorOpened[door.id - '0'] = true;
+							changed = true;
+						}
+					}
+				}
+
+				return reached[static_cast<size_t>(dungeon.stairsY * width + dungeon.stairsX)] != 0;
+			}
+		}
+	}
+}

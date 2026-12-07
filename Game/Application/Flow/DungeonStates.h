@@ -1,0 +1,137 @@
+#pragma once
+#include "Flow/DungeonFlow.h"
+#include "UI/MagicDungeonScreens.h"
+#include <string>
+
+
+namespace app
+{
+	namespace md
+	{
+		namespace ecs
+		{
+			class DungeonSessionComponent;
+		}
+
+
+		/**
+		 * タイトル。入るときに前のワールドを壊す(02 §8.3)。決定入力でローディングへ遷移する。
+		 */
+		class TitleState : public IDungeonState
+		{
+		public:
+			const char* GetName() const override { return "Title"; }
+
+			void OnEnter (DungeonFlow& flow)                 override;
+			void OnUpdate(DungeonFlow& flow, const float dt) override;
+		};
+
+
+
+
+		/**
+		 * ローディング。入るときに前のワールドを壊す(02 §8.3)。ロード画面を数フレーム見せてから
+		 * ダンジョン・敵表・成長表・魔法表の JSON を読み、ワールドを作って InGame へ遷移する。読めなければタイトルへ戻す。
+		 */
+		class LoadingState : public IDungeonState
+		{
+		private:
+			/** 待ったフレーム数 */
+			int frameCount_ = 0;
+
+
+		public:
+			const char* GetName() const override { return "Loading"; }
+
+			void OnEnter (DungeonFlow& flow)                 override;
+			void OnUpdate(DungeonFlow& flow, const float dt) override;
+		};
+
+
+
+
+		/**
+		 * インゲーム。毎フレーム PlayerStatsComponent・MagicInventoryComponent・FloatingTextComponent と魔法表を読んで
+		 * HUD に渡す(02 §7)。画面下の案内は ecs::FindInteractTarget(InteractSystem と同じ条件)で決める。
+		 * NotificationComponent から通知を取り出し、通知欄に出す(最大 3 行、4 秒で消える。04 §2)。
+		 * DungeonResultComponent を読み、結果が出ていればクリア / ゲームオーバーへ遷移する。
+		 */
+		class InGameState : public IDungeonState
+		{
+		private:
+			/** 通知欄に出している通知(古い順)と、それぞれが消えるまでの残り時間 [秒] */
+			std::string notifications_[HUD_NOTIFICATION_COUNT];
+			float       notificationRemaining_[HUD_NOTIFICATION_COUNT] = {};
+			int         notificationCount_ = 0;
+
+			/** 魔法メニュー(04 §3)。開いている間は gameplayPaused。カーソルと欄は InGameState が持つ */
+			bool  menuOpen_        = false;
+			int   menuFocus_       = MAGIC_MENU_FOCUS_SLOTS;
+			int   menuSlotCursor_  = 0;
+			int   menuOwnedCursor_ = 0;
+			float prevStickY_      = 0.0f;   // スティック上下のエッジ検出用
+
+
+		public:
+			const char* GetName() const override { return "InGame"; }
+
+			void OnEnter (DungeonFlow& flow)                 override;
+			void OnUpdate(DungeonFlow& flow, const float dt) override;
+
+
+		private:
+			/** 通知の残り時間を減らして消えたものを除き、NotificationComponent の未読を取り出して足す */
+			void UpdateNotifications(const ecs::DungeonSessionComponent& session, const float dt);
+
+			/**
+			 * 魔法メニューの開閉・カーソル・決定・外すを処理して画面を更新する(メインスレッド。02 §7)。
+			 * `Menu` の処理はここの 1 か所だけ(1 回の押下で 1 段だけ進む)。スロットの書き換えは rules:: を呼ぶだけ
+			 */
+			void UpdateMagicMenu(DungeonFlow& flow, const ecs::DungeonSessionComponent& session);
+		};
+
+
+
+
+		/**
+		 * クリアとゲームオーバーが共有する「もう一度 / タイトルへ」の選択。
+		 * カーソルの上下と決定の処理を持ち、画面と状態名だけを派生側が決める。
+		 */
+		class ResultMenuState : public IDungeonState
+		{
+		private:
+			/** 選択中の項目(MENU_RETRY / MENU_TITLE) */
+			int   cursor_     = 0;
+			float prevStickY_ = 0.0f;   // スティック上下のエッジ検出用
+
+
+		public:
+			void OnEnter (DungeonFlow& flow)                 override;
+			void OnUpdate(DungeonFlow& flow, const float dt) override;
+		};
+
+
+
+
+		/**
+		 * クリア。「もう一度」でローディングへ、「タイトルへ」でタイトルへ遷移する。
+		 */
+		class ClearState : public ResultMenuState
+		{
+		public:
+			const char* GetName() const override { return "Clear"; }
+		};
+
+
+
+
+		/**
+		 * ゲームオーバー。「もう一度」でローディングへ、「タイトルへ」でタイトルへ遷移する。
+		 */
+		class GameOverState : public ResultMenuState
+		{
+		public:
+			const char* GetName() const override { return "GameOver"; }
+		};
+	}
+}

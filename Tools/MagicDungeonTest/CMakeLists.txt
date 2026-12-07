@@ -1,7 +1,7 @@
 # ----------------------------------------------------------------------------
 #  MagicDungeonTest — ルール関数とデータ読み込みの自己テスト(05_実装フェーズ計画.md のテスト方針)
 #
-#  Game/Application/MagicDungeon/Rules/*.cpp と Data/*.cpp を直接コンパイルして、画面を作らずに試す。
+#  Game/Application/Rules/*.cpp と Data/*.cpp を直接コンパイルして、画面を作らずに試す。
 #  `--selftest` で全項目を走らせ、失敗が 1 つでもあれば 0 以外で終わる。
 #  `--game-dir <Game のパス>` で Game/ の場所を変えられる(既定はビルドで埋め込んだ絶対パス)。
 #
@@ -12,7 +12,7 @@
 #
 #  CMake 専用。vcxproj は用意していない。
 # ----------------------------------------------------------------------------
-set(MD_APP_DIR "${AQ_GAME_DIR}/Application/MagicDungeon")
+set(MD_APP_DIR "${AQ_GAME_DIR}/Application")
 
 add_executable(MagicDungeonTest
 	"${CMAKE_CURRENT_SOURCE_DIR}/Main.cpp"
@@ -21,6 +21,7 @@ add_executable(MagicDungeonTest
 	"${MD_APP_DIR}/Rules/GridCollision.cpp"
 	"${MD_APP_DIR}/Rules/Growth.cpp"
 	"${MD_APP_DIR}/Rules/Magic.cpp"
+	"${MD_APP_DIR}/Rules/Reachability.cpp"
 	"${MD_APP_DIR}/Data/AttributeTable.cpp"
 	"${MD_APP_DIR}/Data/DungeonData.cpp"
 	"${MD_APP_DIR}/Data/EnemyTable.cpp"

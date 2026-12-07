@@ -45,13 +45,13 @@ registry.Register("MagicDungeon", [] { return std::make_unique<md::MagicDungeonM
 
 | ファイル | 責務 |
 |---|---|
-| `MagicDungeon/MagicDungeonModule.h/.cpp` | `IAppModule` の実装。`OnInitialize` で `GameInput` と `DungeonFlow` を作る。`OnRegister` で System を登録。`OnUpdate` で `DungeonFlow::Update(dt)`。描画の設定(ライト・影・ポストエフェクトの既定値) |
-| `MagicDungeon/Flow/DungeonFlow.h/.cpp` | 状態機械本体。セッションエンティティの作成と破棄。**ダンジョンのワールドの持ち主**(作ったエンティティのハンドル一覧を持ち、§8 で作って §8.3 で壊す) |
-| `MagicDungeon/Flow/DungeonStates.h/.cpp` | `TitleState` / `LoadingState` / `InGameState` / `ClearState` / `GameOverState` |
-| `MagicDungeon/Rules/*.h/.cpp` | 純粋なルール関数(§5)。ECS・UI・描画に依存しない |
-| `MagicDungeon/Data/*.h/.cpp` | JSON を読んで構造体にする(魔法・敵・成長・相性・ダンジョン)。読み込み結果は変更しない値として共有する。ECS・UI・描画に依存しない |
-| `MagicDungeon/ECS/*.h/.cpp` | Component / System(§3・§6) |
-| `MagicDungeon/UI/*.h/.cpp` | 画面([04](04_UI設計.md)) |
+| `MagicDungeonModule.h/.cpp` | `IAppModule` の実装。`OnInitialize` で `GameInput` と `DungeonFlow` を作る。`OnRegister` で System を登録。`OnUpdate` で `DungeonFlow::Update(dt)`。描画の設定(ライト・影・ポストエフェクトの既定値) |
+| `Flow/DungeonFlow.h/.cpp` | 状態機械本体。セッションエンティティの作成と破棄。**ダンジョンのワールドの持ち主**(作ったエンティティのハンドル一覧を持ち、§8 で作って §8.3 で壊す) |
+| `Flow/DungeonStates.h/.cpp` | `TitleState` / `LoadingState` / `InGameState` / `ClearState` / `GameOverState` |
+| `Rules/*.h/.cpp` | 純粋なルール関数(§5)。ECS・UI・描画に依存しない |
+| `Data/*.h/.cpp` | JSON を読んで構造体にする(魔法・敵・成長・相性・ダンジョン)。読み込み結果は変更しない値として共有する。ECS・UI・描画に依存しない |
+| `ECS/*.h/.cpp` | Component / System(§3・§6) |
+| `UI/*.h/.cpp` | 画面([04](04_UI設計.md)) |
 
 ## 2. 状態遷移
 

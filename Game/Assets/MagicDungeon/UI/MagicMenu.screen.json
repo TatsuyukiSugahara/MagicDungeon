@@ -1,0 +1,447 @@
+{
+    "name": "MDMagicMenuRoot",
+    "components": {
+        "transform": {
+            "active": true,
+            "sizeDelta": [
+                1920,
+                1080
+            ]
+        },
+        "canvas": {
+            "resolution": [
+                1920,
+                1080
+            ]
+        }
+    },
+    "children": [
+        {
+            "name": "Dim",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "sizeDelta": [
+                        1920,
+                        1080
+                    ]
+                },
+                "image": {
+                    "texture": "Assets/UI/Textures/white.png",
+                    "color": [
+                        0,
+                        0,
+                        0,
+                        0.6
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Panel",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        40,
+                        0
+                    ],
+                    "sizeDelta": [
+                        1100,
+                        880
+                    ]
+                },
+                "image": {
+                    "texture": "Assets/UI/Textures/white.png",
+                    "color": [
+                        0.06,
+                        0.06,
+                        0.1,
+                        0.95
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Title",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        -360,
+                        0
+                    ],
+                    "sizeDelta": [
+                        1000,
+                        70
+                    ]
+                },
+                "text": {
+                    "content": "魔法メニュー",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 52,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [
+                        1,
+                        0.85,
+                        0.3,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "SlotHeader",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        -290,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        44
+                    ]
+                },
+                "text": {
+                    "content": "スロット",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 34,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [
+                        0.7,
+                        0.8,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "SlotRow0",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        -225,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        52
+                    ]
+                },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 38,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "SlotRow1",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        -165,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        52
+                    ]
+                },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 38,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "SlotRow2",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        -105,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        52
+                    ]
+                },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 38,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "OwnedHeader",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        -20,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        44
+                    ]
+                },
+                "text": {
+                    "content": "所持魔法",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 34,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [
+                        0.7,
+                        0.8,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "OwnedRow0",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        45,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        52
+                    ]
+                },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 36,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "OwnedRow1",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        103,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        52
+                    ]
+                },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 36,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "OwnedRow2",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        161,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        52
+                    ]
+                },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 36,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "OwnedRow3",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        219,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        52
+                    ]
+                },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 36,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "OwnedRow4",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        277,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        52
+                    ]
+                },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 36,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "OwnedRow5",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        335,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        52
+                    ]
+                },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 36,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Hint",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        430,
+                        0
+                    ],
+                    "sizeDelta": [
+                        1040,
+                        50
+                    ]
+                },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 28,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [
+                        0.85,
+                        0.85,
+                        0.85,
+                        1
+                    ]
+                }
+            }
+        }
+    ]
+}

@@ -27,86 +27,89 @@
     <ClCompile Include="Application\stdafx.cpp" />
     <ClCompile Include="Application\GameModule.cpp" />
     <ClCompile Include="Application\GameInput.cpp" />
-    <ClCompile Include="Application\MagicDungeon\MagicDungeonModule.cpp" />
-    <ClCompile Include="Application\MagicDungeon\Flow\DungeonFlow.cpp">
+    <ClCompile Include="Application\MagicDungeonModule.cpp" />
+    <ClCompile Include="Application\Flow\DungeonFlow.cpp">
       <Filter>Flow</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\Flow\DungeonStates.cpp">
+    <ClCompile Include="Application\Flow\DungeonStates.cpp">
       <Filter>Flow</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\UI\MagicDungeonScreens.cpp">
+    <ClCompile Include="Application\UI\MagicDungeonScreens.cpp">
       <Filter>UI</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\Data\DungeonData.cpp">
+    <ClCompile Include="Application\Data\DungeonData.cpp">
       <Filter>Data</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\DungeonCameraSystem.cpp">
+    <ClCompile Include="Application\ECS\DungeonCameraSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\MovementSystem.cpp">
+    <ClCompile Include="Application\ECS\MovementSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\PlayerAnimationSystem.cpp">
+    <ClCompile Include="Application\ECS\PlayerAnimationSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\PlayerControlSystem.cpp">
+    <ClCompile Include="Application\ECS\PlayerControlSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\PlayerInputSystem.cpp">
+    <ClCompile Include="Application\ECS\PlayerInputSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\StairsSystem.cpp">
+    <ClCompile Include="Application\ECS\StairsSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\Rules\GridCollision.cpp">
+    <ClCompile Include="Application\Rules\GridCollision.cpp">
       <Filter>Rules</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\Data\EnemyTable.cpp">
+    <ClCompile Include="Application\Data\EnemyTable.cpp">
       <Filter>Data</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\Data\GrowthTable.cpp">
+    <ClCompile Include="Application\Data\GrowthTable.cpp">
       <Filter>Data</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\Rules\Combat.cpp">
+    <ClCompile Include="Application\Rules\Combat.cpp">
       <Filter>Rules</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\EnemyAISystem.cpp">
+    <ClCompile Include="Application\ECS\EnemyAISystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\CombatSystem.cpp">
+    <ClCompile Include="Application\ECS\CombatSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\PlayerHealthSystem.cpp">
+    <ClCompile Include="Application\ECS\PlayerHealthSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\FloatingTextSystem.cpp">
+    <ClCompile Include="Application\ECS\FloatingTextSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\Rules\Growth.cpp">
+    <ClCompile Include="Application\Rules\Growth.cpp">
       <Filter>Rules</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\Data\MagicTable.cpp">
+    <ClCompile Include="Application\Data\MagicTable.cpp">
       <Filter>Data</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\Rules\Magic.cpp">
+    <ClCompile Include="Application\Rules\Magic.cpp">
       <Filter>Rules</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\ProjectileSystem.cpp">
+    <ClCompile Include="Application\ECS\ProjectileSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\InteractSystem.cpp">
+    <ClCompile Include="Application\ECS\InteractSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\EffectSystem.cpp">
+    <ClCompile Include="Application\ECS\EffectSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\Data\AttributeTable.cpp">
+    <ClCompile Include="Application\Data\AttributeTable.cpp">
       <Filter>Data</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\Rules\Attribute.cpp">
+    <ClCompile Include="Application\Rules\Attribute.cpp">
       <Filter>Rules</Filter>
     </ClCompile>
-    <ClCompile Include="Application\MagicDungeon\ECS\DoorSystem.cpp">
+    <ClCompile Include="Application\Rules\Reachability.cpp">
+      <Filter>Rules</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\ECS\DoorSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
   </ItemGroup>
@@ -116,65 +119,68 @@
     <ClInclude Include="Application\GameModule.h" />
     <ClInclude Include="Application\GameAction.h" />
     <ClInclude Include="Application\GameInput.h" />
-    <ClInclude Include="Application\MagicDungeon\MagicDungeonModule.h" />
-    <ClInclude Include="Application\MagicDungeon\Flow\DungeonFlow.h">
+    <ClInclude Include="Application\MagicDungeonModule.h" />
+    <ClInclude Include="Application\Flow\DungeonFlow.h">
       <Filter>Flow</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\Flow\DungeonStates.h">
+    <ClInclude Include="Application\Flow\DungeonStates.h">
       <Filter>Flow</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\UI\MagicDungeonScreens.h">
+    <ClInclude Include="Application\UI\MagicDungeonScreens.h">
       <Filter>UI</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\Data\DungeonData.h">
+    <ClInclude Include="Application\Data\DungeonData.h">
       <Filter>Data</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\ECS\DungeonObjectComponents.h">
+    <ClInclude Include="Application\ECS\DungeonObjectComponents.h">
       <Filter>ECS</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\ECS\DungeonSessionComponent.h">
+    <ClInclude Include="Application\ECS\DungeonSessionComponent.h">
       <Filter>ECS</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\ECS\DungeonSystems.h">
+    <ClInclude Include="Application\ECS\DungeonSystems.h">
       <Filter>ECS</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\ECS\PlayerComponents.h">
+    <ClInclude Include="Application\ECS\PlayerComponents.h">
       <Filter>ECS</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\Rules\GridCollision.h">
+    <ClInclude Include="Application\Rules\GridCollision.h">
       <Filter>Rules</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\Data\EnemyTable.h">
+    <ClInclude Include="Application\Data\EnemyTable.h">
       <Filter>Data</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\Data\GrowthTable.h">
+    <ClInclude Include="Application\Data\GrowthTable.h">
       <Filter>Data</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\Rules\Combat.h">
+    <ClInclude Include="Application\Rules\Combat.h">
       <Filter>Rules</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\ECS\CombatComponents.h">
+    <ClInclude Include="Application\ECS\CombatComponents.h">
       <Filter>ECS</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\Rules\Growth.h">
+    <ClInclude Include="Application\Rules\Growth.h">
       <Filter>Rules</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\Data\MagicTable.h">
+    <ClInclude Include="Application\Data\MagicTable.h">
       <Filter>Data</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\Rules\Magic.h">
+    <ClInclude Include="Application\Rules\Magic.h">
       <Filter>Rules</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\ECS\MagicComponents.h">
+    <ClInclude Include="Application\ECS\MagicComponents.h">
       <Filter>ECS</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\ECS\Interaction.h">
+    <ClInclude Include="Application\ECS\Interaction.h">
       <Filter>ECS</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\Data\AttributeTable.h">
+    <ClInclude Include="Application\Data\AttributeTable.h">
       <Filter>Data</Filter>
     </ClInclude>
-    <ClInclude Include="Application\MagicDungeon\Rules\Attribute.h">
+    <ClInclude Include="Application\Rules\Attribute.h">
+      <Filter>Rules</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Rules\Reachability.h">
       <Filter>Rules</Filter>
     </ClInclude>
   </ItemGroup>

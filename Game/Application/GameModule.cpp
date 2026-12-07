@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "GameModule.h"
-#include "MagicDungeon/MagicDungeonModule.h"
+#include "MagicDungeonModule.h"
 #include "Platform/Common/DebugOutput.h"
 
 
