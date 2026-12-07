@@ -21,7 +21,8 @@ namespace app
 				const auto* session = aq::ecs::EntityContext::Get().GetSingletonComponent<const DungeonSessionComponent>();
 				if (session == nullptr || !session->dungeon) { return; }
 
-				const rules::GridMap grid = session->GetGridMap();
+				// 閉じている扉も壁として扱う。扉の表は DoorSystem(移動より後)が書くので、前フレームの扉の状態になる(02 §4)。
+				const rules::GridMap grid = GetBlockingGridMap(*session);
 				const float          dt   = aq::Engine::GetDeltaTime();
 
 				// 速度で動かし、マス目で押し戻す(02 §4)。プレイヤーと敵で共通。向きは Mover の yaw をそのまま姿勢にする。

@@ -36,6 +36,9 @@
     <ClCompile Include="Application\MagicDungeon\ECS\ProjectileSystem.cpp" />
     <ClCompile Include="Application\MagicDungeon\ECS\InteractSystem.cpp" />
     <ClCompile Include="Application\MagicDungeon\ECS\EffectSystem.cpp" />
+    <ClCompile Include="Application\MagicDungeon\Data\AttributeTable.cpp" />
+    <ClCompile Include="Application\MagicDungeon\Rules\Attribute.cpp" />
+    <ClCompile Include="Application\MagicDungeon\ECS\DoorSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application\GameModule.h" />
@@ -62,5 +65,7 @@
     <ClInclude Include="Application\MagicDungeon\Rules\Magic.h" />
     <ClInclude Include="Application\MagicDungeon\ECS\MagicComponents.h" />
     <ClInclude Include="Application\MagicDungeon\ECS\Interaction.h" />
+    <ClInclude Include="Application\MagicDungeon\Data\AttributeTable.h" />
+    <ClInclude Include="Application\MagicDungeon\Rules\Attribute.h" />
   </ItemGroup>
 </Project>

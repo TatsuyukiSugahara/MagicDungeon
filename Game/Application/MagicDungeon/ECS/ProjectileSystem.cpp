@@ -14,7 +14,7 @@ namespace app
 		{
 			namespace
 			{
-				/** 弾の中心が通れないマス(壁・範囲外)に入っているか */
+				/** 弾の中心が通れないマス(壁・閉じている扉・範囲外)に入っているか */
 				bool IsInBlockedTile(const rules::GridMap& grid, const float x, const float z)
 				{
 					const int32_t cx = static_cast<int32_t>(std::floor(x / grid.tileSize));
@@ -32,7 +32,8 @@ namespace app
 				const auto* session = context.GetSingletonComponent<const DungeonSessionComponent>();
 				if (session == nullptr || !session->dungeon) { return; }
 
-				const rules::GridMap grid = session->GetGridMap();
+				// 閉じている扉も壁として扱う(弾は扉で消える。02 §4)。
+				const rules::GridMap grid = GetBlockingGridMap(*session);
 				const float          dt   = aq::Engine::GetDeltaTime();
 
 				aq::ecs::Foreach<ProjectileComponent, aq::ecs::TransformComponent>(

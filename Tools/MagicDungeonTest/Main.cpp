@@ -5,6 +5,8 @@
 #include "GrowthTable.h"
 #include "Growth.h"
 #include "Magic.h"
+#include "Attribute.h"
+#include "AttributeTable.h"
 #include "MagicTable.h"
 #include "DungeonData.h"
 #include <cmath>
@@ -912,6 +914,225 @@ static void TestMagicDungeons()
 }
 
 
+// ---- T9 / T10 属性と相性 --------------------------------------------------
+namespace
+{
+	const Attribute ALL_ATTRS[ATTRIBUTE_COUNT] = {
+		Attribute::None, Attribute::Fire, Attribute::Wind, Attribute::Ice, Attribute::Thunder, Attribute::Light, Attribute::Dark };
+
+	/** 同属性が効く表(03 §4。"Fire": ["Fire"] のように書き換えたもの)。None の敵だけは初期値のまま */
+	const char* const SAME_ATTR_JSON =
+		"{ \"effective\": { \"None\": [\"None\", \"Fire\", \"Wind\", \"Ice\", \"Thunder\", \"Light\", \"Dark\"], "
+		"\"Fire\": [\"Fire\"], \"Ice\": [\"Ice\"], \"Wind\": [\"Wind\"], \"Thunder\": [\"Thunder\"], \"Light\": [\"Light\"], \"Dark\": [\"Dark\"] }, "
+		"\"colors\": { \"None\": [0.6, 0.6, 0.6], \"Fire\": [0.9, 0.25, 0.15], \"Wind\": [0.3, 0.8, 0.35], \"Ice\": [0.45, 0.8, 0.95], "
+		"\"Thunder\": [0.95, 0.85, 0.2], \"Light\": [0.95, 0.95, 0.9], \"Dark\": [0.5, 0.25, 0.7] } }";
+
+	const char* const COLORS_JSON =
+		"\"colors\": { \"None\": [0.6, 0.6, 0.6], \"Fire\": [0.9, 0.25, 0.15], \"Wind\": [0.3, 0.8, 0.35], \"Ice\": [0.45, 0.8, 0.95], "
+		"\"Thunder\": [0.95, 0.85, 0.2], \"Light\": [0.95, 0.95, 0.9], \"Dark\": [0.5, 0.25, 0.7] }";
+
+	const char* const EFFECTIVE_JSON =
+		"\"effective\": { \"None\": [\"None\", \"Fire\", \"Wind\", \"Ice\", \"Thunder\", \"Light\", \"Dark\"], "
+		"\"Fire\": [\"Ice\"], \"Ice\": [\"Fire\"], \"Wind\": [\"Thunder\"], \"Thunder\": [\"Wind\"], \"Light\": [\"Dark\"], \"Dark\": [\"Light\"] }";
+
+	/** effective / colors の本文を差し替えられる Attribute.json の本文 */
+	std::string AttrJson(const std::string& effective, const std::string& colors, const std::string& extra = "")
+	{
+		return "{ " + effective + ", " + colors + extra + " }";
+	}
+
+	bool AttrFails(const std::string& json, const char* expectInError)
+	{
+		AttributeTable t;
+		std::string error;
+		const bool ok = LoadAttributeTable(WriteTemp("bad_attribute.json", json), t, error);
+		if (ok) { return false; }
+		if (error.find(expectInError) == std::string::npos) { std::printf("    エラー文に '%s' が無い: %s\n", expectInError, error.c_str()); return false; }
+		return true;
+	}
+}
+
+static void TestCanDamage()
+{
+	Section("T9 相性の判定(7 x 7)");
+	AttributeTable t;
+	std::string error;
+	const bool ok = LoadAttributeTable(DataPath("Attribute.json"), t, error);
+	if (!ok) { std::printf("  エラー: %s\n", error.c_str()); }
+	CHECK(ok);
+
+	// 期待値の表(01 §3.2 の初期値)。enemy[行] <- attack[列]
+	// 列順: None Fire Wind Ice Thunder Light Dark
+	static const bool EXPECT[ATTRIBUTE_COUNT][ATTRIBUTE_COUNT] = {
+		{ true,  true,  true,  true,  true,  true,  true  },    // None の敵: すべて通る
+		{ false, false, false, true,  false, false, false },    // Fire <- Ice
+		{ false, false, false, false, true,  false, false },    // Wind <- Thunder
+		{ false, true,  false, false, false, false, false },    // Ice <- Fire
+		{ false, false, true,  false, false, false, false },    // Thunder <- Wind
+		{ false, false, false, false, false, false, true  },    // Light <- Dark
+		{ false, false, false, false, false, true,  false },    // Dark <- Light
+	};
+	int mismatches = 0;
+	for (int e = 0; e < ATTRIBUTE_COUNT; ++e)
+	{
+		for (int a = 0; a < ATTRIBUTE_COUNT; ++a)
+		{
+			const bool got = rules::CanDamage(ALL_ATTRS[e], ALL_ATTRS[a], t);
+			if (got != EXPECT[e][a]) { ++mismatches; std::printf("    敵 %s <- 攻撃 %s: 期待 %d 結果 %d\n", AttributeToString(ALL_ATTRS[e]), AttributeToString(ALL_ATTRS[a]), EXPECT[e][a], got); }
+			CHECK(got == EXPECT[e][a]);
+		}
+	}
+	CHECK(mismatches == 0);
+
+	// 名指しの確認
+	CHECK(rules::CanDamage(Attribute::Fire, Attribute::Ice, t));
+	CHECK(rules::CanDamage(Attribute::Ice, Attribute::Fire, t));
+	CHECK(rules::CanDamage(Attribute::Wind, Attribute::Thunder, t));
+	CHECK(rules::CanDamage(Attribute::Thunder, Attribute::Wind, t));
+	CHECK(rules::CanDamage(Attribute::Light, Attribute::Dark, t));
+	CHECK(rules::CanDamage(Attribute::Dark, Attribute::Light, t));
+	CHECK(!rules::CanDamage(Attribute::Fire, Attribute::Fire, t));    // 同属性は通らない
+
+	// 物理(None の攻撃)は None の敵にだけ通り、他の 6 属性の敵には通らない
+	CHECK(rules::CanDamage(Attribute::None, Attribute::None, t));
+	for (int e = 1; e < ATTRIBUTE_COUNT; ++e) { CHECK(!rules::CanDamage(ALL_ATTRS[e], Attribute::None, t)); }
+	// None の敵には 7 属性すべてが通る
+	for (int a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(rules::CanDamage(Attribute::None, ALL_ATTRS[a], t)); }
+
+	// 範囲外の値は false
+	CHECK(!rules::CanDamage(static_cast<Attribute>(99), Attribute::Fire, t));
+	CHECK(!rules::CanDamage(Attribute::None, static_cast<Attribute>(-1), t));
+}
+
+static void TestCanDamageSwap()
+{
+	Section("T10 表だけで相性が入れ替わる");
+	AttributeTable normal, same;
+	std::string error;
+	CHECK(LoadAttributeTable(DataPath("Attribute.json"), normal, error));
+	const bool ok = LoadAttributeTable(WriteTemp("same_attribute.json", SAME_ATTR_JSON), same, error);
+	if (!ok) { std::printf("  エラー: %s\n", error.c_str()); }
+	CHECK(ok);
+
+	// 初期値: Fire <- Ice だけ。同属性の表: Fire <- Fire だけ
+	CHECK(rules::CanDamage(Attribute::Fire, Attribute::Ice, normal) && !rules::CanDamage(Attribute::Fire, Attribute::Fire, normal));
+	CHECK(rules::CanDamage(Attribute::Fire, Attribute::Fire, same) && !rules::CanDamage(Attribute::Fire, Attribute::Ice, same));
+	// 6 属性すべてで入れ替わる(同属性だけが通る)。None の敵は変わらない
+	for (int e = 1; e < ATTRIBUTE_COUNT; ++e)
+	{
+		for (int a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(rules::CanDamage(ALL_ATTRS[e], ALL_ATTRS[a], same) == (e == a)); }
+	}
+	for (int a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(rules::CanDamage(Attribute::None, ALL_ATTRS[a], same)); }
+	// 空配列は可(何も通らない)
+	{
+		AttributeTable t;
+		const std::string eff = "\"effective\": { \"None\": [], \"Fire\": [], \"Ice\": [], \"Wind\": [], \"Thunder\": [], \"Light\": [], \"Dark\": [] }";
+		CHECK(LoadAttributeTable(WriteTemp("empty_attribute.json", AttrJson(eff, COLORS_JSON)), t, error));
+		for (int e = 0; e < ATTRIBUTE_COUNT; ++e)
+		{
+			for (int a = 0; a < ATTRIBUTE_COUNT; ++a) { CHECK(!rules::CanDamage(ALL_ATTRS[e], ALL_ATTRS[a], t)); }
+		}
+	}
+}
+
+static void TestAttributeTable()
+{
+	Section("Attribute.json と属性 ID");
+
+	// ParseAttribute / AttributeToString の往復
+	static const char* const NAMES[ATTRIBUTE_COUNT] = { "None", "Fire", "Wind", "Ice", "Thunder", "Light", "Dark" };
+	for (int i = 0; i < ATTRIBUTE_COUNT; ++i)
+	{
+		CHECK(std::strcmp(AttributeToString(ALL_ATTRS[i]), NAMES[i]) == 0);
+		Attribute a = Attribute::Dark;
+		CHECK(ParseAttribute(NAMES[i], a) && a == ALL_ATTRS[i]);
+		CHECK(ParseAttribute(AttributeToString(ALL_ATTRS[i]), a) && a == ALL_ATTRS[i]);
+	}
+	{
+		Attribute a = Attribute::Ice;
+		CHECK(!ParseAttribute("Water", a) && a == Attribute::Ice);    // 失敗しても変えない
+		CHECK(!ParseAttribute("", a) && !ParseAttribute("fire", a) && a == Attribute::Ice);
+	}
+
+	// 実際の Attribute.json の colors
+	AttributeTable t;
+	std::string error;
+	CHECK(LoadAttributeTable(DataPath("Attribute.json"), t, error));
+	// 並びは None Fire Wind Ice Thunder Light Dark(enum の順)
+	static const float COLORS_BY_ENUM[ATTRIBUTE_COUNT][3] = {
+		{ 0.6f, 0.6f, 0.6f }, { 0.9f, 0.25f, 0.15f }, { 0.3f, 0.8f, 0.35f }, { 0.45f, 0.8f, 0.95f },
+		{ 0.95f, 0.85f, 0.2f }, { 0.95f, 0.95f, 0.9f }, { 0.5f, 0.25f, 0.7f } };
+	for (int i = 0; i < ATTRIBUTE_COUNT; ++i)
+	{
+		for (int c = 0; c < 3; ++c) { CHECK(Near(t.colors[i][c], COLORS_BY_ENUM[i][c])); }
+	}
+
+	// 正しい入力
+	CHECK(LoadAttributeTable(WriteTemp("ok_attribute.json", AttrJson(EFFECTIVE_JSON, COLORS_JSON)), t, error));
+
+	// 壊した入力
+	const std::string eff = EFFECTIVE_JSON, col = COLORS_JSON;
+	CHECK(AttrFails("これは JSON ではない", "ファイル全体"));
+	CHECK(AttrFails("[]", "ファイル全体"));
+	CHECK(AttrFails("{ " + col + " }", "effective"));                               // effective なし
+	CHECK(AttrFails("{ " + eff + " }", "colors"));                                  // colors なし
+	CHECK(AttrFails(AttrJson("\"effective\": []", col), "effective"));              // 型違い
+	CHECK(AttrFails(AttrJson(eff, "\"colors\": 5"), "colors"));
+	// effective のキー不足
+	CHECK(AttrFails(AttrJson("\"effective\": { \"None\": [\"None\"], \"Fire\": [\"Ice\"], \"Ice\": [\"Fire\"], \"Wind\": [\"Thunder\"], \"Thunder\": [\"Wind\"], \"Light\": [\"Dark\"] }", col), "effective.Dark"));
+	CHECK(AttrFails(AttrJson("\"effective\": { }", col), "effective.None"));
+	// effective の値
+	CHECK(AttrFails(AttrJson("\"effective\": { \"None\": [\"None\"], \"Fire\": [\"Ice\", \"Water\"], \"Ice\": [], \"Wind\": [], \"Thunder\": [], \"Light\": [], \"Dark\": [] }", col), "effective.Fire[1]"));   // 知らない属性 ID
+	CHECK(AttrFails(AttrJson("\"effective\": { \"None\": [\"None\"], \"Fire\": [\"Ice\", \"Ice\"], \"Ice\": [], \"Wind\": [], \"Thunder\": [], \"Light\": [], \"Dark\": [] }", col), "effective.Fire[1]"));      // 重複
+	CHECK(AttrFails(AttrJson("\"effective\": { \"None\": [\"None\"], \"Fire\": [\"Ice\", \"Ice\"], \"Ice\": [], \"Wind\": [], \"Thunder\": [], \"Light\": [], \"Dark\": [] }", col), "重複"));
+	CHECK(AttrFails(AttrJson("\"effective\": { \"None\": [\"None\"], \"Fire\": [5], \"Ice\": [], \"Wind\": [], \"Thunder\": [], \"Light\": [], \"Dark\": [] }", col), "effective.Fire[0]"));                       // 要素の型違い
+	CHECK(AttrFails(AttrJson("\"effective\": { \"None\": [\"None\"], \"Fire\": \"Ice\", \"Ice\": [], \"Wind\": [], \"Thunder\": [], \"Light\": [], \"Dark\": [] }", col), "effective.Fire"));                    // 値が配列でない
+	CHECK(AttrFails(AttrJson("\"effective\": { \"None\": [], \"Fire\": [], \"Ice\": [], \"Wind\": [], \"Thunder\": [], \"Light\": [], \"Dark\": [], \"Water\": [] }", col), "effective.Water"));                // 知らないキー
+	// colors のキー不足・知らないキー
+	CHECK(AttrFails(AttrJson(eff, "\"colors\": { \"None\": [0.6, 0.6, 0.6], \"Fire\": [0.9, 0.25, 0.15], \"Wind\": [0.3, 0.8, 0.35], \"Thunder\": [0.95, 0.85, 0.2], \"Light\": [0.95, 0.95, 0.9], \"Dark\": [0.5, 0.25, 0.7] }"), "colors.Ice"));
+	CHECK(AttrFails(AttrJson(eff, "\"colors\": { }"), "colors.None"));
+	CHECK(AttrFails(AttrJson(eff, "\"colors\": { \"None\": [0.6, 0.6, 0.6], \"Fire\": [0.9, 0.25, 0.15], \"Wind\": [0.3, 0.8, 0.35], \"Ice\": [0.45, 0.8, 0.95], \"Thunder\": [0.95, 0.85, 0.2], \"Light\": [0.95, 0.95, 0.9], \"Dark\": [0.5, 0.25, 0.7], \"Water\": [0, 0, 1] }"), "colors.Water"));
+	// colors の値
+	CHECK(AttrFails(AttrJson(eff, "\"colors\": { \"None\": [0.6, 0.6, 0.6], \"Fire\": [0.9, 0.25, 0.15], \"Wind\": [0.3, 0.8, 0.35], \"Ice\": [0.45, 0.8], \"Thunder\": [0.95, 0.85, 0.2], \"Light\": [0.95, 0.95, 0.9], \"Dark\": [0.5, 0.25, 0.7] }"), "colors.Ice"));          // 2 つ
+	CHECK(AttrFails(AttrJson(eff, "\"colors\": { \"None\": [0.6, 0.6, 0.6], \"Fire\": [0.9, 0.25, 0.15], \"Wind\": [0.3, 0.8, 0.35], \"Ice\": [0.45, 0.8, 0.95, 1.0], \"Thunder\": [0.95, 0.85, 0.2], \"Light\": [0.95, 0.95, 0.9], \"Dark\": [0.5, 0.25, 0.7] }"), "colors.Ice"));   // 4 つ
+	CHECK(AttrFails(AttrJson(eff, "\"colors\": { \"None\": [0.6, 0.6, 0.6], \"Fire\": [1.5, 0.25, 0.15], \"Wind\": [0.3, 0.8, 0.35], \"Ice\": [0.45, 0.8, 0.95], \"Thunder\": [0.95, 0.85, 0.2], \"Light\": [0.95, 0.95, 0.9], \"Dark\": [0.5, 0.25, 0.7] }"), "colors.Fire[0]"));   // 範囲外
+	CHECK(AttrFails(AttrJson(eff, "\"colors\": { \"None\": [0.6, 0.6, 0.6], \"Fire\": [0.9, -0.1, 0.15], \"Wind\": [0.3, 0.8, 0.35], \"Ice\": [0.45, 0.8, 0.95], \"Thunder\": [0.95, 0.85, 0.2], \"Light\": [0.95, 0.95, 0.9], \"Dark\": [0.5, 0.25, 0.7] }"), "colors.Fire[1]"));
+	CHECK(AttrFails(AttrJson(eff, "\"colors\": { \"None\": [0.6, 0.6, 0.6], \"Fire\": [0.9, \"a\", 0.15], \"Wind\": [0.3, 0.8, 0.35], \"Ice\": [0.45, 0.8, 0.95], \"Thunder\": [0.95, 0.85, 0.2], \"Light\": [0.95, 0.95, 0.9], \"Dark\": [0.5, 0.25, 0.7] }"), "colors.Fire[1]"));    // 型違い
+	CHECK(AttrFails(AttrJson(eff, "\"colors\": { \"None\": 0.6, \"Fire\": [0.9, 0.25, 0.15], \"Wind\": [0.3, 0.8, 0.35], \"Ice\": [0.45, 0.8, 0.95], \"Thunder\": [0.95, 0.85, 0.2], \"Light\": [0.95, 0.95, 0.9], \"Dark\": [0.5, 0.25, 0.7] }"), "colors.None"));
+	// トップレベルの知らない項目名
+	CHECK(AttrFails(AttrJson(eff, col, ", \"bogus\": 1"), "bogus"));
+	// 境界(0 と 1 は可)
+	{
+		AttributeTable b;
+		const std::string edge = "\"colors\": { \"None\": [0, 0, 0], \"Fire\": [1, 1, 1], \"Wind\": [0.3, 0.8, 0.35], \"Ice\": [0.45, 0.8, 0.95], \"Thunder\": [0.95, 0.85, 0.2], \"Light\": [0.95, 0.95, 0.9], \"Dark\": [0.5, 0.25, 0.7] }";
+		CHECK(LoadAttributeTable(WriteTemp("edge_attribute.json", AttrJson(eff, edge)), b, error));
+		CHECK(Near(b.colors[0][0], 0.0f) && Near(b.colors[1][2], 1.0f));
+	}
+
+	// Enemy.json / Magic.json の属性がすべて解ける
+	EnemyTable enemies;
+	CHECK(LoadEnemyTable(DataPath("Enemy.json"), enemies, error));
+	CHECK(!enemies.enemies.empty());
+	for (const EnemyDef& e : enemies.enemies)
+	{
+		Attribute a = Attribute::None;
+		const bool parsed = ParseAttribute(e.attribute, a);
+		if (!parsed) { std::printf("    敵 %s の属性 '%s' が解けない\n", e.id.c_str(), e.attribute.c_str()); }
+		CHECK(parsed);
+	}
+	MagicTable magics;
+	CHECK(LoadMagicTable(DataPath("Magic.json"), magics, error));
+	CHECK(!magics.magics.empty());
+	for (const MagicDef& m : magics.magics)
+	{
+		Attribute a = Attribute::None;
+		const bool parsed = ParseAttribute(m.attribute, a);
+		if (!parsed) { std::printf("    魔法 %s の属性 '%s' が解けない\n", m.id.c_str(), m.attribute.c_str()); }
+		CHECK(parsed && a != Attribute::None);
+	}
+}
+
+
 int main(int argc, char** argv)
 {
 	std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -941,6 +1162,9 @@ int main(int argc, char** argv)
 	TestAcquireMagicSlots();
 	TestMagicTable();
 	TestMagicDungeons();
+	TestCanDamage();
+	TestCanDamageSwap();
+	TestAttributeTable();
 
 	std::printf("\n%d 項目中 %d 件失敗\n", g_checkCount, g_failCount);
 	return g_failCount == 0 ? 0 : 1;

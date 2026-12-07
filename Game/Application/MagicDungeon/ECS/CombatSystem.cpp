@@ -4,11 +4,13 @@
 #include "MagicDungeon/ECS/DungeonSessionComponent.h"
 #include "MagicDungeon/ECS/MagicComponents.h"
 #include "MagicDungeon/ECS/PlayerComponents.h"
+#include "MagicDungeon/Rules/Attribute.h"
 #include "MagicDungeon/Rules/Combat.h"
 #include "MagicDungeon/Rules/Growth.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <vector>
 
 
@@ -26,6 +28,11 @@ namespace app
 				/** ログの by= に出す物理攻撃の名前(書式は固定。05) */
 				static const char* HIT_BY_MELEE = "Melee";
 
+				/** 相性が合わずダメージが 0 のときに頭上へ出す文字と色(01 §2.4・04 §2。数値は白、「無効」は灰) */
+				static const char*             FLOATING_TEXT_IMMUNE       = "無効";
+				static const aq::math::Vector4 FLOATING_TEXT_DAMAGE_COLOR = { 1.0f, 1.0f, 1.0f, 1.0f };
+				static const aq::math::Vector4 FLOATING_TEXT_IMMUNE_COLOR = { 0.6f, 0.6f, 0.6f, 1.0f };
+
 
 				/** このフレームの命中判定に使う敵 1 体(System の中で構造を変えないので、ポインタはこの System の間有効) */
 				struct EnemyTarget
@@ -42,14 +49,23 @@ namespace app
 				 * 頭上の文字の作成を遅延コマンドで積む(System の中では CreateEntity しない。02 §6)。
 				 * 作られるのはこのフレームの System がすべて終わったあと(02 §0)。
 				 */
-				void RequestFloatingText(const int32_t value, const aq::math::Vector3& position)
+				void RequestFloatingText(const char* content, const aq::math::Vector4& color, const aq::math::Vector3& position)
 				{
+					// 遅延コマンドの実行は後なので、文字は値で持たせる(長すぎる分は切る)。
+					struct TextValue
+					{
+						char data[FLOATING_TEXT_SIZE] = {};
+					};
+					TextValue value;
+					std::snprintf(value.data, sizeof(value.data), "%s", content);
+
 					aq::ecs::EntityContext::Get().RequestCreateEntity<FloatingTextComponent>(
-						[value, position](aq::ecs::Entity entity)
+						[value, color, position](aq::ecs::Entity entity)
 						{
 							auto* text = entity.GetComponent<FloatingTextComponent>();
 							if (text == nullptr) { return; }
-							text->value     = value;
+							std::memcpy(text->text, value.data, sizeof(text->text));
+							text->color     = color;
 							text->position  = position;
 							text->remaining = FLOATING_TEXT_LIFETIME;
 						});
@@ -119,12 +135,16 @@ namespace app
 
 			void CombatSystem::Update()
 			{
+				// 結果が出ていたら(Cleared / Dead)何もしない。敵の攻撃でプレイヤーの HP が減るのもここだけなので、
+				// 結果が出たフレームの次から HP は減らない(IsGameplayActive が結果欄を見る。02 §2・§9)。
+				// 結果を書く StairsSystem(#9)・PlayerHealthSystem(#7)はこの System より後に動くので、
+				// 結果が出たフレームの中で、結果を書いたあとにこの System が動くことは無い。
 				if (!IsGameplayActive()) { return; }
 
 				auto&       context = aq::ecs::EntityContext::Get();
 				const auto* session = context.GetSingletonComponent<const DungeonSessionComponent>();
 				auto*       result  = context.GetSingletonComponent<DungeonResultComponent>();
-				if (session == nullptr || result == nullptr || !session->enemyTable || !session->growth) { return; }
+				if (session == nullptr || result == nullptr || !session->enemyTable || !session->growth || !session->attributeTable) { return; }
 				if (!context.IsValid(session->playerHandle)) { return; }
 
 				auto* playerStats     = context.GetComponent<PlayerStatsComponent>(session->playerHandle);
@@ -136,11 +156,12 @@ namespace app
 				// 無くても戦闘は続ける(通知だけ出さない)。
 				auto* notification = context.GetComponent<NotificationComponent>(session->playerHandle);
 
-				const EnemyTable&  enemyTable = *session->enemyTable;
-				const GrowthTable& growth     = *session->growth;
-				const MagicTable*  magicTable = session->magicTable.get();
-				const float        playerX    = playerTransform->position.x;
-				const float        playerZ    = playerTransform->position.z;
+				const EnemyTable&     enemyTable     = *session->enemyTable;
+				const GrowthTable&    growth         = *session->growth;
+				const MagicTable*     magicTable     = session->magicTable.get();
+				const AttributeTable& attributeTable = *session->attributeTable;
+				const float           playerX        = playerTransform->position.x;
+				const float           playerZ        = playerTransform->position.z;
 
 				// 命中判定の相手(倒れていない敵)を集める。倒れた印は下の処理の中でも立つので、使う直前にも確かめる。
 				std::vector<EnemyTarget> targets;
@@ -160,24 +181,36 @@ namespace app
 					});
 
 				// プレイヤーの攻撃が敵に当たったときの処理(物理・Cone・Nova・弾で共通。ダメージの出口を 1 か所にする。02 §6)。
+				// 相性(rules::CanDamage)を見るのはここだけ。合わなければダメージ 0 で、HP は減らさず「無効」を出し、ひるみは与える(01 §2.4)。
 				// HP を減らし、文字を出し、HP 0 なら撃破(倒れた印 + 破棄 + 撃破数 + 経験値)、残ればひるませる。
 				// 倒れた印を立てた敵は、このあとの処理(弾・同じフレームの別の攻撃)でも当たらないので、撃破と経験値は 1 回だけ。
-				auto applyHit = [&](EnemyTarget& target, const int32_t damage, const char* by, float awayX, float awayZ)
+				auto applyHit = [&](EnemyTarget& target, const int32_t damage, const Attribute attackAttribute, const char* by,
+				                    float awayX, float awayZ)
 				{
 					EnemyComponent& enemy = *target.enemy;
 					const EnemyDef& def   = *target.def;
 					const float     x     = target.transform->position.x;
 					const float     z     = target.transform->position.z;
 
-					enemy.hp = std::max(0, enemy.hp - damage);
+					const bool    effective = rules::CanDamage(enemy.attribute, attackAttribute, attributeTable);
+					const int32_t dealt     = effective ? damage : 0;
+					enemy.hp = std::max(0, enemy.hp - dealt);
 
-					// 自動確認用。書式は固定(05)。
+					// 自動確認用。書式は固定(05)。相性が合わないときは damage=0(HP は変わらない)。
 					aq::StartupMarkf("[md] hit: attacker=player target=%s#%d damage=%d hp=%d by=%s",
-					                 def.id.c_str(), enemy.enemyIndex, damage, enemy.hp, by);
+					                 def.id.c_str(), enemy.enemyIndex, dealt, enemy.hp, by);
 
-					RequestFloatingText(damage, aq::math::Vector3(x, def.scale + FLOATING_TEXT_HEAD_MARGIN, z));
+					const aq::math::Vector3 textPosition(x, def.scale + FLOATING_TEXT_HEAD_MARGIN, z);
+					if (effective) {
+						char text[FLOATING_TEXT_SIZE];
+						std::snprintf(text, sizeof(text), "%d", dealt);
+						RequestFloatingText(text, FLOATING_TEXT_DAMAGE_COLOR, textPosition);
+					} else {
+						RequestFloatingText(FLOATING_TEXT_IMMUNE, FLOATING_TEXT_IMMUNE_COLOR, textPosition);
+					}
 
-					if (enemy.hp <= 0) {
+					// ダメージ 0 では倒れない(経験値・撃破も起きない)。生きている敵の HP は 1 以上なので、通ったときだけ 0 になりうる。
+					if (dealt > 0 && enemy.hp <= 0) {
 						// 倒れた印を立て、同時に破棄を積む(反映はこのフレームの System がすべて終わったあと)。
 						enemy.state              = EnemyState::Defeated;
 						enemy.stateTimer         = 0.0f;
@@ -237,7 +270,7 @@ namespace app
 							awayX = std::sin(intent.yaw);
 							awayZ = std::cos(intent.yaw);
 						}
-						applyHit(target, damage, by, awayX, awayZ);
+						applyHit(target, damage, intent.attribute, by, awayX, awayZ);
 					}
 				}
 				playerIntent->shape = AttackShape::None;
@@ -268,12 +301,13 @@ namespace app
 						}
 						if (nearest == nullptr) { return; }
 
-						// 命中した弾: 消えた印を立て、同時に破棄を積む(02 §3.3)。
+						// 命中した弾: 消えた印を立て、同時に破棄を積む(02 §3.3)。相性が合わずダメージが 0 の敵に当たっても消える。
 						projectile->consumed = true;
 						context.RequestDestroyEntity(entity.GetHandle());
 
 						const int32_t damage = rules::CalcMagicDamage(projectile->power, projectile->magicStat, nearest->def->defense);
-						applyHit(*nearest, damage, GetMagicId(magicTable, projectile->magicIndex), projectile->velocityX, projectile->velocityZ);
+						applyHit(*nearest, damage, projectile->attribute, GetMagicId(magicTable, projectile->magicIndex),
+						         projectile->velocityX, projectile->velocityZ);
 					});
 
 				// 3. 敵の円 × プレイヤーの円。無敵時間中は当たらない。このフレームに倒れた敵の攻撃は出ない。

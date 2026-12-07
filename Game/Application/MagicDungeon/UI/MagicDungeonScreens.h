@@ -48,14 +48,16 @@ namespace app
 
 
 		/**
-		 * HUD に渡す頭上の文字 1 つ。位置は画面の割合(左上 (0, 0)・右下 (1, 1))で、画面クラスがキャンバスの座標へ直す
+		 * HUD に渡す頭上の文字 1 つ。位置は画面の割合(左上 (0, 0)・右下 (1, 1))で、画面クラスがキャンバスの座標へ直す。
+		 * 文字はダメージの数値(「12」。白)か「無効」(灰)(04 §2)
 		 */
 		struct HudFloatingText
 		{
-			float   u     = 0.0f;
-			float   v     = 0.0f;
-			int32_t value = 0;
-			float   alpha = 1.0f;   // 0〜1(消える前に薄くする)
+			float             u     = 0.0f;
+			float             v     = 0.0f;
+			std::string       text;
+			aq::math::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };   // 文字の色(a は使わず、alpha で薄くする)
+			float             alpha = 1.0f;                          // 0〜1(消える前に薄くする)
 		};
 
 
@@ -154,8 +156,8 @@ namespace app
 			/** 頭上の文字のプール */
 			aq::ui::UIObject* floatingTexts_[HUD_FLOATING_TEXT_COUNT] = {};
 
-			/** プールの各要素に出している数値(変わったときだけ文字を作り直す) */
-			int32_t shownFloatingValues_[HUD_FLOATING_TEXT_COUNT] = {};
+			/** プールの各要素に出している文字(変わったときだけ書き直す) */
+			std::string shownFloatingTexts_[HUD_FLOATING_TEXT_COUNT];
 
 			/** キャンバスの解像度(ルートの UICanvasComponent) */
 			aq::math::Vector2 canvasSize_ = { 1920.0f, 1080.0f };

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "DungeonFlow.h"
+#include "MagicDungeon/Data/AttributeTable.h"
 #include "MagicDungeon/Data/DungeonData.h"
 #include "MagicDungeon/Data/EnemyTable.h"
 #include "MagicDungeon/Data/GrowthTable.h"
@@ -26,13 +27,6 @@ namespace app
 	{
 		namespace
 		{
-			/**
-			 * P1 の間だけ、扉を開いた状態で読む(扉のマスを床として作り、歩けるようにする。05 P1)。
-			 * false にすると扉のマスは壁として作られ、通れない。
-			 * TODO(P5): 消す(DoorComponent / DoorSystem で開け閉めする)
-			 */
-			static constexpr bool P1_DOORS_OPEN = true;
-
 			/** 主人公のモデルとアニメ(02 §3.3) */
 			static const char* PLAYER_MODEL_PATH = "Assets/modelData/unityChan.tkm";
 			static const char* PLAYER_IDLE_PATH  = "Assets/animData/idle.tka";
@@ -66,6 +60,9 @@ namespace app
 			static constexpr float         STAIRS_SIZE_RATE = 0.8f;    // マスに対する大きさ
 			static constexpr float         STAIRS_HEIGHT    = 0.2f;
 
+			/** 扉の 1 マス(BoxStaticMeshComponent。壁より少し違う、木の扉のような茶色。高さは wallHeight、1 マス分) */
+			static const aq::math::Vector4 DOOR_COLOR = { 0.45f, 0.29f, 0.15f, 1.0f };
+
 			/** 環境光(弱め) */
 			static const aq::math::Vector3 AMBIENT_COLOR     = { 0.30f, 0.30f, 0.36f };
 			static constexpr float         AMBIENT_INTENSITY = 1.0f;
@@ -82,16 +79,21 @@ namespace app
 			static constexpr float         ROOM_LIGHT_DROP       = 0.2f;    // 天井からの下げ幅 [m]
 
 
-			/** 地図の文字が壁として作るマスか(扉は P1_DOORS_OPEN で切り替える) */
-			bool IsBlockingTile(const char tile)
+			/** 地図の文字が静的な壁のマスか。扉('1'〜'9')は床として作り、閉じている間の通れなさは扉の表が持つ(02 §4) */
+			bool IsWallTile(const char tile)
 			{
-				if (tile == '#') { return true; }
-				if (tile >= '1' && tile <= '9') { return !P1_DOORS_OPEN; }
-				return false;
+				return tile == '#';
 			}
 
 
-			/** 通れないマスの表を作る(rules::GridMap の並び。段 cz = height - 1 - y) */
+			/** 地図の文字が扉のマスか */
+			bool IsDoorTile(const char tile)
+			{
+				return tile >= '1' && tile <= '9';
+			}
+
+
+			/** 静的な壁だけの通れないマスの表を作る(rules::GridMap の並び。段 cz = height - 1 - y) */
 			void BuildBlockedTiles(const DungeonData& dungeon, std::vector<uint8_t>& out)
 			{
 				out.assign(static_cast<size_t>(dungeon.width) * static_cast<size_t>(dungeon.height), 0);
@@ -99,9 +101,20 @@ namespace app
 					const int cz = dungeon.height - 1 - y;
 					for (int x = 0; x < dungeon.width; ++x) {
 						out[static_cast<size_t>(cz) * static_cast<size_t>(dungeon.width) + static_cast<size_t>(x)] =
-							IsBlockingTile(dungeon.TileAt(x, y)) ? 1 : 0;
+							IsWallTile(dungeon.TileAt(x, y)) ? 1 : 0;
 					}
 				}
+			}
+
+
+			/** 部屋 ID を rooms の添字にする(System が毎フレーム文字列を比べないよう、作成時に 1 回だけ引く)。無ければ -1 */
+			int32_t FindRoomIndex(const DungeonData& dungeon, const std::string& roomId)
+			{
+				if (roomId.empty()) { return -1; }
+				for (size_t r = 0; r < dungeon.rooms.size(); ++r) {
+					if (dungeon.rooms[r].id == roomId) { return static_cast<int32_t>(r); }
+				}
+				return -1;
 			}
 
 
@@ -206,10 +219,12 @@ namespace app
 			screens.Register<GameOverScreen>(SCREEN_GAMEOVER, "Assets/MagicDungeon/UI/GameOver.screen.json");
 
 			// セッションエンティティ(1 体だけ)。ワールドを作り直しても残し、中身だけ入れ替える(02 §3.1)。
+			// 扉の状態を足した通れないマスの表(DoorGridComponent。02 §4)も、ここに載せる。
 			{
 				auto entity = aq::ecs::EntityContext::Get().CreateEntity<
 					ecs::DungeonSessionComponent,
-					ecs::DungeonResultComponent>();
+					ecs::DungeonResultComponent,
+					ecs::DoorGridComponent>();
 #ifdef AQ_DEBUG_IMGUI
 				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDSession");
 #endif
@@ -262,12 +277,13 @@ namespace app
 		}
 
 
-		void DungeonFlow::CreateWorld(const std::shared_ptr<const DungeonData>& dungeon,
-		                              const std::shared_ptr<const EnemyTable>&  enemyTable,
-		                              const std::shared_ptr<const GrowthTable>& growth,
-		                              const std::shared_ptr<const MagicTable>&  magicTable)
+		void DungeonFlow::CreateWorld(const std::shared_ptr<const DungeonData>&    dungeon,
+		                              const std::shared_ptr<const EnemyTable>&     enemyTable,
+		                              const std::shared_ptr<const GrowthTable>&    growth,
+		                              const std::shared_ptr<const MagicTable>&     magicTable,
+		                              const std::shared_ptr<const AttributeTable>& attributeTable)
 		{
-			if (!dungeon || !enemyTable || !growth || !magicTable) { return; }
+			if (!dungeon || !enemyTable || !growth || !magicTable || !attributeTable) { return; }
 
 			auto& context = aq::ecs::EntityContext::Get();
 			auto* session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_);
@@ -278,6 +294,7 @@ namespace app
 			const float        tileSize = data.tileSize;
 
 			// 床と壁(02 §3.3)。全マスを床か壁のインスタンス点にして、それぞれ 1 体にまとめる。
+			// 扉のマスは床にし、その上に扉の箱を別に置く(開いたら沈めるので、下に床が要る)。
 			{
 				aq::ecs::BoxStaticMeshComponent::RegisterInstancedMesh(BOX_MESH_NAME);
 
@@ -286,7 +303,7 @@ namespace app
 				for (int y = 0; y < data.height; ++y) {
 					for (int x = 0; x < data.width; ++x) {
 						aq::ecs::InstancePoint point;
-						if (IsBlockingTile(data.TileAt(x, y))) {
+						if (IsWallTile(data.TileAt(x, y))) {
 							point.position.Set(data.TileCenterX(x), data.wallHeight * 0.5f, data.TileCenterZ(y));
 							point.scale.Set(tileSize, data.wallHeight, tileSize);
 							point.color = WALL_COLOR;
@@ -303,11 +320,31 @@ namespace app
 				worldEntities_.push_back(CreateInstancedBoxes("MDWalls", std::move(wallPoints)));
 			}
 
-			// 宝箱と階段の印。宝箱の中身は chests 配列の魔法 ID を魔法表の添字にして持たせる(開けるのは InteractSystem)。
+			// 宝箱と階段の印と扉。宝箱の中身は chests 配列の魔法 ID を魔法表の添字にして持たせる(開けるのは InteractSystem)。
+			// 扉はマスごとに 1 体(同じ扉 ID が複数マスにまたがる)。開く条件の部屋は rooms の添字にして持たせる(開けるのは DoorSystem)。
 			for (int y = 0; y < data.height; ++y) {
 				for (int x = 0; x < data.width; ++x) {
 					const char tile = data.TileAt(x, y);
-					if (tile >= 'a' && tile <= 'z') {
+					if (IsDoorTile(tile)) {
+						int32_t roomIndex = -1;
+						for (const auto& doorData : data.doors) {
+							if (doorData.id == tile) {
+								roomIndex = FindRoomIndex(data, doorData.openWhenCleared);
+								break;
+							}
+						}
+
+						const aq::math::Vector3 position(data.TileCenterX(x), data.wallHeight * 0.5f, data.TileCenterZ(y));
+						const aq::math::Vector3 size(tileSize, data.wallHeight, tileSize);
+						auto  entity = CreateMarkerBox<ecs::DoorComponent>("MDDoor", position, size, DOOR_COLOR);
+						auto* door   = entity.GetComponent<ecs::DoorComponent>();
+						door->doorId    = tile;
+						door->roomIndex = roomIndex;
+						door->tileX     = x;
+						door->tileY     = y;
+						door->opened    = false;
+						worldEntities_.push_back(entity.GetHandle());
+					} else if (tile >= 'a' && tile <= 'z') {
 						int32_t magicIndex = -1;
 						for (const auto& chestData : data.chests) {
 							if (chestData.id == tile) {
@@ -333,7 +370,7 @@ namespace app
 			}
 
 			// 敵(02 §3.3。1 体ずつ BoxStaticMeshComponent)。種類は LoadingState で敵表にあることを確かめてある。
-			// エンジンに球のメッシュが無いので、shape が Sphere でも箱で描く。色は属性によらず灰色(属性の色は P5)。
+			// エンジンに球のメッシュが無いので、shape が Sphere でも箱で描く。色は属性の表示色(Attribute.json の colors)。
 			for (size_t i = 0; i < data.enemies.size(); ++i) {
 				const DungeonData::Enemy& placement = data.enemies[i];
 
@@ -347,13 +384,11 @@ namespace app
 				if (defIndex < 0) { continue; }
 				const EnemyDef& def = enemyTable->enemies[static_cast<size_t>(defIndex)];
 
-				int32_t roomIndex = -1;
-				for (size_t r = 0; r < data.rooms.size(); ++r) {
-					if (!placement.room.empty() && data.rooms[r].id == placement.room) {
-						roomIndex = static_cast<int32_t>(r);
-						break;
-					}
-				}
+				const int32_t roomIndex = FindRoomIndex(data, placement.room);
+
+				// 属性は LoadingState で解けることを確かめてある(解けなければ None のまま)。
+				Attribute attribute = Attribute::None;
+				ParseAttribute(def.attribute, attribute);
 
 				const float             x = data.TileCenterX(placement.x);
 				const float             z = data.TileCenterZ(placement.y);
@@ -369,12 +404,13 @@ namespace app
 				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
 				transform->position = position;
 				transform->scale    = size;
-				entity.GetComponent<aq::ecs::BoxStaticMeshComponent>()->SetColor(ecs::ENEMY_BASE_COLOR);
+				entity.GetComponent<aq::ecs::BoxStaticMeshComponent>()->SetColor(ecs::GetAttributeColor(attributeTable.get(), attribute));
 
 				auto* enemy = entity.GetComponent<ecs::EnemyComponent>();
 				enemy->defIndex   = defIndex;
 				enemy->enemyIndex = static_cast<int32_t>(i);
 				enemy->roomIndex  = roomIndex;
+				enemy->attribute  = attribute;
 				enemy->hp         = std::max(1, static_cast<int32_t>(std::lround(def.hp)));
 				enemy->state      = ecs::EnemyState::Idle;
 				enemy->homeX      = x;
@@ -477,8 +513,27 @@ namespace app
 				session->enemyTable     = enemyTable;
 				session->growth         = growth;
 				session->magicTable     = magicTable;
+				session->attributeTable = attributeTable;
 				session->playerHandle   = playerHandle;
 				BuildBlockedTiles(data, session->blockedTiles);
+
+				// 魔法の属性を表の添字で引けるようにする(LoadingState で解けることを確かめてある。解けなければ None)。
+				session->magicAttributes.assign(magicTable->magics.size(), Attribute::None);
+				for (size_t i = 0; i < magicTable->magics.size(); ++i) {
+					ParseAttribute(magicTable->magics[i].attribute, session->magicAttributes[i]);
+				}
+
+				// 扉の表: 静的な壁 + 全部の扉を閉じた状態から始める(開けるのは DoorSystem。02 §4)。
+				if (auto* doorGrid = context.GetComponent<ecs::DoorGridComponent>(sessionHandle_)) {
+					doorGrid->blockedTiles = session->blockedTiles;
+					for (int y = 0; y < data.height; ++y) {
+						for (int x = 0; x < data.width; ++x) {
+							if (IsDoorTile(data.TileAt(x, y))) {
+								doorGrid->SetBlocked(data, x, y, true);
+							}
+						}
+					}
+				}
 			}
 			if (result != nullptr) {
 				result->result    = ecs::DungeonResult::None;
@@ -523,8 +578,13 @@ namespace app
 				session->enemyTable.reset();
 				session->growth.reset();
 				session->magicTable.reset();
+				session->attributeTable.reset();
+				session->magicAttributes.clear();
 				session->playerHandle = aq::ecs::EntityHandle();
 				session->blockedTiles.clear();
+			}
+			if (auto* doorGrid = context.GetComponent<ecs::DoorGridComponent>(sessionHandle_)) {
+				doorGrid->blockedTiles.clear();
 			}
 			aq::graphics::LightManager::Get().ClearPointLights();
 

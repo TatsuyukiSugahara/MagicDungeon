@@ -1,4 +1,5 @@
 #pragma once
+#include "MagicDungeon/Data/AttributeTable.h"
 #include <cstdint>
 
 
@@ -40,6 +41,9 @@ namespace app
 
 				/** 所属する部屋(DungeonData::rooms の添字)。-1 は部屋に属さない */
 				int32_t roomIndex = -1;
+
+				/** 属性(作成時に EnemyDef::attribute を ParseAttribute したもの。相性と見た目の色に使う) */
+				Attribute attribute = Attribute::None;
 
 				/** 現在 HP(0 以下にはしない) */
 				int32_t hp = 1;
@@ -103,7 +107,8 @@ namespace app
 			 * エンティティを作らないので、遅延コマンドを待たずに同じフレームで判定できる。
 			 * ダメージは受ける側の防御力で変わるので、ここには攻撃力を入れ、CombatSystem が rules の式で計算する。
 			 * プレイヤーの攻撃は物理(扇)か、魔法の Cone(扇)/ Nova(円)。魔法のときは magicIndex と magicPower を持ち、
-			 * attack に魔力を入れる(rules::CalcMagicDamage)。属性は P5 で足す。
+			 * attack に魔力を入れる(rules::CalcMagicDamage)。属性は物理なら None、魔法ならその魔法の属性
+			 * (CombatSystem が rules::CanDamage で相性を見る)。
 			 */
 			class AttackIntentComponent : public aq::ecs::IComponent
 			{
@@ -138,6 +143,9 @@ namespace app
 				/** 魔法の power(magicIndex が 0 以上のときだけ使う) */
 				float magicPower = 0.0f;
 
+				/** 攻撃の属性(物理・敵の攻撃は None。プレイヤーへの敵の攻撃には相性を使わない) */
+				Attribute attribute = Attribute::None;
+
 				/** 攻撃の通し番号。書く側が攻撃のたびに 1 足す(0 は使わない) */
 				uint32_t serial = 0;
 
@@ -154,19 +162,26 @@ namespace app
 			/** 頭上の文字が出ている時間 [秒](04 §2) */
 			static constexpr float FLOATING_TEXT_LIFETIME = 0.8f;
 
+			/** 頭上の文字のバイト数(UTF-8。終端を含む。「無効」は 6 バイト) */
+			static constexpr uint32_t FLOATING_TEXT_SIZE = 16;
+
 
 			/**
 			 * 敵の頭上に出る文字(02 §3.3)。CombatSystem が遅延コマンドで作り、FloatingTextSystem だけが
 			 * 残り時間を減らして上へ動かし、0 で破棄の遅延コマンドを積む。
-			 * 表示は InGameState(メインスレッド)が読んで HUD に渡す(04 §2)。「無効」は P5 で足す。
+			 * 表示は InGameState(メインスレッド)が読んで HUD に渡す(04 §2)。
+			 * 文字はダメージの数値(「12」。白)か、相性が合わないときの「無効」(灰)。
 			 */
 			class FloatingTextComponent : public aq::ecs::IComponent
 			{
 				ecsComponent(app::md::ecs::FloatingTextComponent);
 
 			public:
-				/** ダメージの数値 */
-				int32_t value = 0;
+				/** 出す文字(UTF-8。終端あり) */
+				char text[FLOATING_TEXT_SIZE] = {};
+
+				/** 文字の色(a は出始めの濃さ。残り時間で薄くするのは HUD) */
+				aq::math::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 				/** ワールド座標 */
 				aq::math::Vector3 position;

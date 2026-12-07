@@ -53,6 +53,40 @@ namespace app
 
 
 			/**
+			 * 扉の 1 マス(02 §3.3)。扉は地図の '1'〜'9' のマスごとに 1 エンティティで、同じ扉 ID のエンティティが複数ある
+			 * (1 つの扉が複数マスにまたがる)。見た目は同じエンティティの BoxStaticMeshComponent(木の扉のような茶色の箱)。
+			 * DoorSystem だけが書く: 条件の部屋の敵(倒れた印の無いもの)が 0 になったら開き、箱を床の下へ沈め、
+			 * DoorGridComponent のこのマスを通れるようにする。
+			 */
+			class DoorComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::DoorComponent);
+
+			public:
+				/** 扉 ID(地図の文字 '1'〜'9') */
+				char doorId = 0;
+
+				/** 開く条件の部屋(DungeonData::rooms の添字。作成時に openWhenCleared の部屋 ID から引く)。-1 は開かない */
+				int32_t roomIndex = -1;
+
+				/** 塞いでいるマス(地図の [x, y]。x は列、y は行) */
+				int32_t tileX = 0;
+				int32_t tileY = 0;
+
+				/** 開いたか。開いた扉は閉じない */
+				bool opened = false;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/**
 			 * ダンジョンのカメラの状態。カメラ用のエンティティ 1 体に載せ、DungeonCameraSystem だけが書く。
 			 * ワールドと一緒に作り直すので、作り直したときは作成時の値(スタート位置)から追い始める。
 			 */

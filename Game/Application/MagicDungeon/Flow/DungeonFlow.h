@@ -8,6 +8,7 @@ namespace app
 	namespace md
 	{
 		class DungeonFlow;
+		struct AttributeTable;
 		struct DungeonData;
 		struct EnemyTable;
 		struct GrowthTable;
@@ -48,7 +49,7 @@ namespace app
 			std::unique_ptr<IDungeonState> current_;
 			std::unique_ptr<IDungeonState> pending_;   // 次状態 (Update 境界で適用し、更新中の自己破棄を避ける)
 
-			/** セッションエンティティ(DungeonSessionComponent + DungeonResultComponent。02 §3.1) */
+			/** セッションエンティティ(DungeonSessionComponent + DungeonResultComponent + DoorGridComponent。02 §3.1・§4) */
 			aq::ecs::EntityHandle sessionHandle_;
 
 			/** ワールドとして作ったエンティティ(壊すときに使う。02 §8.2) */
@@ -79,12 +80,14 @@ namespace app
 			 * ダンジョンのワールドを作る(02 §8.2)。メインスレッドの System の外で呼ぶので、遅延コマンドを使わずに作る。
 			 * 前のワールドは呼ぶ前に DestroyWorld で壊しておくこと。
 			 * ダンジョンの敵の種類と宝箱の中身の魔法は、呼ぶ前に敵表・魔法表にあることを確かめておくこと
-			 * (無い敵は作らない。無い魔法の宝箱は中身なしになる)。
+			 * (無い敵は作らない。無い魔法の宝箱は中身なしになる)。敵と魔法の属性の文字列も、呼ぶ前に ParseAttribute で
+			 * 解けることを確かめておくこと(解けなければ None として作る)。
 			 */
-			void CreateWorld(const std::shared_ptr<const DungeonData>& dungeon,
-			                 const std::shared_ptr<const EnemyTable>&  enemyTable,
-			                 const std::shared_ptr<const GrowthTable>& growth,
-			                 const std::shared_ptr<const MagicTable>&  magicTable);
+			void CreateWorld(const std::shared_ptr<const DungeonData>&    dungeon,
+			                 const std::shared_ptr<const EnemyTable>&     enemyTable,
+			                 const std::shared_ptr<const GrowthTable>&    growth,
+			                 const std::shared_ptr<const MagicTable>&     magicTable,
+			                 const std::shared_ptr<const AttributeTable>& attributeTable);
 
 			/**
 			 * ワールドを壊す(02 §8.3)。一覧のエンティティと、System が途中で作った頭上の文字・弾・演出の破棄を積み、

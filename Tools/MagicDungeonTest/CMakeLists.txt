@@ -16,10 +16,12 @@ set(MD_APP_DIR "${AQ_GAME_DIR}/Application/MagicDungeon")
 
 add_executable(MagicDungeonTest
 	"${CMAKE_CURRENT_SOURCE_DIR}/Main.cpp"
+	"${MD_APP_DIR}/Rules/Attribute.cpp"
 	"${MD_APP_DIR}/Rules/Combat.cpp"
 	"${MD_APP_DIR}/Rules/GridCollision.cpp"
 	"${MD_APP_DIR}/Rules/Growth.cpp"
 	"${MD_APP_DIR}/Rules/Magic.cpp"
+	"${MD_APP_DIR}/Data/AttributeTable.cpp"
 	"${MD_APP_DIR}/Data/DungeonData.cpp"
 	"${MD_APP_DIR}/Data/EnemyTable.cpp"
 	"${MD_APP_DIR}/Data/GrowthTable.cpp"

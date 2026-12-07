@@ -1,7 +1,7 @@
 #pragma once
+#include "MagicDungeon/Data/AttributeTable.h"
 #include "MagicDungeon/Rules/Magic.h"
 #include <cstdint>
-#include <string>
 
 
 namespace app
@@ -10,20 +10,21 @@ namespace app
 	{
 		namespace ecs
 		{
+			/** 相性表が無いとき(ワールドが無い間)の色 */
+			static const aq::math::Vector4 ATTRIBUTE_FALLBACK_COLOR = { 0.6f, 0.6f, 0.6f, 1.0f };
+
+
 			/**
-			 * 属性の表示色(01 §3.1。弾・演出・HUD のスロット枠に使う)。値は 03 §4 の colors と同じ。
-			 * 知らない属性は None の灰色を返す。
-			 * TODO(P5): Attribute.json の colors から取る(ここは 1 か所にまとめた仮の表)
+			 * 属性の表示色(01 §3.1。敵・弾・演出・HUD のスロット枠に使う)。Attribute.json の colors(03 §4)から取る。
+			 * 表が無い・属性が範囲外のときは灰色を返す。
 			 */
-			inline aq::math::Vector4 GetAttributeColor(const std::string& attribute)
+			inline aq::math::Vector4 GetAttributeColor(const AttributeTable* table, const Attribute attribute)
 			{
-				if (attribute == "Fire")    { return { 0.90f, 0.25f, 0.15f, 1.0f }; }
-				if (attribute == "Wind")    { return { 0.30f, 0.80f, 0.35f, 1.0f }; }
-				if (attribute == "Ice")     { return { 0.45f, 0.80f, 0.95f, 1.0f }; }
-				if (attribute == "Thunder") { return { 0.95f, 0.85f, 0.20f, 1.0f }; }
-				if (attribute == "Light")   { return { 0.95f, 0.95f, 0.90f, 1.0f }; }
-				if (attribute == "Dark")    { return { 0.50f, 0.25f, 0.70f, 1.0f }; }
-				return { 0.60f, 0.60f, 0.60f, 1.0f };
+				const int index = static_cast<int>(attribute);
+				if (table == nullptr || index < 0 || index >= ATTRIBUTE_COUNT) { return ATTRIBUTE_FALLBACK_COLOR; }
+
+				const float* rgb = table->colors[index];
+				return { rgb[0], rgb[1], rgb[2], 1.0f };
 			}
 
 
@@ -65,6 +66,9 @@ namespace app
 			public:
 				/** 魔法(MagicTable の添字) */
 				int32_t magicIndex = -1;
+
+				/** 魔法の属性(CombatSystem が rules::CanDamage で相性を見る) */
+				Attribute attribute = Attribute::None;
 
 				/** ダメージの元になる値: 魔法の power と、撃ったときの魔力(PlayerStats.magic) */
 				float power     = 0.0f;

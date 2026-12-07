@@ -73,8 +73,8 @@ namespace app
 
 			for (int i = 0; i < HUD_FLOATING_TEXT_COUNT; ++i) {
 				const std::string name = "Float" + std::to_string(i);
-				floatingTexts_[i]       = Resolve(FindHandle(name));
-				shownFloatingValues_[i] = -1;
+				floatingTexts_[i] = Resolve(FindHandle(name));
+				shownFloatingTexts_[i].clear();
 			}
 
 			if (auto* root = GetRoot()) {
@@ -298,12 +298,12 @@ namespace app
 				transform->localPosition.y = (item.v - 0.5f) * canvasSize_.y;
 
 				if (auto* text = object->GetComponent<aq::ui::UITextComponent>()) {
-					if (shownFloatingValues_[i] != item.value) {
-						text->content           = std::to_string(item.value);
-						shownFloatingValues_[i] = item.value;
+					if (shownFloatingTexts_[i] != item.text) {
+						text->content          = item.text;
+						shownFloatingTexts_[i] = item.text;
 					}
-					// 色の a が 0 だと TextStyle の色(不透明)に戻るので、0 にはしない。
-					text->color.w = std::clamp(item.alpha, 0.05f, 1.0f);
+					// 色は数値なら白、「無効」なら灰。a が 0 だと TextStyle の色(不透明)に戻るので、0 にはしない。
+					text->color = { item.color.x, item.color.y, item.color.z, std::clamp(item.alpha, 0.05f, 1.0f) };
 				}
 			}
 		}

@@ -72,13 +72,13 @@ namespace app
 				 * 作られるのはこのフレームの System がすべて終わったあと(02 §0)なので、撃った次のフレームから飛ぶ。
 				 * 見た目は属性色の小さな箱(大きさは radius × 2)。
 				 */
-				void RequestProjectile(const MagicDef& def, const int32_t magicIndex, const float magicStat,
+				void RequestProjectile(const MagicDef& def, const int32_t magicIndex, const Attribute attribute,
+				                       const aq::math::Vector4& color, const float magicStat,
 				                       const aq::math::Vector3& position, const float yaw)
 				{
 					const float             dirX  = std::sin(yaw);
 					const float             dirZ  = std::cos(yaw);
 					const float             size  = def.radius * 2.0f;
-					const aq::math::Vector4 color = GetAttributeColor(def.attribute);
 					const float             power = def.power;
 					const float             speed = def.speed;
 					const float             range = def.range;
@@ -98,6 +98,7 @@ namespace app
 							mesh->SetColor(color);
 
 							projectile->magicIndex     = magicIndex;
+							projectile->attribute      = attribute;
 							projectile->power          = power;
 							projectile->magicStat      = magicStat;
 							projectile->velocityX      = dirX * speed;
@@ -181,10 +182,12 @@ namespace app
 				const auto* session = aq::ecs::EntityContext::Get().GetSingletonComponent<const DungeonSessionComponent>();
 				if (session == nullptr || !session->growth) { return; }
 
-				const MeleeDef    melee       = session->growth->melee;
-				const float       regenPerSec = session->growth->mpRegenPerSec;
-				const MagicTable* magicTable  = session->magicTable.get();
-				const float       dt          = aq::Engine::GetDeltaTime();
+				const MeleeDef        melee           = session->growth->melee;
+				const float           regenPerSec     = session->growth->mpRegenPerSec;
+				const MagicTable*     magicTable      = session->magicTable.get();
+				const AttributeTable* attributeTable  = session->attributeTable.get();
+				const auto&           magicAttributes = session->magicAttributes;
+				const float           dt              = aq::Engine::GetDeltaTime();
 
 				// 移動はカメラの向き基準(TPS 視点)。カメラの向きは DungeonCameraSystem が書く(1 フレーム前の値を読む)。
 				float cameraYaw = 0.0f;
@@ -270,9 +273,14 @@ namespace app
 									stats->mp -= mpCost;
 									inventory.cooldown[ownedIndex] = def.cooldown;
 
+									// 属性は読み込みのあとで解いたもの(セッションの magicAttributes)。色は Attribute.json の colors。
+									const Attribute attribute = (magicIndex < static_cast<int>(magicAttributes.size()))
+									                          ? magicAttributes[static_cast<size_t>(magicIndex)]
+									                          : Attribute::None;
+
 									const float             px    = transform->position.x;
 									const float             pz    = transform->position.z;
-									const aq::math::Vector4 color = GetAttributeColor(def.attribute);
+									const aq::math::Vector4 color = GetAttributeColor(attributeTable, attribute);
 
 									switch (def.shape) {
 									case MagicShape::Projectile:
@@ -280,7 +288,7 @@ namespace app
 											const aq::math::Vector3 spawn(px + forwardX * PROJECTILE_SPAWN_FORWARD,
 											                              transform->position.y + PROJECTILE_SPAWN_HEIGHT,
 											                              pz + forwardZ * PROJECTILE_SPAWN_FORWARD);
-											RequestProjectile(def, magicIndex, stats->magic, spawn, cameraYaw);
+											RequestProjectile(def, magicIndex, attribute, color, stats->magic, spawn, cameraYaw);
 										}
 										break;
 									case MagicShape::Cone:
@@ -327,6 +335,7 @@ namespace app
 										intent->attack     = stats->magic;
 										intent->magicIndex = magicIndex;
 										intent->magicPower = def.power;
+										intent->attribute  = attribute;
 										intent->serial     = NextSerial(intent->serial);
 									}
 
@@ -353,6 +362,7 @@ namespace app
 						intent->attack     = stats->attack;
 						intent->magicIndex = -1;
 						intent->magicPower = 0.0f;
+						intent->attribute  = Attribute::None;   // 物理は無属性の攻撃(01 §2.1)
 						intent->serial     = NextSerial(intent->serial);
 
 						stats->meleeCooldown = melee.cooldown;

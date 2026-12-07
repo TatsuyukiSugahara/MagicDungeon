@@ -100,6 +100,15 @@
     <ClCompile Include="Application\MagicDungeon\ECS\EffectSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\Data\AttributeTable.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\Rules\Attribute.cpp">
+      <Filter>Rules</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\MagicDungeon\ECS\DoorSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application\stdafx.h" />
@@ -161,6 +170,12 @@
     </ClInclude>
     <ClInclude Include="Application\MagicDungeon\ECS\Interaction.h">
       <Filter>ECS</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\MagicDungeon\Data\AttributeTable.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\MagicDungeon\Rules\Attribute.h">
+      <Filter>Rules</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

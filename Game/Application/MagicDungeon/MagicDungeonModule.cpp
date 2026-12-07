@@ -110,7 +110,7 @@ namespace app
 			auto& context = aq::ecs::EntityContext::Get();
 
 			// 02 §6 の表の順に一列につなぐ(同じ Component を書く System を並走させないため)。
-			// P4 に無い System(#10 Door)は飛ばし、P5 で間に差し込む。EffectSystem(魔法の演出の寿命)は 02 §6 の表に無く、最後に置く。
+			// EffectSystem(魔法の演出の寿命)は 02 §6 の表に無く、最後に置く。
 			context.AddSystem<ecs::PlayerInputSystem>();
 			context.AddSystem<ecs::PlayerControlSystem,   ecs::PlayerInputSystem>();
 			context.AddSystem<ecs::EnemyAISystem,         ecs::PlayerControlSystem>();
@@ -120,7 +120,8 @@ namespace app
 			context.AddSystem<ecs::PlayerHealthSystem,    ecs::CombatSystem>();
 			context.AddSystem<ecs::InteractSystem,        ecs::PlayerHealthSystem>();
 			context.AddSystem<ecs::StairsSystem,          ecs::InteractSystem>();
-			context.AddSystem<ecs::DungeonCameraSystem,   ecs::StairsSystem>();
+			context.AddSystem<ecs::DoorSystem,            ecs::StairsSystem>();
+			context.AddSystem<ecs::DungeonCameraSystem,   ecs::DoorSystem>();
 			context.AddSystem<ecs::PlayerAnimationSystem, ecs::DungeonCameraSystem>();
 			context.AddSystem<ecs::FloatingTextSystem,    ecs::PlayerAnimationSystem>();
 			context.AddSystem<ecs::EffectSystem,          ecs::FloatingTextSystem>();
@@ -129,13 +130,14 @@ namespace app
 			// フレームのアニメ更新へ、動かしたカメラをそのフレームの描画へ載せる。
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::MovementSystem>();
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::ProjectileSystem>();
+			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::DoorSystem>();
 			context.AddDependency<aq::ecs::AnimationSystem,            ecs::PlayerAnimationSystem>();
 			context.AddDependency<aq::ecs::RenderSystem,               ecs::DungeonCameraSystem>();
 
 			// 自動確認用(AquaDash の System が混ざっていないこと。02 §9)。
 			aq::StartupMark("[md] 登録した System: PlayerInputSystem -> PlayerControlSystem -> EnemyAISystem -> MovementSystem"
 			                " -> ProjectileSystem -> CombatSystem -> PlayerHealthSystem -> InteractSystem -> StairsSystem"
-			                " -> DungeonCameraSystem -> PlayerAnimationSystem -> FloatingTextSystem -> EffectSystem(+ エンジン標準)");
+			                " -> DoorSystem -> DungeonCameraSystem -> PlayerAnimationSystem -> FloatingTextSystem -> EffectSystem(+ エンジン標準)");
 		}
 	}
 }

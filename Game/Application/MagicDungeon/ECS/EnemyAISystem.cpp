@@ -2,6 +2,7 @@
 #include "DungeonSystems.h"
 #include "MagicDungeon/ECS/CombatComponents.h"
 #include "MagicDungeon/ECS/DungeonSessionComponent.h"
+#include "MagicDungeon/ECS/MagicComponents.h"
 #include "MagicDungeon/ECS/PlayerComponents.h"
 #include "MagicDungeon/Rules/Combat.h"
 #include <cmath>
@@ -68,8 +69,9 @@ namespace app
 				const auto* session = context.GetSingletonComponent<const DungeonSessionComponent>();
 				if (session == nullptr || !session->enemyTable) { return; }
 
-				const EnemyTable& enemyTable = *session->enemyTable;
-				const float       dt         = aq::Engine::GetDeltaTime();
+				const EnemyTable&     enemyTable     = *session->enemyTable;
+				const AttributeTable* attributeTable = session->attributeTable.get();
+				const float           dt             = aq::Engine::GetDeltaTime();
 
 				// プレイヤー(前のフレームの MovementSystem が動かした位置)。
 				PlayerTarget player;
@@ -193,11 +195,11 @@ namespace app
 							break;
 						}
 
-						// 予備動作の間は点滅させる(見てから避けられるように。01 §2.3)。色は変わるときだけ書く。
+						// 予備動作の間は「属性色 ↔ 赤」で点滅させる(見てから避けられるように。01 §2.3)。色は変わるときだけ書く。
 						const bool flashOn = (enemy->state == EnemyState::Windup)
 						                  && std::fmod(enemy->stateTimer, WINDUP_FLASH_PERIOD) >= WINDUP_FLASH_PERIOD * 0.5f;
 						if (flashOn != enemy->flashOn) {
-							boxMesh->SetColor(flashOn ? ENEMY_FLASH_COLOR : ENEMY_BASE_COLOR);
+							boxMesh->SetColor(flashOn ? ENEMY_FLASH_COLOR : GetAttributeColor(attributeTable, enemy->attribute));
 							enemy->flashOn = flashOn;
 						}
 					});

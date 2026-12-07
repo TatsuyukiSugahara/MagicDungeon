@@ -73,7 +73,8 @@ namespace app
 						look = playerInput->look;
 					});
 
-				const rules::GridMap grid = session->GetGridMap();
+				// 閉じている扉も壁として寄せる(扉の表は同じフレームの DoorSystem が書いたあと)。
+				const rules::GridMap grid = GetBlockingGridMap(*session);
 
 				aq::ecs::Foreach<DungeonCameraComponent>([&](const aq::ecs::Entity&, DungeonCameraComponent* camera)
 					{

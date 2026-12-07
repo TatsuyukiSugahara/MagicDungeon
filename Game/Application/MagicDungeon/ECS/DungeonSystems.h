@@ -13,8 +13,10 @@ namespace app
 			static constexpr const char* PLAYER_ANIM_WALK = "walk";
 			static constexpr const char* PLAYER_ANIM_RUN  = "run";
 
-			/** 敵の色(BoxStaticMeshComponent)。属性の色は P5(01 §3.1)。予備動作の間は点滅の色と交互にする(01 §2.3) */
-			static const aq::math::Vector4 ENEMY_BASE_COLOR  = { 0.6f, 0.6f, 0.6f, 1.0f };
+			/**
+			 * 敵の予備動作の点滅の色(BoxStaticMeshComponent。01 §2.3)。ふだんの色は属性の表示色(GetAttributeColor。01 §3.1)で、
+			 * 予備動作の間は属性色とこの色を交互にする
+			 */
 			static const aq::math::Vector4 ENEMY_FLASH_COLOR = { 1.0f, 0.3f, 0.2f, 1.0f };
 
 
@@ -86,7 +88,8 @@ namespace app
 
 
 			/**
-			 * #6 全員の AttackIntent と、消えていない弾の命中を集めてダメージを決める(02 §6。相性は P5)。
+			 * #6 全員の AttackIntent と、消えていない弾の命中を集めてダメージを決める(02 §6)。
+			 * 相性は出口の 1 か所で rules::CanDamage を呼んで決め、合わなければダメージ 0(「無効」を出し、ひるみは与える)。
 			 * HP を減らし、ひるみ・無敵を付け、頭上の文字を出す(作成の遅延コマンド)。命中した弾 → 消えた印 + 破棄。
 			 * 撃破 → 倒れた印 + 破棄の遅延コマンド + 撃破数 + 経験値(rules::AddExp)。レベルが上がったら
 			 * ステータスを計算し直し、通知を積む(P3)。読んだ AttackIntent は「なし」に戻す
@@ -130,6 +133,21 @@ namespace app
 			 * #9 階段で調べた印(InteractSystem が立てる InteractComponent)があり、HP が 1 以上なら結果を Cleared にする(02 §6)
 			 */
 			class StairsSystem : public aq::ecs::SystemBase
+			{
+			public:
+				void Update() override;
+			};
+
+
+
+
+			/**
+			 * #10 扉(02 §6)。扉ごとに、開く条件の部屋の敵(倒れた印の無いもの)が 0 になったら開く
+			 * (部屋に最初から敵がいなければ最初のフレームで開く)。開いたら箱を床の下へ沈め、DoorGridComponent の
+			 * そのマスを通れるようにし、通知「どこかで扉が開いた」を積み、扉 ID ごとに 1 回ログを出す。
+			 * MovementSystem より後に動くので、移動は前フレームの扉の状態を読む(02 §4)
+			 */
+			class DoorSystem : public aq::ecs::SystemBase
 			{
 			public:
 				void Update() override;
