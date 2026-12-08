@@ -14,6 +14,7 @@
 #include "ECS/PlayerComponents.h"
 #include "Flow/DungeonStates.h"
 #include "Rules/Growth.h"
+#include "Types.h"
 #include "UI/MagicDungeonScreens.h"
 #include "Component/AnimationComponentSystem.h"
 #include "Component/InstancedPointListComponentSystem.h"
@@ -510,8 +511,9 @@ namespace app
 			// CreateEntity でチャンクが動いていることがあるので、ポインタは取り直す。
 			session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_);
 			result  = context.GetComponent<ecs::DungeonResultComponent>(sessionHandle_);
+			// 停止マスクを残さない(前のワールドで一時停止したまま壊した場合も、新しいワールドは動いた状態で始める。06 §3)。
+			context.SetPausedMask(0);
 			if (session != nullptr) {
-				session->gameplayPaused = false;
 				session->dungeon        = dungeon;
 				session->enemyTable     = enemyTable;
 				session->growth         = growth;
@@ -593,6 +595,9 @@ namespace app
 			}
 			aq::graphics::LightManager::Get().ClearPointLights();
 
+			// 止めた状態を残さない(06 §3)。1 体の時限は対象の破棄で消える。
+			context.SetPausedMask(0);
+
 			// 3. レンダースレッドを止めて GPU を待ってから破棄を確定する(描画中のフレームが参照しているバッファを消さないため)。
 			if (aq::AppHost::IsAvailable()) {
 				aq::AppHost::Get().WaitForRenderIdle();
@@ -603,8 +608,12 @@ namespace app
 
 		void DungeonFlow::SetGameplayPaused(const bool paused)
 		{
-			if (auto* session = aq::ecs::EntityContext::Get().GetComponent<ecs::DungeonSessionComponent>(sessionHandle_)) {
-				session->gameplayPaused = paused;
+			// System とプレイヤー・敵・弾をまとめて止める(06 §2)。止めた System は次のフレームから呼ばれない
+			auto& context = aq::ecs::EntityContext::Get();
+			if (paused) {
+				context.PauseGroups(group::PAUSE_GAMEPLAY);
+			} else {
+				context.ResumeGroups(group::PAUSE_GAMEPLAY);
 			}
 		}
 

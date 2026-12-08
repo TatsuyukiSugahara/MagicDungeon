@@ -6,6 +6,7 @@
 #include "Data/MagicTable.h"
 #include "Resource/ParticleSystemData.h"
 #include "Rules/GridCollision.h"
+#include "Types.h"
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -27,9 +28,6 @@ namespace app
 				ecsComponent(app::md::ecs::DungeonSessionComponent);
 
 			public:
-				/** 一時停止(クリア画面・ゲームオーバー画面・魔法メニュー)。System には次のフレームから効く */
-				bool gameplayPaused = false;
-
 				/** 読み込んだダンジョン。ワールドが無い間は空 */
 				std::shared_ptr<const DungeonData> dungeon;
 
@@ -158,7 +156,9 @@ namespace app
 			/**
 			 * ゲームの System が動いてよいか(02 §6 の実行条件)。
 			 * ワールドがある・一時停止していない・結果がまだ出ていない、のすべてを満たすと true。
-			 * PlayerInputSystem / DungeonCameraSystem / FloatingTextSystem 以外の System は、false のとき何もしない。
+			 * PlayerInputSystem / DungeonCameraSystem / FloatingTextSystem / EffectSystem 以外の System は、false のとき何もしない。
+			 * 一時停止は停止マスクの GAMEPLAY で見る(06 §3)。停止マスクを書くのはメインスレッドの DungeonFlow だけで、
+			 * System が動いている間は変わらない
 			 */
 			inline bool IsGameplayActive()
 			{
@@ -167,7 +167,22 @@ namespace app
 				const auto* result  = context.GetSingletonComponent<const DungeonResultComponent>();
 				if (session == nullptr || result == nullptr) { return false; }
 				if (!session->dungeon) { return false; }
-				return !session->gameplayPaused && result->result == DungeonResult::None;
+				if ((context.GetPausedMask() & group::GAMEPLAY) != 0) { return false; }
+				return result->result == DungeonResult::None;
+			}
+
+
+			/**
+			 * 魔法メニュー中か(一時停止していて、結果がまだ出ていない)。
+			 * 結果が出たあと(クリア・ゲームオーバーの画面)も一時停止するが、残った演出や倒れかけの敵を片付ける System
+			 * (EffectSystem・EnemyAISystem の撃破の縮み)は、そのときは進める(08 §2.4)。メニュー中だけ止めるためにこれを見る
+			 */
+			inline bool IsMenuPaused()
+			{
+				auto&       context = aq::ecs::EntityContext::Get();
+				const auto* result  = context.GetSingletonComponent<const DungeonResultComponent>();
+				const bool  noResult = (result == nullptr) || (result->result == DungeonResult::None);
+				return (context.GetPausedMask() & group::GAMEPLAY) != 0 && noResult;
 			}
 
 

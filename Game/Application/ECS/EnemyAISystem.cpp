@@ -147,13 +147,9 @@ namespace app
 
 				// 撃破の縮みと破棄は、結果が出たあとも進める(結果画面の後ろに縮みかけの敵を残さない)。
 				// 止めるのは魔法メニュー中(一時停止で、結果がまだ出ていない)だけ(EffectSystem と同じ。08 §2.4)。
-				{
-					const auto* result     = context.GetSingletonComponent<const DungeonResultComponent>();
-					const bool  noResult   = (result == nullptr) || (result->result == DungeonResult::None);
-					const bool  menuPaused = (session != nullptr) && session->gameplayPaused && noResult;
-					if (!menuPaused) {
-						UpdateDefeated(session);
-					}
+				// 結果画面の一時停止の間も仕事があるので、この System は GetGroupBits を持たない(06 §3)。
+				if (!IsMenuPaused()) {
+					UpdateDefeated(session);
 				}
 
 				if (!IsGameplayActive()) { return; }
@@ -176,7 +172,8 @@ namespace app
 					}
 				}
 
-				aq::ecs::Foreach<EnemyComponent, MoverComponent, AttackIntentComponent, aq::ecs::TransformComponent, aq::ecs::BoxStaticMeshComponent>(
+				// 止まっている敵は考えない・攻撃しない(06 §4)
+				aq::ecs::ForeachActive<EnemyComponent, MoverComponent, AttackIntentComponent, aq::ecs::TransformComponent, aq::ecs::BoxStaticMeshComponent>(
 					[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover, AttackIntentComponent* intent,
 					    aq::ecs::TransformComponent* transform, aq::ecs::BoxStaticMeshComponent* boxMesh)
 					{

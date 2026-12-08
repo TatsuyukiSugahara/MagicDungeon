@@ -67,16 +67,16 @@ registry.Register("MagicDungeon", [] { return std::make_unique<md::MagicDungeonM
 |---|---|---|---|
 | `TitleState` | 前のワールドが残っていれば壊す(§8.3)。タイトル画面を出す | 決定入力で Loading へ | 画面を閉じる |
 | `LoadingState` | **前のワールドが残っていれば壊す(§8.3)**。データ JSON 5 種を読むジョブを出す | ジョブが終わったらワールドを作り(§8)、InGame へ | ロード画面を閉じる |
-| `InGameState` | HUD を出す。`gameplayPaused = false` | `DungeonResultComponent` を読み、結果が出ていれば Clear / GameOver へ。System の結果を読んで HUD を更新。魔法メニューの開閉と操作([04 §3](04_UI設計.md)) | HUD を閉じる |
-| `ClearState` | `gameplayPaused = true`。クリア画面を出す | 選択 | 画面を閉じる |
-| `GameOverState` | `gameplayPaused = true`。ゲームオーバー画面を出す | 選択 | 画面を閉じる |
+| `InGameState` | HUD を出す。一時停止を解く(`SetGameplayPaused(false)`) | `DungeonResultComponent` を読み、結果が出ていれば Clear / GameOver へ。System の結果を読んで HUD を更新。魔法メニューの開閉と操作([04 §3](04_UI設計.md)) | HUD を閉じる |
+| `ClearState` | 一時停止する(`SetGameplayPaused(true)`)。クリア画面を出す | 選択 | 画面を閉じる |
+| `GameOverState` | 一時停止する(`SetGameplayPaused(true)`)。ゲームオーバー画面を出す | 選択 | 画面を閉じる |
 
 - 「もう一度」は**ワールドを作り直す**(敵・宝箱・扉・プレイヤーを初期状態から作る)。
   AquaDash の `ReactivateAll` のような「状態だけ戻す」方式は採らない。プロトタイプでは作り直す方が
   漏れが無く、ワールドが小さいので遅くもならない。
 - ワールドを壊すのは「Loading に入るとき」と「Title に入るとき」の 2 か所で、どちらも §8.3 の同じ関数を呼ぶ。
 - **結果が出たフレームの次のフレームから、ゲームの System は止まる**(§6 の実行条件)。
-  `ChangeState` は更新の境界で適用され、`ClearState::OnEnter` で `gameplayPaused` を立てても System には
+  `ChangeState` は更新の境界で適用され、`ClearState::OnEnter` で一時停止しても System には
   1 フレーム遅れて効く(§0)。そのため一時停止だけには頼らず、System 自身が結果欄を見て止まる。
 
 ## 3. Component
@@ -88,7 +88,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
 
 | Component | 主なデータ | 書く側 / 読む側 |
 |---|---|---|
-| `DungeonSessionComponent` | `gameplayPaused`、読み込んだデータ一式(`shared_ptr<const GameData>`。魔法表・敵表・成長表・相性表・ダンジョン)、プレイヤーのハンドル、通路のマス目(§4) | **メインスレッドの状態クラスだけが書く**。System は const で読むだけ |
+| `DungeonSessionComponent` | 読み込んだデータ一式(`shared_ptr<const GameData>`。魔法表・敵表・成長表・相性表・ダンジョン)、プレイヤーのハンドル、通路のマス目(§4) | **メインスレッドの状態クラスだけが書く**。System は const で読むだけ |
 | `DungeonResultComponent` | 結果(`None` / `Cleared` / `Dead`)、撃破数 | **System が書く**。結果は `StairsSystem`(`Cleared`)と `PlayerHealthSystem`(`Dead`)、撃破数は `CombatSystem`。メインスレッドの `InGameState` が読む |
 
 - 結果欄を `DungeonSessionComponent` と分けるのは、「メインだけが書く」という `SessionComponent` の決まりを
@@ -171,8 +171,10 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 
 ## 6. System(実行順)
 
-**実行条件**: `gameplayPaused` が true か、`DungeonResultComponent` の結果が `None` でないときは、
-`PlayerInputSystem` と `DungeonCameraSystem` と `FloatingTextSystem` 以外すべて何もしない。
+**実行条件**: 一時停止している(停止マスクに `GAMEPLAY` が立っている)か、`DungeonResultComponent` の結果が `None` でないときは、
+`PlayerInputSystem` と `DungeonCameraSystem` と `FloatingTextSystem` と `EffectSystem` 以外すべて何もしない(`IsGameplayActive`)。
+一時停止はエンジンのグループ制御で行い、止まっている間に仕事の無い System は `Update` も呼ばれない。どの System が止まるかと、
+ヒットストップ(1 体だけを短く止める)は [06](06_グループ制御設計.md) が一次資料。
 
 | # | System | 処理 | 書く Component |
 |---|---|---|---|
@@ -212,9 +214,9 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
   `PlayerStats` / `MagicInventory` / `Notification` / `FloatingText` を読み、画面クラスの `SetHUD(...)` に渡す
   (前例: `Game/Application/Flow/AquaDashStates.cpp` の `InGameState::OnUpdate`)。
   §0 のとおり、Flow が読む時点でそのフレームの System は終わっているので、読んでいる最中に書き換わることは無い。
-- **魔法メニュー**: 開くと `gameplayPaused = true` にする。`gameplayPaused` が System に効くのは次のフレームからだが、
+- **魔法メニュー**: 開くと一時停止する(`SetGameplayPaused(true)`。[06](06_グループ制御設計.md))。一時停止が System に効くのは次のフレームからだが、
   メニューの操作はメインスレッドで、そのフレームの System が終わったあとに行う(§0)ので、`MagicInventory` を書く
-  System(#2・#8)と重ならない。次のフレームからは #2・#8 が止まる。閉じるときに `gameplayPaused = false` に戻す。
+  System(#2・#8)と重ならない。次のフレームからは #2・#8 が止まる。閉じるときに一時停止を解く。
   メニューの入力の扱いは [04 §3](04_UI設計.md)。
 - **通知**: System は `NotificationComponent` のリングに積むだけ。メインスレッドが読んで表示し、読んだ位置を進める。
   書く側と読む側の位置は別の変数にし、それぞれ片方のスレッドしか書かない。

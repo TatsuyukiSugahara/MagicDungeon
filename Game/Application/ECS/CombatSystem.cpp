@@ -40,6 +40,11 @@ namespace app
 				static const aq::math::Vector4 FLOATING_TEXT_DAMAGE_COLOR = { 1.0f, 1.0f, 1.0f, 1.0f };
 				static const aq::math::Vector4 FLOATING_TEXT_IMMUNE_COLOR = { 0.6f, 0.6f, 0.6f, 1.0f };
 
+				/** ヒットストップの時間 [秒](03 §3.1 が一次資料。06 §5) */
+				static constexpr float HITSTOP_HIT  = 0.05f;  // プレイヤーの攻撃がダメージを通した(プレイヤーと敵。弾は敵だけ)
+				static constexpr float HITSTOP_KILL = 0.09f;  // とどめで敵が倒れた(プレイヤーだけ)
+				static constexpr float HITSTOP_HURT = 0.08f;  // 敵の攻撃がプレイヤーに当たった(プレイヤーと攻撃した敵)
+
 
 				/** このフレームの命中判定に使う敵 1 体(System の中で構造を変えないので、ポインタはこの System の間有効) */
 				struct EnemyTarget
@@ -129,6 +134,23 @@ namespace app
 				}
 
 
+				/**
+				 * ヒットストップを指示する(遅延コマンド。止まるのは次のフレームから。06 §5)。
+				 * targetName / targetIndex はログ用(プレイヤーは "player"、index は負)
+				 */
+				void RequestHitStop(const aq::ecs::EntityHandle& handle, const float seconds, const char* targetName, const int32_t targetIndex)
+				{
+					aq::ecs::EntityContext::Get().RequestFreezeEntity(handle, seconds);
+
+					// 自動確認用。書式は固定(05・06 §5)。
+					if (targetIndex < 0) {
+						aq::StartupMarkf("[md] hitstop: target=%s seconds=%.2f", targetName, static_cast<double>(seconds));
+					} else {
+						aq::StartupMarkf("[md] hitstop: target=%s#%d seconds=%.2f", targetName, targetIndex, static_cast<double>(seconds));
+					}
+				}
+
+
 				/** ログの by= に出す魔法 ID(表に無ければ "?") */
 				const char* GetMagicId(const MagicTable* magicTable, const int32_t magicIndex)
 				{
@@ -191,8 +213,10 @@ namespace app
 				// 相性(rules::CanDamage)を見るのはここだけ。合わなければダメージ 0 で、HP は減らさず「無効」を出し、ひるみは与える(01 §2.4)。
 				// HP を減らし、文字を出し、HP 0 なら撃破(倒れた印 + 破棄 + 撃破数 + 経験値)、残ればひるませる。
 				// 倒れた印を立てた敵は、このあとの処理(弾・同じフレームの別の攻撃)でも当たらないので、撃破と経験値は 1 回だけ。
+				// ダメージが通ったらヒットストップを指示する(06 §5)。byProjectile なら撃ったプレイヤーは遠いので止めない。
+				const aq::ecs::EntityHandle playerHandle = session->playerHandle;
 				auto applyHit = [&](EnemyTarget& target, const int32_t damage, const Attribute attackAttribute, const char* by,
-				                    float awayX, float awayZ)
+				                    float awayX, float awayZ, const bool byProjectile)
 				{
 					EnemyComponent& enemy = *target.enemy;
 					const EnemyDef& def   = *target.def;
@@ -237,7 +261,20 @@ namespace app
 
 						// 経験値はとどめのここで 1 回だけ入る(倒れた印の付いた敵は呼ぶ側で弾くので二重に渡さない)。
 						GrantExp(*playerStats, notification, static_cast<int32_t>(std::lround(def.exp)), growth);
+
+						// とどめ: 倒れる敵は破棄されるのでプレイヤーだけ止める。弾のとどめでは止めない。
+						if (!byProjectile) {
+							RequestHitStop(playerHandle, HITSTOP_KILL, "player", -1);
+						}
 						return;
+					}
+
+					// ダメージが通った命中: 敵と(近くで殴った・撃ったなら)プレイヤーを止める。ダメージ 0 では止めない(G-04)。
+					if (dealt > 0) {
+						RequestHitStop(target.handle, HITSTOP_HIT, def.id.c_str(), enemy.enemyIndex);
+						if (!byProjectile) {
+							RequestHitStop(playerHandle, HITSTOP_HIT, "player", -1);
+						}
 					}
 
 					// ひるむ(01 §2.4)。押される向きは呼ぶ側が決める(長さ 0 なら押さない向きのまま)。
@@ -288,7 +325,7 @@ namespace app
 							awayX = std::sin(intent.yaw);
 							awayZ = std::cos(intent.yaw);
 						}
-						applyHit(target, damage, intent.attribute, by, awayX, awayZ);
+						applyHit(target, damage, intent.attribute, by, awayX, awayZ, false);
 					}
 				}
 				playerIntent->shape = AttackShape::None;
@@ -326,12 +363,12 @@ namespace app
 
 						const int32_t damage = rules::CalcMagicDamage(projectile->power, projectile->magicStat, nearest->def->defense);
 						applyHit(*nearest, damage, projectile->attribute, GetMagicId(magicTable, projectile->magicIndex),
-						         projectile->velocityX, projectile->velocityZ);
+						         projectile->velocityX, projectile->velocityZ, true);
 					});
 
 				// 3. 敵の円 × プレイヤーの円。無敵時間中は当たらない。このフレームに倒れた敵の攻撃は出ない。
 				aq::ecs::Foreach<EnemyComponent, AttackIntentComponent>(
-					[&](const aq::ecs::Entity&, EnemyComponent* enemy, AttackIntentComponent* intent)
+					[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, AttackIntentComponent* intent)
 					{
 						if (intent->shape == AttackShape::None) { return; }
 
@@ -360,6 +397,10 @@ namespace app
 						// 自動確認用。書式は固定(05)。
 						aq::StartupMarkf("[md] hit: attacker=%s#%d target=player damage=%d hp=%d",
 						                 typeId, enemy->enemyIndex, damage, playerStats->hp);
+
+						// 当てられたプレイヤーと、当てた敵を止める(06 §5)。
+						RequestHitStop(playerHandle, HITSTOP_HURT, "player", -1);
+						RequestHitStop(entity.GetHandle(), HITSTOP_HURT, typeId, enemy->enemyIndex);
 					});
 			}
 		}

@@ -98,7 +98,7 @@ namespace app
 			 */
 			void DestroyWorld();
 
-			/** 一時停止を書く(メインスレッドの状態クラスだけが呼ぶ。System には次のフレームから効く) */
+			/** 一時停止を書く(停止マスクの PAUSE_GAMEPLAY。メインスレッドの状態クラスだけが呼ぶ。System には次のフレームから効く) */
 			void SetGameplayPaused(const bool paused);
 
 

@@ -128,6 +128,40 @@ namespace app
 				}
 				return result;
 			}
+
+
+			PairSeparation SeparatePair(const float ax, const float az, const float aRadius, const bool aFrozen,
+			                            const float bx, const float bz, const float bRadius, const bool bFrozen)
+			{
+				PairSeparation result;
+				if (aFrozen && bFrozen) { return result; }
+
+				float       dx       = bx - ax;
+				float       dz       = bz - az;
+				float       distance = std::sqrt(dx * dx + dz * dz);
+				const float minDist  = aRadius + bRadius;
+				if (distance >= minDist) { return result; }
+
+				const float overlap = minDist - distance;
+
+				// ちょうど同じ位置なら、決まった向き(+X)に離す。
+				if (distance <= 1.0e-4f) {
+					dx       = 1.0f;
+					dz       = 0.0f;
+					distance = 1.0f;
+				}
+				const float dirX = dx / distance;
+				const float dirZ = dz / distance;
+
+				// 止まっている方は動かさず、動ける方が重なりの全量を受け持つ(止まった敵が押されて動かないように)。
+				const float aShare = aFrozen ? 0.0f : (bFrozen ? 1.0f : 0.5f);
+				const float bShare = bFrozen ? 0.0f : (aFrozen ? 1.0f : 0.5f);
+				result.aMoveX = -dirX * overlap * aShare;
+				result.aMoveZ = -dirZ * overlap * aShare;
+				result.bMoveX =  dirX * overlap * bShare;
+				result.bMoveZ =  dirZ * overlap * bShare;
+				return result;
+			}
 		}
 	}
 }

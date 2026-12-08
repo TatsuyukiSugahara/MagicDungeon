@@ -152,7 +152,10 @@ namespace app
 				if (session == nullptr || !session->dungeon || !session->magicTable) { return; }
 				if (!context.IsValid(session->playerHandle)) { return; }
 
+				// 止まっている(ヒットストップの)プレイヤーは調べる入力を受け付けない(宝箱も階段も。06 §4)。押した入力は失われる。
 				const aq::ecs::EntityHandle playerHandle = session->playerHandle;
+				if (context.IsFrozen(playerHandle)) { return; }
+
 				const auto* playerInput    = context.GetComponent<PlayerInputComponent>(playerHandle);
 				const auto* transform      = context.GetComponent<aq::ecs::TransformComponent>(playerHandle);
 				auto*       stats          = context.GetComponent<PlayerStatsComponent>(playerHandle);

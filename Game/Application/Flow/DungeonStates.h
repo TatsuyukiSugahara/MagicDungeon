@@ -81,7 +81,7 @@ namespace app
 			float       notificationRemaining_[HUD_NOTIFICATION_COUNT] = {};
 			uint8_t         notificationCount_ = 0;
 
-			/** 魔法メニュー(04 §3)。開いている間は gameplayPaused。カーソルと欄は InGameState が持つ */
+			/** 魔法メニュー(04 §3)。開いている間は一時停止(SetGameplayPaused)。カーソルと欄は InGameState が持つ */
 			bool  menuOpen_        = false;
 			uint8_t   menuFocus_       = MAGIC_MENU_FOCUS_SLOTS;
 			uint8_t   menuSlotCursor_  = 0;

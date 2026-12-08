@@ -1,5 +1,6 @@
 #pragma once
 #include "Data/AttributeTable.h"
+#include "Types.h"
 #include <cstdint>
 
 
@@ -48,6 +49,9 @@ namespace app
 				ecsComponent(app::md::ecs::EnemyComponent);
 
 			public:
+				/** このコンポーネントを持つエンティティのグループ(06 §1)。一時停止・ヒットストップの対象になる */
+				static constexpr aq::ecs::GroupMask EntityGroupBits = group::ENEMY;
+
 				/** 敵表(EnemyTable::enemies)の添字 = 種類 */
 				int32_t defIndex = 0;
 

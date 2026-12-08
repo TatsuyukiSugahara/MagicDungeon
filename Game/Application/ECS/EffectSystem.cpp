@@ -30,11 +30,9 @@ namespace app
 				auto&       context = aq::ecs::EntityContext::Get();
 				const float dt      = aq::Engine::GetDeltaTime();
 				const auto* session = context.GetSingletonComponent<const DungeonSessionComponent>();
-				const auto* result  = context.GetSingletonComponent<const DungeonResultComponent>();
 
 				// 魔法メニュー中(一時停止で、結果がまだ出ていない)だけ寿命を止める。結果が出たあとは進めて、残った演出を消す。
-				const bool noResult   = (result == nullptr) || (result->result == DungeonResult::None);
-				const bool menuPaused = (session != nullptr) && session->gameplayPaused && noResult;
+				const bool menuPaused = IsMenuPaused();
 				const bool active     = IsGameplayActive();
 
 				// 1. 寿命。破棄は遅延コマンドで積む(System の中で即時に消さない。02 §6)。

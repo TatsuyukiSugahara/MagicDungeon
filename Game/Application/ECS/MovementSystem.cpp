@@ -26,7 +26,8 @@ namespace app
 				const float          dt   = aq::Engine::GetDeltaTime();
 
 				// 速度で動かし、マス目で押し戻す(02 §4)。プレイヤーと敵で共通。向きは Mover の yaw をそのまま姿勢にする。
-				aq::ecs::Foreach<MoverComponent, aq::ecs::TransformComponent>(
+				// 止まっている(ヒットストップの)体は動かさない(06 §4)。
+				aq::ecs::ForeachActive<MoverComponent, aq::ecs::TransformComponent>(
 					[&grid, dt](const aq::ecs::Entity&, MoverComponent* mover, aq::ecs::TransformComponent* transform)
 					{
 						const rules::CircleMoveResult moved = rules::ResolveCircleVsGrid(grid,
@@ -38,49 +39,44 @@ namespace app
 						transform->rotation.SetRotation(aq::math::Vector3::Up, mover->yaw);
 					});
 
-				// 敵どうしは重ならないよう押し合う(01 §2.3。半径の合計より近ければ半分ずつ離す)。
+				// 敵どうしは重ならないよう押し合う(01 §2.3。半径の合計より近ければ離す)。
 				// 押す量もマス目で押し戻し、壁には入れない。倒れた敵は数えない(02 §3.3)。
+				// 止まっている敵も相手の体としては数えるが、座標は書き換えない(離す量は rules::SeparatePair。06 §4)。
 				{
 					struct EnemyBody
 					{
 						aq::ecs::TransformComponent* transform = nullptr;
 						float                        radius    = 0.0f;
+						bool                         frozen    = false;
 					};
+					auto&                  context = aq::ecs::EntityContext::Get();
 					std::vector<EnemyBody> bodies;
 					aq::ecs::Foreach<EnemyComponent, MoverComponent, aq::ecs::TransformComponent>(
-						[&bodies](const aq::ecs::Entity&, EnemyComponent* enemy, MoverComponent* mover, aq::ecs::TransformComponent* transform)
+						[&bodies, &context](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover, aq::ecs::TransformComponent* transform)
 						{
 							if (enemy->state == EnemyState::Defeated) { return; }
-							bodies.push_back({ transform, mover->radius });
+							bodies.push_back({ transform, mover->radius, context.IsFrozen(entity.GetHandle()) });
 						});
 
 					for (uint32_t i = 0; i < static_cast<uint32_t>(bodies.size()); ++i) {
 						for (uint32_t j = i + 1; j < static_cast<uint32_t>(bodies.size()); ++j) {
 							aq::math::Vector3& a = bodies[i].transform->position;
 							aq::math::Vector3& b = bodies[j].transform->position;
-							float       dx       = b.x - a.x;
-							float       dz       = b.z - a.z;
-							const float minDist  = bodies[i].radius + bodies[j].radius;
-							float       distance = std::sqrt(dx * dx + dz * dz);
-							if (distance >= minDist) { continue; }
+							const rules::PairSeparation separation = rules::SeparatePair(
+								a.x, a.z, bodies[i].radius, bodies[i].frozen,
+								b.x, b.z, bodies[j].radius, bodies[j].frozen);
 
-							const float push = (minDist - distance) * 0.5f;
-
-							// ちょうど同じ位置なら、決まった向き(+X)に離す(結果を毎回同じにするため)。
-							if (distance <= 1.0e-4f) {
-								dx       = 1.0f;
-								dz       = 0.0f;
-								distance = 1.0f;
+							// 止まっている方はマス目の押し戻しも呼ばない(座標を一切書き換えない)。
+							if (!bodies[i].frozen && (separation.aMoveX != 0.0f || separation.aMoveZ != 0.0f)) {
+								const rules::CircleMoveResult movedA = rules::ResolveCircleVsGrid(grid, a.x, a.z, separation.aMoveX, separation.aMoveZ, bodies[i].radius);
+								a.x = movedA.x;
+								a.z = movedA.z;
 							}
-							const float pushX = dx / distance * push;
-							const float pushZ = dz / distance * push;
-
-							const rules::CircleMoveResult movedA = rules::ResolveCircleVsGrid(grid, a.x, a.z, -pushX, -pushZ, bodies[i].radius);
-							const rules::CircleMoveResult movedB = rules::ResolveCircleVsGrid(grid, b.x, b.z,  pushX,  pushZ, bodies[j].radius);
-							a.x = movedA.x;
-							a.z = movedA.z;
-							b.x = movedB.x;
-							b.z = movedB.z;
+							if (!bodies[j].frozen && (separation.bMoveX != 0.0f || separation.bMoveZ != 0.0f)) {
+								const rules::CircleMoveResult movedB = rules::ResolveCircleVsGrid(grid, b.x, b.z, separation.bMoveX, separation.bMoveZ, bodies[j].radius);
+								b.x = movedB.x;
+								b.z = movedB.z;
+							}
 						}
 					}
 				}

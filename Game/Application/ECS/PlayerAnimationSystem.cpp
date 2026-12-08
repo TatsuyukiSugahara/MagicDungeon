@@ -33,7 +33,8 @@ namespace app
 				const uint32_t walkHash = aqHash32(PLAYER_ANIM_WALK);
 				const uint32_t runHash  = aqHash32(PLAYER_ANIM_RUN);
 
-				aq::ecs::Foreach<PlayerComponent, MoverComponent, aq::ecs::AnimationComponent>(
+				// 止まっている間はクリップを切り替えない(エンジンの AnimationSystem も止まる。06 §4)
+				aq::ecs::ForeachActive<PlayerComponent, MoverComponent, aq::ecs::AnimationComponent>(
 					[idleHash, walkHash, runHash](const aq::ecs::Entity&, PlayerComponent* player, MoverComponent* mover,
 					                              aq::ecs::AnimationComponent* animation)
 					{
