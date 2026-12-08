@@ -189,6 +189,7 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 | 11 | `DungeonCameraSystem` | TPS 視点の追従(指数平滑)。視点操作で注視点のまわりを回り、壁にめり込まないよう寄せる。カメラは揺らさない。向き(yaw)は `DungeonCameraComponent` が持ち、`PlayerControlSystem` が移動の向きに使う | カメラ |
 | 12 | `PlayerAnimationSystem` | 速さに応じて待機 / 歩き / 走りを切り替える(`AnimationComponent::Play`) | Animation |
 | 13 | `FloatingTextSystem` | 頭上の文字の残り時間を減らし、少し上へ動かす。0 になったら破棄の遅延コマンドを積む。**一時停止中と結果が出たあとも動かす**(残った文字が消えるように) | FloatingText |
+| 14 | `EffectSystem` | 魔法の演出(`EffectComponent`)の残り時間を減らし、0 になったら破棄の遅延コマンドを積む(魔法メニュー中だけ寿命を止める)。ゲームが動いていない間はすべてのエミッタを `SetPlaying(false)` にする。自動確認用のログ(`fx: alive` / `fx: count`)を出す([07](07_魔法エフェクト設計.md) D-10) | EffectComponent、ParticleEmitter(再生の状態) |
 | — | エンジンの `HierarcicalTransformSystem` / `AnimationSystem` / `RenderSystem` | 既存 | — |
 
 - 依存は `EntityContext::AddSystem<T, 先に動く System...>` と `AddDependency` で、この表の順に一列につなぐ
@@ -198,7 +199,7 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 - 床と壁のメッシュを `RegisterInstancedMesh` で登録する名前は、`md_` で始める。登録は名前で共有され、同じ名前なら
   前に登録したメッシュが返る(`Engine/設計書/README.md` の既知の課題「`InstancedStaticMesh::RegisterFromData` は…」)。
   プロトタイプの箱は形が 1 つなので困らないが、ダンジョンごとに形を変えるときは名前にダンジョン ID を含める。
-- System の中で作る / 消すものは、**弾・頭上の文字の作成と、敵・弾・文字の破棄だけ**で、すべて
+- System の中で作る / 消すものは、**弾・頭上の文字・魔法の演出(`cast` / `hit` / `area`)の作成と、敵・弾・文字・演出の破棄だけ**で、すべて
   遅延コマンド(`RequestDestroyEntity` 等)で行う(`cpp-gamedev` の architecture.md §5)。
   攻撃の判定はエンティティを作らない(`AttackIntent`)ので、遅延の影響を受けない。
 - `CombatSystem` は `AttackIntent` と弾の両方を受けるので、ダメージの出口は 1 か所になる。
@@ -259,7 +260,7 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 AquaDash の `DestroyStageWorld`(`Game/Application/Flow/AquaDashStates.cpp`)と同じ手順で行う。
 
 1. 一覧のハンドルを `RequestDestroyEntity` する。System が途中で作った弾・文字も、
-   `ProjectileComponent` / `FloatingTextComponent` を持つものをすべて同じく積む(一覧に入っていないため)。
+   `ProjectileComponent` / `FloatingTextComponent` / `EffectComponent` を持つものをすべて同じく積む(一覧に入っていないため)。
 2. `DungeonSessionComponent` のデータとハンドルを空にする。
 3. レンダースレッドを止めて GPU を待ってから、`EntityContext::FlushPendingCommands()` で破棄を確定する
    (描画中のフレームが参照しているバッファを消さないため)。
