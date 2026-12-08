@@ -120,8 +120,8 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
 | `StairsComponent` | なし(印) | 階段 |
 | `FloatingTextComponent` | 文字(ダメージ数値 / 「無効」)、ワールド座標、残り時間 | 敵の頭上に出る文字。表示はメインスレッドの UI が読んで出す([04 §2](04_UI設計.md)) |
 
-- **倒れた敵と、当たって消えた弾**は、破棄の遅延コマンドを積むのと同時に「倒れた」「消えた印」を立てる。
-  破棄が反映されるまでの間(同じフレームの後ろの System)は、どの System もこの印の付いたものを無視する。
+- **当たって消えた弾**は、破棄の遅延コマンドを積むのと同時に「消えた印」を立てる。**倒れた敵**は、「倒れた印」を立てて撃破の猶予(0.25 秒。[08](08_戦闘の手応え設計.md) §2.3)の間は残し、見た目を縮めたあと `EnemyAISystem` が破棄を積む(結果が出たあとも進める)。
+  破棄が反映されるまでの間(弾は同じフレームの後ろの System、敵は猶予の間)は、どの System もこの印の付いたものを無視する。
   扉の「部屋の敵が全滅」も、倒れた印の無い敵を数える。
 - 見た目は既存の Component を使う。
   - 主人公: `SkeletalMeshComponent` + `AnimationComponent`(`Assets/animData/idle.tka`・`walk.tka`・`run.tka`)。
@@ -181,7 +181,7 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 | 3 | `EnemyAISystem` | 敵の状態機械([01 §2.3](01_ゲームルール設計.md))。攻撃のとき自分の `AttackIntent` に書く | Mover(敵)、AttackIntent(敵)、Enemy(状態) |
 | 4 | `MovementSystem` | Mover の速度で動かし、マス目で押し戻す(§4)。敵どうしの押し合い | Transform |
 | 5 | `ProjectileSystem` | 弾を動かす。壁 → 消えた印 + 破棄の遅延コマンド | Projectile、Transform(弾) |
-| 6 | `CombatSystem` | 全員の `AttackIntent` と、消えていない弾の命中を集めてダメージを決める(相性 → 0 / 通る)。HP を減らし、ひるみ・無敵を付け、文字を出す(作成の遅延コマンド)。命中した弾 → 消えた印 + 破棄。撃破 → 倒れた印 + 破棄、経験値を足す(`rules::AddExp`)→ レベルアップの通知。読んだ `AttackIntent` を「なし」に戻す | Enemy(HP・ひるみ・倒れた)、PlayerStats、AttackIntent、Projectile(消えた印)、Notification、DungeonResult(撃破数) |
+| 6 | `CombatSystem` | 全員の `AttackIntent` と、消えていない弾の命中を集めてダメージを決める(相性 → 0 / 通る)。HP を減らし、ひるみ・無敵を付け、文字を出す(作成の遅延コマンド)。命中した弾 → 消えた印 + 破棄。撃破 → 倒れた印 + 撃破の猶予(破棄は `EnemyAISystem` が猶予のあとに積む)、経験値を足す(`rules::AddExp`)→ レベルアップの通知。読んだ `AttackIntent` を「なし」に戻す | Enemy(HP・ひるみ・倒れた)、PlayerStats、AttackIntent、Projectile(消えた印)、Notification、DungeonResult(撃破数) |
 | 7 | `PlayerHealthSystem` | プレイヤーの HP が 0 → 結果を `Dead` に | DungeonResult(結果) |
 | 8 | `InteractSystem` | プレイヤーの近くの宝箱 / 階段に調べる入力があれば処理。宝箱 → `rules::AcquireMagic` → 通知。階段 → `StairsComponent` の近くにいる印を立てる | Chest、MagicInventory、PlayerStats(MP 回復)、Notification |
 | 9 | `StairsSystem` | 階段で調べた印があり、結果が `None` で HP が 1 以上 → 結果を `Cleared` に | DungeonResult(結果) |

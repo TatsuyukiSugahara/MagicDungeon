@@ -460,9 +460,25 @@ def enemy_guard(enemy, color, attribute):
     ])
 
 
+def enemy_defeat(enemy, color, attribute):
+    s = enemy["scale"]
+    spark = enemy_spark_color(color, attribute)
+    return particle("%s_Defeat" % enemy["id"], [
+        flash("flash", s * 3.5, 0.2, glow(color, 0.6)),
+        burst("burst", 60, between(0.3, 0.6), between(3.0, 8.0), const(0.18), spark, {"type": "Sphere", "radius": s * 0.4}, gravity=0.8),
+        burst("ring", 36, const(0.4), const(s * 10.0), const(0.16), spark, {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
+        # 体が崩れる煙(属性色の柔らかい大粒。ゆっくり上へ)
+        burst("puff", 14, between(0.4, 0.65), between(0.5, 1.5), const(s * 0.9), color, {"type": "Sphere", "radius": s * 0.3}, gravity=-0.3,
+              grad=gradient([(0.0, glow(color, 0.4)), (1.0, color)], [(0.0, 0.8), (1.0, 0.0)])),
+        # 昇って消える光の粒
+        burst("motes", 24, between(0.5, 0.65), between(0.2, 0.8), const(0.1), spark, {"type": "Sphere", "radius": s * 0.5}, gravity=-1.0),
+    ])
+
+
 ENEMY_RECIPES = {
     "Hit": enemy_hit,
     "Guard": enemy_guard,
+    "Defeat": enemy_defeat,
 }
 
 

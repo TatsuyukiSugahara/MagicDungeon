@@ -70,15 +70,73 @@ namespace app
 					mover->velocity.Set(dx / distance * actualSpeed, 0.0f, dz / distance * actualSpeed);
 					mover->yaw = std::atan2(dx, dz);
 				}
+
+				/**
+				 * 倒れた敵(Defeated)の縮みと破棄(08 §2.4)。defeatTimer を減らし、見た目を def.scale × t 倍にして明るい色にする。
+				 * 0 になったら破棄を 1 回だけ積む。敵表が引けなくても破棄は積む。
+				 */
+				void UpdateDefeated(const DungeonSessionComponent* session)
+				{
+					auto&       context = aq::ecs::EntityContext::Get();
+					const float dt      = aq::Engine::GetDeltaTime();
+
+					aq::ecs::Foreach<EnemyComponent, MoverComponent, aq::ecs::TransformComponent, aq::ecs::BoxStaticMeshComponent>(
+						[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover,
+						    aq::ecs::TransformComponent* transform, aq::ecs::BoxStaticMeshComponent* boxMesh)
+						{
+							if (enemy->state != EnemyState::Defeated) { return; }
+
+							mover->velocity    = aq::math::Vector3::Zero;
+							enemy->defeatTimer = std::fmax(0.0f, enemy->defeatTimer - dt);
+
+							const EnemyDef* def = nullptr;
+							if (session != nullptr && session->enemyTable
+							 && enemy->defIndex >= 0 && enemy->defIndex < static_cast<int32_t>(session->enemyTable->enemies.size())) {
+								def = &session->enemyTable->enemies[static_cast<uint32_t>(enemy->defIndex)];
+							}
+
+							if (def != nullptr) {
+								// 縮み(t は 1 → 0)。箱の足元が地面に着くよう y は scale の半分。
+								const float t     = std::fmin(1.0f, enemy->defeatTimer / ENEMY_DEFEAT_TIME);
+								const float scale = def->scale * t;
+								transform->scale.Set(scale, scale, scale);
+								transform->position.y = scale * 0.5f;
+
+								if (enemy->colorState != EnemyColorState::Defeat) {
+									boxMesh->SetColor(enemy->attribute == Attribute::Light ? ENEMY_HIT_COLOR_LIGHT : ENEMY_HIT_COLOR);
+									enemy->colorState = EnemyColorState::Defeat;
+								}
+							}
+
+							if (enemy->defeatTimer <= 0.0f && !enemy->removeRequested) {
+								enemy->removeRequested = true;
+								context.RequestDestroyEntity(entity.GetHandle());
+								if (def != nullptr) {
+									aq::StartupMarkf("[md] enemy: removed %s#%d", def->id.c_str(), enemy->enemyIndex);
+								}
+							}
+						});
+				}
 			}
 
 
 			void EnemyAISystem::Update()
 			{
-				if (!IsGameplayActive()) { return; }
-
 				auto&       context = aq::ecs::EntityContext::Get();
 				const auto* session = context.GetSingletonComponent<const DungeonSessionComponent>();
+
+				// 撃破の縮みと破棄は、結果が出たあとも進める(結果画面の後ろに縮みかけの敵を残さない)。
+				// 止めるのは魔法メニュー中(一時停止で、結果がまだ出ていない)だけ(EffectSystem と同じ。08 §2.4)。
+				{
+					const auto* result     = context.GetSingletonComponent<const DungeonResultComponent>();
+					const bool  noResult   = (result == nullptr) || (result->result == DungeonResult::None);
+					const bool  menuPaused = (session != nullptr) && session->gameplayPaused && noResult;
+					if (!menuPaused) {
+						UpdateDefeated(session);
+					}
+				}
+
+				if (!IsGameplayActive()) { return; }
 				if (session == nullptr || !session->enemyTable) { return; }
 
 				const EnemyTable&     enemyTable     = *session->enemyTable;
@@ -102,7 +160,7 @@ namespace app
 					[&](const aq::ecs::Entity&, EnemyComponent* enemy, MoverComponent* mover, AttackIntentComponent* intent,
 					    aq::ecs::TransformComponent* transform, aq::ecs::BoxStaticMeshComponent* boxMesh)
 					{
-						// 倒れた敵は破棄の反映を待つだけ(02 §3.3)。
+						// 倒れた敵の縮みと破棄は UpdateDefeated が進める(結果が出たあとも動かすため、ここでは何もしない)。
 						if (enemy->state == EnemyState::Defeated) {
 							mover->velocity = aq::math::Vector3::Zero;
 							return;
@@ -219,7 +277,7 @@ namespace app
 						transform->scale.Set(def.scale * wide, def.scale * narrow, def.scale * wide);
 						transform->position.y = transform->scale.y * 0.5f;
 
-						// 色の優先順位は 被弾 > 予備動作の点滅 > 属性色(撃破は先頭で return 済み)。変わるときだけ書く。
+						// 色の優先順位は 被弾 > 予備動作の点滅 > 属性色(撃破は先頭で return 済みで、UpdateDefeated が書く)。変わるときだけ書く。
 						EnemyColorState colorState = EnemyColorState::Base;
 						if (enemy->hitTimer > 0.0f) {
 							colorState = enemy->hitGuarded ? EnemyColorState::Guard : EnemyColorState::Hit;

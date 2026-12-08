@@ -226,11 +226,12 @@ namespace app
 
 					// ダメージ 0 では倒れない(経験値・撃破も起きない)。生きている敵の HP は 1 以上なので、通ったときだけ 0 になりうる。
 					if (dealt > 0 && enemy.hp <= 0) {
-						// 倒れた印を立て、同時に破棄を積む(反映はこのフレームの System がすべて終わったあと)。
+						// 倒れた印を立てる。破棄は EnemyAISystem が、縮みの猶予(defeatTimer)が尽きてから積む(08 §2.4)。
 						enemy.state              = EnemyState::Defeated;
 						enemy.stateTimer         = 0.0f;
+						enemy.defeatTimer        = ENEMY_DEFEAT_TIME;
 						target.mover->velocity   = aq::math::Vector3::Zero;
-						context.RequestDestroyEntity(target.handle);
+						RequestFx(def.fx.defeat, FxKind::EnemyDefeat, def.id.c_str(), fxPosition, 0.0f);
 						result->killCount += 1;
 						aq::StartupMarkf("[md] defeated: %s#%d", def.id.c_str(), enemy.enemyIndex);
 

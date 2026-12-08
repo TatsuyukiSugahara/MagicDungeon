@@ -17,7 +17,7 @@ namespace app
 				Windup,     // 攻撃の予備動作(点滅する)
 				Attack,     // 攻撃(予備動作の終わりに当たりを出したフレームの次で追跡へ戻る)
 				Stagger,    // ひるみ
-				Defeated,   // 倒れた(破棄の遅延コマンドを積んだ印。どの System も無視する)
+				Defeated,   // 倒れた印。見た目を縮めて消すまでの猶予(defeatTimer)の間は残り、EnemyAISystem が破棄を積む
 			};
 
 
@@ -28,7 +28,12 @@ namespace app
 				Flash,   // 予備動作の点滅の色
 				Hit,     // 被弾の明るい色
 				Guard,   // 無効(相性が合わない)の青灰色
+				Defeat,  // 撃破の縮みの明るい色(被弾の明るい色と同じ)
 			};
+
+
+			/** 撃破の縮みの長さ [秒](CombatSystem が defeatTimer に入れ、EnemyAISystem が減らす。08 §2.4) */
+			static constexpr float ENEMY_DEFEAT_TIME = 0.25f;
 
 
 
@@ -87,6 +92,12 @@ namespace app
 
 				/** 今 BoxStaticMeshComponent に書いている色の種類(色を変えるときだけ SetColor するため) */
 				EnemyColorState colorState = EnemyColorState::Base;
+
+				/** 撃破の縮みの残り時間 [秒](CombatSystem が ENEMY_DEFEAT_TIME を入れ、EnemyAISystem が減らす。0 で破棄を積む) */
+				float defeatTimer = 0.0f;
+
+				/** 破棄の遅延コマンドを積んだか(2 回積まないため) */
+				bool removeRequested = false;
 
 
 			public:
