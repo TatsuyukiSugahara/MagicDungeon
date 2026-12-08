@@ -10,6 +10,7 @@
 #include "AttributeTable.h"
 #include "MagicTable.h"
 #include "DungeonData.h"
+#include "Types.h"
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -1361,6 +1362,81 @@ static void TestCanReachStairs()
 }
 
 
+// ---- T15 グループのビット(06 §1) ------------------------------------------
+static void TestGroupBits()
+{
+	Section("T15 グループのビット(Types.h)");
+	using namespace app::md::group;
+
+	// 1 ビットずつで、互いに重ならない(static_assert と同じことを実行時にも確かめる)
+	const aq::ecs::GroupMask bits[] = { PLAYER, ENEMY, PROJECTILE, GAMEPLAY };
+	aq::ecs::GroupMask used = 0;
+	for (const aq::ecs::GroupMask bit : bits)
+	{
+		CHECK(bit != 0 && (bit & (bit - 1)) == 0);
+		CHECK((used & bit) == 0);
+		used |= bit;
+	}
+	CHECK(aq::ecs::GroupMasksAreUnique({ PLAYER, ENEMY, PROJECTILE, GAMEPLAY }));
+	CHECK(!aq::ecs::GroupMasksAreUnique({ PLAYER, PLAYER }));
+
+	// 「対象」は 0〜7、「処理」は 8〜15(アプリの規則)
+	CHECK(GetBitIndex(PLAYER) <= 7 && GetBitIndex(ENEMY) <= 7 && GetBitIndex(PROJECTILE) <= 7);
+	CHECK(GetBitIndex(GAMEPLAY) >= 8 && GetBitIndex(GAMEPLAY) <= 15);
+
+	// まとまりの中身
+	CHECK(ACTORS == (PLAYER | ENEMY | PROJECTILE));
+	CHECK(PAUSE_GAMEPLAY == (GAMEPLAY | PLAYER | ENEMY | PROJECTILE));
+}
+
+
+// ---- T16 押し合い(SeparatePair。06 §4) ------------------------------------
+static void TestSeparatePair()
+{
+	Section("T16 押し合い(SeparatePair)");
+	const float R = 0.4f;
+
+	// 重なっていなければ動かさない
+	{
+		const auto r = rules::SeparatePair(0.0f, 0.0f, R, false, 1.0f, 0.0f, R, false);
+		CHECK(r.aMoveX == 0.0f && r.aMoveZ == 0.0f && r.bMoveX == 0.0f && r.bMoveZ == 0.0f);
+	}
+
+	// 両方動ける → 重なり(0.8 - 0.5 = 0.3)の半分ずつ、反対向きに
+	{
+		const auto r = rules::SeparatePair(0.0f, 0.0f, R, false, 0.5f, 0.0f, R, false);
+		CHECK(Near(r.aMoveX, -0.15f) && Near(r.aMoveZ, 0.0f));
+		CHECK(Near(r.bMoveX,  0.15f) && Near(r.bMoveZ, 0.0f));
+	}
+
+	// A だけ止まっている → A は 0、B が全量
+	{
+		const auto r = rules::SeparatePair(0.0f, 0.0f, R, true, 0.0f, 0.5f, R, false);
+		CHECK(r.aMoveX == 0.0f && r.aMoveZ == 0.0f);
+		CHECK(Near(r.bMoveX, 0.0f) && Near(r.bMoveZ, 0.3f));
+	}
+
+	// B だけ止まっている → B は 0、A が全量
+	{
+		const auto r = rules::SeparatePair(0.0f, 0.0f, R, false, 0.5f, 0.0f, R, true);
+		CHECK(Near(r.aMoveX, -0.3f) && Near(r.aMoveZ, 0.0f));
+		CHECK(r.bMoveX == 0.0f && r.bMoveZ == 0.0f);
+	}
+
+	// 両方止まっている → どちらも動かさない
+	{
+		const auto r = rules::SeparatePair(0.0f, 0.0f, R, true, 0.5f, 0.0f, R, true);
+		CHECK(r.aMoveX == 0.0f && r.aMoveZ == 0.0f && r.bMoveX == 0.0f && r.bMoveZ == 0.0f);
+	}
+
+	// ちょうど同じ位置 → B を +X、A を -X に(重なりは半径の合計)
+	{
+		const auto r = rules::SeparatePair(1.0f, 1.0f, R, false, 1.0f, 1.0f, R, false);
+		CHECK(Near(r.aMoveX, -0.4f) && Near(r.bMoveX, 0.4f) && Near(r.aMoveZ, 0.0f) && Near(r.bMoveZ, 0.0f));
+	}
+}
+
+
 int32_t main(int32_t argc, char** argv)
 {
 	std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -1397,6 +1473,8 @@ int32_t main(int32_t argc, char** argv)
 	TestCanDamageSwap();
 	TestAttributeTable();
 	TestCanReachStairs();
+	TestGroupBits();
+	TestSeparatePair();
 
 	std::printf("\n%d 項目中 %d 件失敗\n", g_checkCount, g_failCount);
 	return g_failCount == 0 ? 0 : 1;

@@ -64,6 +64,30 @@ namespace app
 			                                     const float x, const float z,
 			                                     const float moveX, const float moveZ,
 			                                     const float radius);
+
+
+			/**
+			 * 2 つの円を離す量(押し合い。01 §2.3)
+			 */
+			struct PairSeparation
+			{
+				float aMoveX = 0.0f;  // A の移動量 X [m]
+				float aMoveZ = 0.0f;  // A の移動量 Z [m]
+				float bMoveX = 0.0f;  // B の移動量 X [m]
+				float bMoveZ = 0.0f;  // B の移動量 Z [m]
+			};
+
+
+			/**
+			 * 重なった 2 つの円(敵どうし)を離す量を決める(06 §4)。重なっていなければ全部 0。
+			 * 両方動ける → 重なりの半分ずつ / 片方だけ止まっている → 止まっている方は 0、動ける方が全量 / 両方止まっている → 全部 0。
+			 * ちょうど同じ位置なら、決まった向き(B を +X)に離す(結果を毎回同じにするため)。
+			 * マス目での押し戻しはしない(呼び出し側が ResolveCircleVsGrid に渡す)。状態を持たない純粋な関数。
+			 * @param aFrozen A が止まっている(ヒットストップ)か
+			 * @param bFrozen B が止まっているか
+			 */
+			PairSeparation SeparatePair(const float ax, const float az, const float aRadius, const bool aFrozen,
+			                            const float bx, const float bz, const float bRadius, const bool bFrozen);
 		}
 	}
 }

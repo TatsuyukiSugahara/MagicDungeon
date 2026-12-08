@@ -51,6 +51,7 @@
     <ClInclude Include="Application\UI\MagicDungeonScreens.h" />
     <ClInclude Include="Application\stdafx.h" />
     <ClInclude Include="Application\Utility.h" />
+    <ClInclude Include="Application\Types.h" />
     <ClInclude Include="Application\Data\DungeonData.h" />
     <ClInclude Include="Application\ECS\DungeonObjectComponents.h" />
     <ClInclude Include="Application\ECS\DungeonSessionComponent.h" />

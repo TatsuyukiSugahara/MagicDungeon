@@ -1,5 +1,6 @@
 #pragma once
 #include "Data/GrowthTable.h"
+#include "Types.h"
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -88,6 +89,9 @@ namespace app
 				ecsComponent(app::md::ecs::PlayerComponent);
 
 			public:
+				/** このコンポーネントを持つエンティティのグループ(06 §1)。一時停止・ヒットストップの対象になる */
+				static constexpr aq::ecs::GroupMask EntityGroupBits = group::PLAYER;
+
 				/** 前回ログに出したマス(地図の x, y)。-1 はまだ出していない */
 				int32_t loggedTileX = -1;
 				int32_t loggedTileY = -1;

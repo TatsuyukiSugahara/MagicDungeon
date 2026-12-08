@@ -86,7 +86,8 @@ namespace app
 					}
 				}
 
-				aq::ecs::Foreach<EnemyComponent, MoverComponent, AttackIntentComponent, aq::ecs::TransformComponent, aq::ecs::BoxStaticMeshComponent>(
+				// 止まっている敵は考えない・攻撃しない(06 §4)
+				aq::ecs::ForeachActive<EnemyComponent, MoverComponent, AttackIntentComponent, aq::ecs::TransformComponent, aq::ecs::BoxStaticMeshComponent>(
 					[&](const aq::ecs::Entity&, EnemyComponent* enemy, MoverComponent* mover, AttackIntentComponent* intent,
 					    aq::ecs::TransformComponent* transform, aq::ecs::BoxStaticMeshComponent* boxMesh)
 					{

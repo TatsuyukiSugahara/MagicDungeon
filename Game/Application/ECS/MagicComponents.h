@@ -1,6 +1,7 @@
 #pragma once
 #include "Data/AttributeTable.h"
 #include "Rules/Magic.h"
+#include "Types.h"
 #include <cstdint>
 
 
@@ -64,6 +65,9 @@ namespace app
 				ecsComponent(app::md::ecs::ProjectileComponent);
 
 			public:
+				/** このコンポーネントを持つエンティティのグループ(06 §1)。一時停止・ヒットストップの対象になる */
+				static constexpr aq::ecs::GroupMask EntityGroupBits = group::PROJECTILE;
+
 				/** 魔法(MagicTable の添字) */
 				int32_t magicIndex = -1;
 

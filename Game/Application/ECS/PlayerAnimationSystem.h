@@ -1,4 +1,5 @@
 #pragma once
+#include "Types.h"
 
 
 namespace app
@@ -22,6 +23,9 @@ namespace app
 			{
 			public:
 				void Update() override;
+
+				/** 一時停止(PAUSE_GAMEPLAY)の間は Update を呼ばない(06 §3。止まっている間にする仕事が無い System) */
+				aq::ecs::GroupMask GetGroupBits() const override { return group::GAMEPLAY; }
 			};
 		}
 	}

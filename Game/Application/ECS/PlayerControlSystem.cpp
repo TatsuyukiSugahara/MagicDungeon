@@ -200,8 +200,9 @@ namespace app
 				const float rightX   = std::cos(cameraYaw);
 				const float rightZ   = -std::sin(cameraYaw);
 
-				aq::ecs::Foreach<PlayerComponent, PlayerInputComponent, MoverComponent, PlayerStatsComponent, AttackIntentComponent,
-				                 MagicInventoryComponent, NotificationComponent, aq::ecs::TransformComponent, aq::ecs::SkeletalMeshComponent>(
+				// 止まっている(ヒットストップの)間は入力・クールダウン・MP 回復・無敵時間を進めない(06 §4)
+				aq::ecs::ForeachActive<PlayerComponent, PlayerInputComponent, MoverComponent, PlayerStatsComponent, AttackIntentComponent,
+				                       MagicInventoryComponent, NotificationComponent, aq::ecs::TransformComponent, aq::ecs::SkeletalMeshComponent>(
 					[&](const aq::ecs::Entity&, PlayerComponent*, PlayerInputComponent* playerInput, MoverComponent* mover,
 					    PlayerStatsComponent* stats, AttackIntentComponent* intent, MagicInventoryComponent* magicInventory,
 					    NotificationComponent* notification, aq::ecs::TransformComponent* transform,

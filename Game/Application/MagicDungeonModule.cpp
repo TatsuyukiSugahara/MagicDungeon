@@ -15,6 +15,7 @@
 #include "ECS/ProjectileSystem.h"
 #include "ECS/StairsSystem.h"
 #include "Flow/DungeonFlow.h"
+#include "Types.h"
 #include "Component/AnimationComponentSystem.h"
 #include "UI/Font/FontAssetCache.h"
 
@@ -56,6 +57,9 @@ namespace app
 		bool MagicDungeonModule::OnInitialize(aq::AppHost& host)
 		{
 			GameInput::Initialize();
+
+			// グループのビットにデバッグ表示用の名前を付ける(06 §1)
+			group::RegisterGroupNames();
 
 			// 画面のフォントと背景テクスチャの先読み。未ロードの間はテキストが描画されないので、早く始めておく。
 			// 状態機械の生成と開始は OnPlayBegin。

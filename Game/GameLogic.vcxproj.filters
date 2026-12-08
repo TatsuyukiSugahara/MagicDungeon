@@ -120,6 +120,7 @@
     <ClInclude Include="Application\GameAction.h" />
     <ClInclude Include="Application\GameInput.h" />
     <ClInclude Include="Application\MagicDungeonModule.h" />
+    <ClInclude Include="Application\Types.h" />
     <ClInclude Include="Application\Flow\DungeonFlow.h">
       <Filter>Flow</Filter>
     </ClInclude>
