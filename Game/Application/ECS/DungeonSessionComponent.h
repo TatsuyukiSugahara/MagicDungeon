@@ -4,6 +4,7 @@
 #include "Data/EnemyTable.h"
 #include "Data/GrowthTable.h"
 #include "Data/MagicTable.h"
+#include "Resource/ParticleSystemData.h"
 #include "Rules/GridCollision.h"
 #include <cstdint>
 #include <memory>
@@ -41,6 +42,9 @@ namespace app
 
 				/** 読み込んだ相性表(Attribute.json。相性と表示色)。ワールドが無い間は空 */
 				std::shared_ptr<const AttributeTable> attributeTable;
+
+				/** 先読みした魔法のエフェクトの .particle(06 D-9。撃った瞬間にロード待ちが起きないよう保持する) */
+				std::vector<aq::res::RefParticleSystemResource> fxResources;
 
 				/** 魔法ごとの属性(MagicTable の添字で引く。MagicDef::attribute を読み込みのあとで ParseAttribute したもの) */
 				std::vector<Attribute> magicAttributes;

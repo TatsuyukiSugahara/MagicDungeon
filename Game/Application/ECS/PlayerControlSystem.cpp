@@ -4,6 +4,8 @@
 #include "ECS/DungeonObjectComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
+#include "ECS/MagicFxHelper.h"
+#include "Component/ParticleComponentSystem.h"
 #include "ECS/PlayerComponents.h"
 #include "Rules/Magic.h"
 #include <algorithm>
@@ -70,7 +72,7 @@ namespace app
 				/**
 				 * 弾の作成を遅延コマンドで積む(System の中では CreateEntity しない。02 §6)。
 				 * 作られるのはこのフレームの System がすべて終わったあと(02 §0)なので、撃った次のフレームから飛ぶ。
-				 * 見た目は属性色の小さな箱(大きさは radius × 2)。
+				 * 見た目は、fx.body があればそのパーティクル(箱は付けない。06 D-5)、なければ属性色の小さな箱(大きさは radius × 2)。
 				 */
 				void RequestProjectile(const MagicDef& def, const int32_t magicIndex, const Attribute attribute,
 				                       const aq::math::Vector4& color, const float magicStat,
@@ -84,6 +86,39 @@ namespace app
 					const float             range = def.range;
 					const float             rad   = def.radius;
 
+					// 弾の中身(箱の弾とパーティクルの弾で同じ)
+					auto setupProjectile = [=](ProjectileComponent* projectile)
+					{
+						projectile->magicIndex     = magicIndex;
+						projectile->attribute      = attribute;
+						projectile->power          = power;
+						projectile->magicStat      = magicStat;
+						projectile->velocityX      = dirX * speed;
+						projectile->velocityZ      = dirZ * speed;
+						projectile->radius         = rad;
+						projectile->remainingRange = range;
+						projectile->consumed       = false;
+					};
+
+					if (def.fx.body.IsSet()) {
+						const std::string file = def.fx.body.file;
+						aq::ecs::EntityContext::Get().RequestCreateEntity<aq::ecs::ParticleEmitterComponent, ProjectileComponent>(
+							[=](aq::ecs::Entity entity)
+							{
+								auto* transform  = entity.GetComponent<aq::ecs::TransformComponent>();
+								auto* emitter    = entity.GetComponent<aq::ecs::ParticleEmitterComponent>();
+								auto* projectile = entity.GetComponent<ProjectileComponent>();
+								if (transform == nullptr || emitter == nullptr || projectile == nullptr) { return; }
+
+								transform->position = position;
+								transform->rotation.SetRotation(aq::math::Vector3::Up, yaw);
+								emitter->SetAsset(file.c_str());
+								setupProjectile(projectile);
+							});
+						aq::StartupMarkf("[md] fx: spawn kind=body magic=%s", def.id.c_str());
+						return;
+					}
+
 					aq::ecs::EntityContext::Get().RequestCreateEntity<aq::ecs::BoxStaticMeshComponent, ProjectileComponent>(
 						[=](aq::ecs::Entity entity)
 						{
@@ -96,16 +131,7 @@ namespace app
 							transform->scale.Set(size, size, size);
 							transform->rotation.SetRotation(aq::math::Vector3::Up, yaw);
 							mesh->SetColor(color);
-
-							projectile->magicIndex     = magicIndex;
-							projectile->attribute      = attribute;
-							projectile->power          = power;
-							projectile->magicStat      = magicStat;
-							projectile->velocityX      = dirX * speed;
-							projectile->velocityZ      = dirZ * speed;
-							projectile->radius         = rad;
-							projectile->remainingRange = range;
-							projectile->consumed       = false;
+							setupProjectile(projectile);
 						});
 				}
 
@@ -282,6 +308,13 @@ namespace app
 									const float             pz    = transform->position.z;
 									const aq::math::Vector4 color = GetAttributeColor(attributeTable, attribute);
 
+									// 撃った瞬間の手元のエフェクト(06。形によらず、弾を出す位置と同じ胸のあたり)。
+									RequestMagicFx(def.fx.cast, MagicFxKind::Cast, magicIndex, def.id.c_str(),
+									               aq::math::Vector3(px + forwardX * PROJECTILE_SPAWN_FORWARD,
+									                                 transform->position.y + PROJECTILE_SPAWN_HEIGHT,
+									                                 pz + forwardZ * PROJECTILE_SPAWN_FORWARD),
+									               cameraYaw);
+
 									switch (def.shape) {
 									case MagicShape::Projectile:
 										{
@@ -301,9 +334,14 @@ namespace app
 											intent->angleDeg = def.angle;
 											intentUsed       = true;
 
-											// 演出: 前方の長方形(長さ = 半径、幅 = 扇の端の開き。半円より広い扇は直径まで)。
+											// 演出: fx.area があればそのパーティクル(扇の根元から前方へ)。なければ前方の長方形
+											// (長さ = 半径、幅 = 扇の端の開き。半円より広い扇は直径まで)。
 											const float halfAngle = std::fmin(def.angle, 180.0f) * 0.5f * DEG_TO_RAD;
 											const float width     = 2.0f * def.range * std::sin(halfAngle);
+											if (RequestMagicFx(def.fx.area, MagicFxKind::Area, magicIndex, def.id.c_str(),
+											                   aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), cameraYaw)) {
+												break;
+											}
 											RequestMagicEffect(aq::math::Vector3(px + forwardX * def.range * 0.5f, MAGIC_EFFECT_HEIGHT,
 											                                     pz + forwardZ * def.range * 0.5f),
 											                   aq::math::Vector3(width, MAGIC_EFFECT_THICKNESS, def.range),
@@ -320,7 +358,11 @@ namespace app
 											intent->angleDeg = 0.0f;
 											intentUsed       = true;
 
-											// 演出: 主人公中心の平たい大きな箱(1 辺 = 直径)。
+											// 演出: fx.area があればそのパーティクル。なければ主人公中心の平たい大きな箱(1 辺 = 直径)。
+											if (RequestMagicFx(def.fx.area, MagicFxKind::Area, magicIndex, def.id.c_str(),
+											                   aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), cameraYaw)) {
+												break;
+											}
 											RequestMagicEffect(aq::math::Vector3(px, MAGIC_EFFECT_HEIGHT, pz),
 											                   aq::math::Vector3(def.range * 2.0f, MAGIC_EFFECT_THICKNESS, def.range * 2.0f),
 											                   cameraYaw, color);

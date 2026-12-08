@@ -36,6 +36,7 @@
     <ClCompile Include="Application\ECS\ProjectileSystem.cpp" />
     <ClCompile Include="Application\ECS\InteractSystem.cpp" />
     <ClCompile Include="Application\ECS\EffectSystem.cpp" />
+    <ClCompile Include="Application\ECS\MagicFxHelper.cpp" />
     <ClCompile Include="Application\Data\AttributeTable.cpp" />
     <ClCompile Include="Application\Rules\Attribute.cpp" />
     <ClCompile Include="Application\ECS\DoorSystem.cpp" />
@@ -68,6 +69,7 @@
     <ClInclude Include="Application\ECS\PlayerAnimationSystem.h" />
     <ClInclude Include="Application\ECS\FloatingTextSystem.h" />
     <ClInclude Include="Application\ECS\EffectSystem.h" />
+    <ClInclude Include="Application\ECS\MagicFxHelper.h" />
     <ClInclude Include="Application\ECS\PlayerComponents.h" />
     <ClInclude Include="Application\Rules\GridCollision.h" />
     <ClInclude Include="Application\Data\EnemyTable.h" />

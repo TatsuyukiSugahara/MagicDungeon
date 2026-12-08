@@ -3,6 +3,7 @@
 #include "ECS/CombatComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
+#include "ECS/MagicFxHelper.h"
 #include "ECS/PlayerComponents.h"
 #include "Rules/Attribute.h"
 #include "Rules/Combat.h"
@@ -304,6 +305,7 @@ namespace app
 						// 命中した弾: 消えた印を立て、同時に破棄を積む(02 §3.3)。相性が合わずダメージが 0 の敵に当たっても消える。
 						projectile->consumed = true;
 						context.RequestDestroyEntity(entity.GetHandle());
+						RequestProjectileHitFx(magicTable, projectile->magicIndex, transform->position);
 
 						const int32_t damage = rules::CalcMagicDamage(projectile->power, projectile->magicStat, nearest->def->defense);
 						applyHit(*nearest, damage, projectile->attribute, GetMagicId(magicTable, projectile->magicIndex),

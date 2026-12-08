@@ -100,6 +100,9 @@
     <ClCompile Include="Application\ECS\EffectSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
+    <ClCompile Include="Application\ECS\MagicFxHelper.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
     <ClCompile Include="Application\Data\AttributeTable.cpp">
       <Filter>Data</Filter>
     </ClCompile>
@@ -178,6 +181,9 @@
       <Filter>ECS</Filter>
     </ClInclude>
     <ClInclude Include="Application\ECS\EffectSystem.h">
+      <Filter>ECS</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\ECS\MagicFxHelper.h">
       <Filter>ECS</Filter>
     </ClInclude>
     <ClInclude Include="Application\ECS\PlayerComponents.h">

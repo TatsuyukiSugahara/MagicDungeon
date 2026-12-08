@@ -1311,6 +1311,72 @@ static void TestAttributeTable()
 }
 
 
+// ---- T15 魔法のエフェクト fx(03 §2.1・06) -----------------------------------
+static void TestMagicFx()
+{
+	Section("T15 Magic.json の fx の読み込みと検証");
+
+	const std::string proj = "\"speed\": 10, \"range\": 8, \"radius\": 0.4";
+	const std::string cone = "\"range\": 4, \"angle\": 70";
+	const std::string nova = "\"range\": 3";
+	auto Fx = [](const std::string& body) { return ", \"fx\": { " + body + " }"; };
+	const std::string cast = "\"cast\": { \"file\": \"Assets/A_Cast.particle\", \"lifetime\": 0.5 }";
+	const std::string body = "\"body\": { \"file\": \"Assets/A_Body.particle\" }";
+	const std::string hit  = "\"hit\": { \"file\": \"Assets/A_Hit.particle\", \"lifetime\": 0.8 }";
+	const std::string area = "\"area\": { \"file\": \"Assets/A_Area.particle\", \"lifetime\": 1.0 }";
+
+	// fx が無い(今までどおり)/ 形ごとに使える項目
+	CHECK(LoadsOk(MagicJson(MagicEntry("Fire", "Projectile", proj))));
+	CHECK(LoadsOk(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx(cast + ", " + body + ", " + hit)))));
+	CHECK(LoadsOk(MagicJson(MagicEntry("Wind", "Cone", cone + Fx(cast + ", " + area)))));
+	CHECK(LoadsOk(MagicJson(MagicEntry("Light", "Nova", nova + Fx(area)))));
+	CHECK(LoadsOk(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("")))));
+
+	// 読んだ値
+	{
+		MagicTable t;
+		std::string error;
+		CHECK(LoadMagicTable(WriteTemp("fx_magic.json", MagicJson(MagicEntry("Fire", "Projectile", proj + Fx(cast + ", " + body + ", " + hit)))), t, error));
+		CHECK(t.magics.size() == 1);
+		const MagicFx& fx = t.magics[0].fx;
+		CHECK(fx.cast.IsSet() && fx.cast.file == "Assets/A_Cast.particle" && fx.cast.lifetime == 0.5f);
+		CHECK(fx.body.IsSet() && fx.body.file == "Assets/A_Body.particle" && fx.body.lifetime == 0.0f);
+		CHECK(fx.hit.IsSet() && fx.hit.lifetime == 0.8f);
+		CHECK(!fx.area.IsSet());
+	}
+
+	// 形に使えない項目はエラー
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx(area))), "fx.area"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Wind", "Cone", cone + Fx(body))), "fx.body"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Wind", "Cone", cone + Fx(hit))), "fx.hit"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", nova + Fx(body))), "fx.body"));
+
+	// 知らない項目名・型違い
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("\"cats\": {}"))), "fx.cats"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + ", \"fx\": 1")), "fx"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("\"cast\": 1"))), "fx.cast"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("\"cast\": { \"file\": \"a\", \"lifetime\": 1, \"x\": 1 }"))), "fx.cast.x"));
+
+	// file と lifetime
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("\"cast\": { \"lifetime\": 1 }"))), "fx.cast.file"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("\"cast\": { \"file\": \"\", \"lifetime\": 1 }"))), "fx.cast.file"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("\"cast\": { \"file\": \"a\" }"))), "fx.cast.lifetime"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("\"cast\": { \"file\": \"a\", \"lifetime\": 0 }"))), "fx.cast.lifetime"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("\"hit\": { \"file\": \"a\", \"lifetime\": -1 }"))), "fx.hit.lifetime"));
+	// body に lifetime を書くとエラー
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("\"body\": { \"file\": \"a\", \"lifetime\": 1 }"))), "fx.body.lifetime"));
+
+	// 実際の Magic.json が読める
+	{
+		MagicTable t;
+		std::string error;
+		CHECK(LoadMagicTable(DataPath("Magic.json"), t, error));
+	}
+}
+
+
+
+
 // ---- T14 詰み防止(階段へ届くか) -------------------------------------------
 static void TestCanReachStairs()
 {
@@ -1397,6 +1463,7 @@ int32_t main(int32_t argc, char** argv)
 	TestCanDamageSwap();
 	TestAttributeTable();
 	TestCanReachStairs();
+	TestMagicFx();
 
 	std::printf("\n%d 項目中 %d 件失敗\n", g_checkCount, g_failCount);
 	return g_failCount == 0 ? 0 : 1;

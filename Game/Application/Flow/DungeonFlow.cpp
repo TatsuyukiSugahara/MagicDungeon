@@ -283,7 +283,8 @@ namespace app
 		                              const std::shared_ptr<const EnemyTable>&     enemyTable,
 		                              const std::shared_ptr<const GrowthTable>&    growth,
 		                              const std::shared_ptr<const MagicTable>&     magicTable,
-		                              const std::shared_ptr<const AttributeTable>& attributeTable)
+		                              const std::shared_ptr<const AttributeTable>& attributeTable,
+		                              const std::vector<aq::res::RefParticleSystemResource>& fxResources)
 		{
 			if (!dungeon || !enemyTable || !growth || !magicTable || !attributeTable) { return; }
 
@@ -516,6 +517,7 @@ namespace app
 				session->growth         = growth;
 				session->magicTable     = magicTable;
 				session->attributeTable = attributeTable;
+				session->fxResources    = fxResources;
 				session->playerHandle   = playerHandle;
 				BuildBlockedTiles(data, session->blockedTiles);
 
@@ -581,6 +583,7 @@ namespace app
 				session->growth.reset();
 				session->magicTable.reset();
 				session->attributeTable.reset();
+				session->fxResources.clear();
 				session->magicAttributes.clear();
 				session->playerHandle = aq::ecs::EntityHandle();
 				session->blockedTiles.clear();

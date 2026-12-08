@@ -30,6 +30,18 @@ namespace app
 
 
 
+			/** 魔法のエフェクトの種類(06。Magic.json の fx の項目名と同じ) */
+			enum class MagicFxKind : uint8_t
+			{
+				Cast,   // 撃った瞬間(手元)
+				Body,   // 弾に付いて飛ぶ
+				Hit,    // 弾が消えた位置
+				Area,   // Cone / Nova の発動
+			};
+
+
+
+
 			/**
 			 * 魔法の所持とスロット(02 §3.2・01 §4)。プレイヤーに付ける。
 			 * 中身は rules::MagicInventory(所持魔法リスト・スロット・選択中スロット・魔法ごとの再使用待ち)。
@@ -84,6 +96,9 @@ namespace app
 				/** 残りの射程 [m] */
 				float remainingRange = 0.0f;
 
+				/** body のパーティクルの粒子が初めて 1 以上になったときのログを出したか(06 §5.1) */
+				bool fxAliveLogged = false;
+
 				/**
 				 * 消えた印。壁・射程切れ(ProjectileSystem)か命中(CombatSystem)で、破棄の遅延コマンドと同時に立てる。
 				 * 破棄が反映されるまでの間、どの System もこの印の付いた弾を無視する(02 §3.3)
@@ -115,6 +130,13 @@ namespace app
 
 				/** 破棄の遅延コマンドを積んだか(2 回積まないため) */
 				bool destroyRequested = false;
+
+				/** パーティクルの演出のとき: 種類と魔法(MagicTable の添字)。ログ用(06 §5.1)。箱の演出では使わない */
+				MagicFxKind kind       = MagicFxKind::Cast;
+				int32_t     magicIndex = -1;
+
+				/** 粒子が初めて 1 以上になったときのログを出したか */
+				bool aliveLogged = false;
 
 
 			public:

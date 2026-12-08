@@ -1,4 +1,5 @@
 #pragma once
+#include "Resource/ParticleSystemData.h"
 #include <memory>
 #include <vector>
 
@@ -87,7 +88,8 @@ namespace app
 			                 const std::shared_ptr<const EnemyTable>&     enemyTable,
 			                 const std::shared_ptr<const GrowthTable>&    growth,
 			                 const std::shared_ptr<const MagicTable>&     magicTable,
-			                 const std::shared_ptr<const AttributeTable>& attributeTable);
+			                 const std::shared_ptr<const AttributeTable>& attributeTable,
+			                 const std::vector<aq::res::RefParticleSystemResource>& fxResources);
 
 			/**
 			 * ワールドを壊す(02 §8.3)。一覧のエンティティと、System が途中で作った頭上の文字・弾・演出の破棄を積み、

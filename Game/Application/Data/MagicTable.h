@@ -20,6 +20,29 @@ namespace app
 
 
 		/**
+		 * 魔法のエフェクト 1 つ(03 §2.1、06)。file は `.particle` のパス、lifetime は演出を破棄するまでの秒数(body は 0)。
+		 * file が空なら「指定なし」(今までの箱の見た目)。
+		 */
+		struct MagicFxDef
+		{
+			std::string file;
+			float       lifetime = 0.0f;
+
+			bool IsSet() const { return !file.empty(); }
+		};
+
+
+		/** 魔法のエフェクトの割り当て(03 §2.1)。cast は全形、body / hit は Projectile、area は Cone / Nova */
+		struct MagicFx
+		{
+			MagicFxDef cast;
+			MagicFxDef body;
+			MagicFxDef hit;
+			MagicFxDef area;
+		};
+
+
+		/**
 		 * 魔法 1 種類の定義(03 §2)。ECS・UI・描画に依存しない。
 		 * 使わない項目は 0 のまま(Projectile は speed / range / radius、Cone は range / angle、Nova は range だけ使う)。
 		 */
@@ -36,6 +59,7 @@ namespace app
 			float range = 0.0f;      // Projectile: 射程 / Cone: 扇の半径 / Nova: 円の半径 [m]
 			float radius = 0.0f;     // Projectile: 弾の当たり半径 [m]
 			float angle = 0.0f;      // Cone: 扇の全幅 [度]
+			MagicFx fx;              // エフェクト(省略可。03 §2.1)
 		};
 
 
@@ -64,6 +88,8 @@ namespace app
 		 * attribute は Fire・Wind・Ice・Thunder・Light・Dark のどれか(None は不可)/ shape は Projectile・Cone・Nova /
 		 * 形ごとの必須項目(Projectile: speed・range・radius、Cone: range・angle、Nova: range)/
 		 * power は 0 より大きい、mpCost・cooldown は 0 以上、speed・range・radius・angle は 0 より大きい /
+		 * fx は省略可。あれば、形に使える項目(Projectile: cast・body・hit、Cone / Nova: cast・area)だけで、知らない項目名・使えない項目はエラー。
+		 * 各項目は file(空でない文字列)と lifetime(0 より大きい数)が必須。body は file だけで、lifetime を書いたらエラー /
 		 * 知らない項目名はエラー(綴りの間違いを黙って無視しない)。形に使わない項目を書いてもエラーにはしない(無視する)。
 		 */
 		bool LoadMagicTable(const std::string& path, MagicTable& out, std::string& error);

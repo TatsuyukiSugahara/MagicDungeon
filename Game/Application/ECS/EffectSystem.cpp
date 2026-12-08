@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "EffectSystem.h"
+#include "Component/ParticleComponentSystem.h"
+#include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
+#include "ECS/MagicFxHelper.h"
 
 
 namespace app
@@ -9,25 +12,79 @@ namespace app
 	{
 		namespace ecs
 		{
+			namespace
+			{
+				/** magicIndex から魔法の ID を引く(ログ用。引けなければ "?") */
+				const char* GetMagicId(const DungeonSessionComponent* session, const int32_t magicIndex)
+				{
+					if (session == nullptr || !session->magicTable) { return "?"; }
+					if (magicIndex < 0 || magicIndex >= static_cast<int32_t>(session->magicTable->magics.size())) { return "?"; }
+					return session->magicTable->magics[static_cast<uint32_t>(magicIndex)].id.c_str();
+				}
+			}
+
+
 			void EffectSystem::Update()
 			{
-				// 一時停止中・結果が出たあとも動かす(FloatingTextSystem と同じ。残った演出が消えるように)。
-				// 演出の寿命を持つのはこの System だけ。
 				auto&       context = aq::ecs::EntityContext::Get();
 				const float dt      = aq::Engine::GetDeltaTime();
+				const auto* session = context.GetSingletonComponent<const DungeonSessionComponent>();
+				const auto* result  = context.GetSingletonComponent<const DungeonResultComponent>();
 
-				aq::ecs::Foreach<EffectComponent>([&context, dt](const aq::ecs::Entity& entity, EffectComponent* effect)
+				// 魔法メニュー中(一時停止で、結果がまだ出ていない)だけ寿命を止める。結果が出たあとは進めて、残った演出を消す。
+				const bool noResult   = (result == nullptr) || (result->result == DungeonResult::None);
+				const bool menuPaused = (session != nullptr) && session->gameplayPaused && noResult;
+				const bool active     = IsGameplayActive();
+
+				// 1. 寿命。破棄は遅延コマンドで積む(System の中で即時に消さない。02 §6)。
+				if (!menuPaused) {
+					aq::ecs::Foreach<EffectComponent>([&context, dt](const aq::ecs::Entity& entity, EffectComponent* effect)
+						{
+							if (effect->destroyRequested) { return; }
+
+							effect->remaining -= dt;
+							if (effect->remaining > 0.0f) { return; }
+
+							effect->remaining        = 0.0f;
+							effect->destroyRequested = true;
+							context.RequestDestroyEntity(entity.GetHandle());
+						});
+				}
+
+				// 2. パーティクル: ゲームが動いていない間は止める(粒子の更新も新規放出も止まる。弾の位置に塊ができない)。
+				int32_t emitterCount = 0;
+				aq::ecs::Foreach<aq::ecs::ParticleEmitterComponent>([&](const aq::ecs::Entity&, aq::ecs::ParticleEmitterComponent* emitter)
 					{
-						if (effect->destroyRequested) { return; }
-
-						effect->remaining -= dt;
-						if (effect->remaining > 0.0f) { return; }
-
-						// 破棄は遅延コマンドで積む(System の中で即時に消さない。02 §6)。
-						effect->remaining        = 0.0f;
-						effect->destroyRequested = true;
-						context.RequestDestroyEntity(entity.GetHandle());
+						emitter->SetPlaying(active);
+						++emitterCount;
 					});
+
+				// 3. ログ: 粒子が初めて 1 以上になり、描画のシェーダも読めているとき(自動確認用。書式は固定。06 §5.1)。
+				int32_t effectCount = 0;
+				aq::ecs::Foreach<EffectComponent, aq::ecs::ParticleEmitterComponent>(
+					[&](const aq::ecs::Entity&, EffectComponent* effect, aq::ecs::ParticleEmitterComponent* emitter)
+					{
+						++effectCount;
+						if (effect->aliveLogged || emitter->GetAliveCount() == 0 || !emitter->ShadersReady()) { return; }
+						effect->aliveLogged = true;
+						aq::StartupMarkf("[md] fx: alive kind=%s magic=%s particles=%u shaders=%d", GetMagicFxKindName(effect->kind),
+						                 GetMagicId(session, effect->magicIndex), emitter->GetAliveCount(), emitter->ShadersReady() ? 1 : 0);
+					});
+				aq::ecs::Foreach<ProjectileComponent, aq::ecs::ParticleEmitterComponent>(
+					[&](const aq::ecs::Entity&, ProjectileComponent* projectile, aq::ecs::ParticleEmitterComponent* emitter)
+					{
+						if (projectile->fxAliveLogged || emitter->GetAliveCount() == 0 || !emitter->ShadersReady()) { return; }
+						projectile->fxAliveLogged = true;
+						aq::StartupMarkf("[md] fx: alive kind=body magic=%s particles=%u shaders=%d",
+						                 GetMagicId(session, projectile->magicIndex), emitter->GetAliveCount(), emitter->ShadersReady() ? 1 : 0);
+					});
+
+				// 4. 演出とエミッタの数が変わったとき(破棄漏れの確認用)。
+				if (effectCount != lastEffectCount_ || emitterCount != lastEmitterCount_) {
+					lastEffectCount_  = effectCount;
+					lastEmitterCount_ = emitterCount;
+					aq::StartupMarkf("[md] fx: count effects=%d emitters=%d", effectCount, emitterCount);
+				}
 			}
 		}
 	}

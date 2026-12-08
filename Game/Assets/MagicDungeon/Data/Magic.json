@@ -2,7 +2,8 @@
   "magics": [
     { "id": "FireBall", "name": "ファイアボール", "attribute": "Fire",
       "shape": "Projectile", "power": 12, "mpCost": 4, "cooldown": 0.6,
-      "speed": 14.0, "range": 12.0, "radius": 0.4 },
+      "speed": 14.0, "range": 12.0, "radius": 0.4,
+      "fx": { "body": { "file": "Assets/MagicDungeon/Effects/FireBall_Body.particle" } } },
     { "id": "WindCutter", "name": "ウィンドカッター", "attribute": "Wind",
       "shape": "Cone", "power": 10, "mpCost": 5, "cooldown": 0.8,
       "range": 4.0, "angle": 70.0 },

@@ -1,7 +1,14 @@
 #pragma once
 #include "Flow/DungeonFlow.h"
+#include "Data/AttributeTable.h"
+#include "Data/DungeonData.h"
+#include "Data/EnemyTable.h"
+#include "Data/GrowthTable.h"
+#include "Data/MagicTable.h"
 #include "UI/MagicDungeonScreens.h"
+#include <memory>
 #include <string>
+#include <vector>
 
 
 namespace app
@@ -38,6 +45,16 @@ namespace app
 		private:
 			/** 待ったフレーム数 */
 			int32_t frameCount_ = 0;
+
+			/** JSON を読み終え、魔法のエフェクトの .particle の読み込みを待っている間の持ち物(06 D-9) */
+			bool                                            waitingFx_ = false;
+			std::shared_ptr<DungeonData>                    dungeon_;
+			std::shared_ptr<EnemyTable>                     enemyTable_;
+			std::shared_ptr<GrowthTable>                    growth_;
+			std::shared_ptr<MagicTable>                     magicTable_;
+			std::shared_ptr<AttributeTable>                 attributeTable_;
+			std::vector<aq::res::RefParticleSystemResource> fxResources_;
+			std::vector<std::string>                        fxFiles_;
 
 
 		public:
