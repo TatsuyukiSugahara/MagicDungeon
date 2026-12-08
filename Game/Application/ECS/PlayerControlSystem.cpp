@@ -174,6 +174,26 @@ namespace app
 
 			void PlayerControlSystem::Update()
 			{
+				// 自動確認用: プレイヤーが止まった・動き出したフレームに出す(書式は固定。06 §5)。
+				// 一時停止の間もこの System は呼ばれるので、メニューを開いている間に時限が切れた場合も出る。
+				{
+					auto& context = aq::ecs::EntityContext::Get();
+					aq::ecs::Foreach<PlayerComponent, aq::ecs::TransformComponent>(
+						[&context](const aq::ecs::Entity& entity, PlayerComponent* player, aq::ecs::TransformComponent* transform)
+						{
+							const bool frozen = context.IsFrozen(entity.GetHandle());
+							if (frozen == player->wasFrozen) { return; }
+
+							player->wasFrozen = frozen;
+							aq::StartupMarkf("[md] hitstop-state: player frozen=%d t=%.4f dt=%.4f pos=(%.3f,%.3f)",
+							                 frozen ? 1 : 0,
+							                 static_cast<double>(aq::Engine::GetTotalTime()),
+							                 static_cast<double>(aq::Engine::GetDeltaTime()),
+							                 static_cast<double>(transform->position.x),
+							                 static_cast<double>(transform->position.z));
+						});
+				}
+
 				if (!IsGameplayActive()) {
 					ShowPlayer();
 					return;

@@ -99,6 +99,9 @@ namespace app
 				/** 再生中のアニメ(aqHash32 の名前)。0 は未再生 */
 				uint32_t currentAnimHash = 0;
 
+				/** 前のフレームにヒットストップで止まっていたか(止まった・動き出したフレームのログ用。06 §5) */
+				bool wasFrozen = false;
+
 
 			public:
 				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
