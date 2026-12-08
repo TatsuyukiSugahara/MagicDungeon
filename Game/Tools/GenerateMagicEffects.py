@@ -13,6 +13,7 @@
 """
 import argparse
 import json
+import math
 import os
 import sys
 
@@ -100,31 +101,36 @@ def particle(name, emitters):
 def fireball_body(magic, color):
     radius = magic["radius"]
     # 炎は属性色(赤)そのままでは暗いので、黄〜橙の明るい色を重ねる。属性色は尾の消えぎわの色に使う
-    hot = (1.0, 0.62, 0.18)       # 核
+    hot = (1.0, 0.4, 0.06)        # 核(白く飛ばないよう、赤みのある橙で半透明にする)
     flame = (1.0, 0.45, 0.1)
     return particle("FireBall_Body", [
         # 核: 弾に付いて動く光の玉(Local)。大きさは当たり半径の 2.5 倍
         emitter("core", maxParticles=4,
-                initial={"lifetime": const(0.2), "speed": const(0), "size": const(radius * 2.5), "color": color_value(hot)},
+                initial={"lifetime": const(0.2), "speed": const(0), "size": const(radius * 2.2), "color": color_value(hot, 0.55)},
+                emission={"rateOverTime": const(20)},
+                shape={"enabled": False}),
+        # 外側の赤い熱の輪郭(核より大きく薄い)
+        emitter("halo", maxParticles=4,
+                initial={"lifetime": const(0.2), "speed": const(0), "size": const(radius * 4.0), "color": color_value((1.0, 0.18, 0.03), 0.3)},
                 emission={"rateOverTime": const(20)},
                 shape={"enabled": False}),
         # 炎の尾: 放出後は弾に付いて来ない(World)。黄 → 赤へ変わりながら小さくなって消える
-        emitter("trail", simulationSpace="World", maxParticles=48,
-                gravityModifier=const(-0.1),
-                initial={"lifetime": const(0.35), "speed": between(0.1, 0.5), "size": const(radius * 1.4), "color": color_value((1, 1, 1))},
-                emission={"rateOverTime": const(60)},
-                shape={"type": "Sphere", "radius": radius * 0.3},
+        emitter("trail", simulationSpace="World", maxParticles=96,
+                gravityModifier=const(-0.15),
+                initial={"lifetime": const(0.5), "speed": between(0.1, 0.7), "size": const(radius * 1.8), "color": color_value((1, 1, 1))},
+                emission={"rateOverTime": const(120)},
+                shape={"type": "Sphere", "radius": radius * 0.6},
                 colorOverLifetime={"enabled": True,
                                    "gradient": gradient([(0.0, (1.0, 0.9, 0.45)), (0.4, flame), (1.0, color)],
                                                         [(0.0, 1.0), (1.0, 0.0)])},
                 sizeOverLifetime={"enabled": True, "size": curve([(0.0, 1.0), (1.0, 0.0)])}),
         # 火の粉: 小さな粒が少し上へ散る
-        emitter("sparks", simulationSpace="World", maxParticles=24,
-                gravityModifier=const(-0.2),
-                initial={"lifetime": between(0.3, 0.6), "speed": between(0.5, 1.6), "size": const(radius * 0.3),
+        emitter("sparks", simulationSpace="World", maxParticles=160,
+                gravityModifier=const(-0.3),
+                initial={"lifetime": between(0.3, 0.8), "speed": between(1.0, 4.0), "size": const(radius * 0.5),
                          "color": color_value((1.0, 0.8, 0.3))},
-                emission={"rateOverTime": const(24)},
-                shape={"type": "Sphere", "radius": radius * 0.4},
+                emission={"rateOverTime": const(140)},
+                shape={"type": "Sphere", "radius": radius * 0.8},
                 colorOverLifetime={"enabled": True,
                                    "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 1.0), (1.0, 0.0)])}),
     ])
@@ -164,7 +170,7 @@ def flash(name, size, lifetime, color, blend="Additive"):
 
 def fireball_cast(magic, color):
     return particle("FireBall_Cast", [
-        burst("embers", 12, between(0.15, 0.3), between(1.2, 3.0), const(0.18), (1.0, 0.65, 0.2), {"type": "Sphere", "radius": 0.08}, gravity=-0.2),
+        burst("embers", 24, between(0.2, 0.4), between(1.5, 4.0), const(0.2), (1.0, 0.65, 0.2), {"type": "Sphere", "radius": 0.08}, gravity=-0.2),
         flash("glow", 0.7, 0.2, (1.0, 0.6, 0.15)),
     ])
 
@@ -172,10 +178,11 @@ def fireball_cast(magic, color):
 def fireball_hit(magic, color):
     r = magic["radius"]
     return particle("FireBall_Hit", [
-        flash("flash", r * 5.0, 0.15, (1.0, 0.75, 0.3)),
-        burst("sparks", 24, between(0.3, 0.6), between(2.5, 6.0), const(0.16), (1.0, 0.7, 0.25), {"type": "Sphere", "radius": 0.1}, gravity=0.5,
+        flash("flash", r * 7.0, 0.2, (1.0, 0.6, 0.2)),
+        burst("sparks", 90, between(0.5, 0.68), between(4.0, 11.0), const(0.2), (1.0, 0.7, 0.25), {"type": "Sphere", "radius": 0.1}, gravity=0.5,
               grad=gradient([(0.0, (1.0, 0.9, 0.5)), (1.0, color)], [(0.0, 1.0), (1.0, 0.0)])),
-        burst("smoke", 6, between(0.4, 0.6), between(0.3, 1.0), const(r * 1.6), (0.9, 0.35, 0.1), {"type": "Sphere", "radius": 0.15}, gravity=-0.3,
+        burst("ring", 48, const(0.4), const(r * 20.0), const(0.2), (1.0, 0.55, 0.15), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
+        burst("smoke", 14, between(0.4, 0.6), between(0.5, 1.6), const(r * 2.4), (0.9, 0.35, 0.1), {"type": "Sphere", "radius": 0.15}, gravity=-0.3,
               grad=gradient([(0.0, (1.0, 0.6, 0.2)), (1.0, color)], [(0.0, 0.8), (1.0, 0.0)])),
     ])
 
@@ -185,9 +192,9 @@ def icelance_body(magic, color):
     ice = glow(color, 0.4)
     return particle("IceLance_Body", [
         # 進む向きへ伸びる筋(World。進む向きの小さな初速で、Stretched が向きに沿って伸びる)
-        emitter("streak", simulationSpace="World", maxParticles=40, localRotationEuler=[90, 0, 0],
+        emitter("streak", simulationSpace="World", maxParticles=80, localRotationEuler=[90, 0, 0],
                 initial={"lifetime": const(0.22), "speed": const(2.0), "size": const(r * 2.2), "color": color_value(glow(color, 0.75))},
-                emission={"rateOverTime": const(90)},
+                emission={"rateOverTime": const(160)},
                 shape={"type": "Cone", "angle": 0.5, "radius": 0.01},
                 renderer={"type": "StretchedBillboard", "lengthScale": 3.0, "speedScale": 0.1},
                 colorOverLifetime={"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, ice)], [(0.0, 1.0), (1.0, 0.0)])},
@@ -197,16 +204,16 @@ def icelance_body(magic, color):
                 initial={"lifetime": const(0.2), "speed": const(0), "size": const(r * 3.2), "color": color_value(glow(color, 0.8))},
                 emission={"rateOverTime": const(20)}, shape={"enabled": False}),
         # 氷のかけら(ゆっくり消える)
-        emitter("shards", simulationSpace="World", maxParticles=30,
-                initial={"lifetime": between(0.4, 0.7), "speed": between(0.2, 0.8), "size": const(r * 0.45), "color": color_value((0.85, 0.97, 1.0))},
-                emission={"rateOverTime": const(36)}, shape={"type": "Sphere", "radius": r * 0.5},
+        emitter("shards", simulationSpace="World", maxParticles=140,
+                initial={"lifetime": between(0.4, 0.8), "speed": between(0.5, 1.8), "size": const(r * 0.6), "color": color_value((0.85, 0.97, 1.0))},
+                emission={"rateOverTime": const(160)}, shape={"type": "Sphere", "radius": r * 1.0},
                 colorOverLifetime={"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 1.0), (1.0, 0.0)])}),
     ])
 
 
 def icelance_cast(magic, color):
     return particle("IceLance_Cast", [
-        burst("flakes", 8, between(0.15, 0.25), between(3.0, 6.0), const(0.14), glow(color, 0.7), {"type": "Cone", "angle": 12, "radius": 0.03},
+        burst("flakes", 16, between(0.15, 0.3), between(3.0, 7.0), const(0.16), glow(color, 0.7), {"type": "Cone", "angle": 12, "radius": 0.03},
               rotation=[90, 0, 0]),
         flash("glow", 0.6, 0.2, glow(color, 0.6)),
     ])
@@ -215,8 +222,9 @@ def icelance_cast(magic, color):
 def icelance_hit(magic, color):
     r = magic["radius"]
     return particle("IceLance_Hit", [
-        flash("flash", r * 6.0, 0.15, glow(color, 0.7)),
-        burst("shards", 14, between(0.35, 0.6), between(2.5, 5.0), const(0.12), (0.85, 0.97, 1.0), {"type": "Sphere", "radius": 0.08}, gravity=1.2),
+        flash("flash", r * 8.0, 0.2, glow(color, 0.7)),
+        burst("frost", 40, const(0.4), const(r * 26.0), const(0.18), glow(color, 0.6), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
+        burst("shards", 60, between(0.5, 0.68), between(4.0, 10.0), const(0.16), (0.85, 0.97, 1.0), {"type": "Sphere", "radius": 0.08}, gravity=1.2),
     ])
 
 
@@ -225,24 +233,24 @@ def darkorb_body(magic, color):
     return particle("DarkOrb_Body", [
         # 核: 暗い紫の玉(Alpha)。明るい背景でも見える
         emitter("core", maxParticles=4,
-                initial={"lifetime": const(0.2), "speed": const(0), "size": const(r * 3.0), "color": color_value((0.12, 0.03, 0.2), 0.95)},
+                initial={"lifetime": const(0.2), "speed": const(0), "size": const(r * 2.4), "color": color_value((0.05, 0.0, 0.1), 1.0)},
                 emission={"rateOverTime": const(20)}, shape={"enabled": False},
                 renderer={"type": "Billboard", "texture": "", "blendMode": "Alpha", "sortMode": "None"}),
         # 縁の紫の光(Additive)
         emitter("rim", maxParticles=4,
-                initial={"lifetime": const(0.2), "speed": const(0), "size": const(r * 4.2), "color": color_value(glow(color, 0.2), 0.45)},
+                initial={"lifetime": const(0.2), "speed": const(0), "size": const(r * 4.6), "color": color_value(glow(color, 0.1), 0.35)},
                 emission={"rateOverTime": const(20)}, shape={"enabled": False}),
         # まわりに漂う粒
-        emitter("motes", simulationSpace="World", maxParticles=32,
-                initial={"lifetime": between(0.4, 0.7), "speed": between(0.1, 0.5), "size": const(r * 0.3), "color": color_value(glow(color, 0.5))},
-                emission={"rateOverTime": const(40)}, shape={"type": "Sphere", "radius": r * 1.3, "radiusThickness": 0.2},
+        emitter("motes", simulationSpace="World", maxParticles=180,
+                initial={"lifetime": between(0.4, 0.8), "speed": between(0.5, 1.8), "size": const(r * 0.45), "color": color_value(glow(color, 0.6))},
+                emission={"rateOverTime": const(220)}, shape={"type": "Sphere", "radius": r * 2.2, "radiusThickness": 0.2},
                 colorOverLifetime={"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 1.0), (1.0, 0.0)])}),
     ])
 
 
 def darkorb_cast(magic, color):
     return particle("DarkOrb_Cast", [
-        burst("motes", 10, between(0.2, 0.35), between(0.5, 1.5), const(0.16), glow(color, 0.5), {"type": "Sphere", "radius": 0.15}),
+        burst("motes", 20, between(0.25, 0.4), between(0.8, 2.5), const(0.18), glow(color, 0.6), {"type": "Sphere", "radius": 0.15}),
         flash("glow", 0.8, 0.25, color),
     ])
 
@@ -250,13 +258,30 @@ def darkorb_cast(magic, color):
 def darkorb_hit(magic, color):
     r = magic["radius"]
     return particle("DarkOrb_Hit", [
-        burst("ring", 20, between(0.4, 0.55), between(3.0, 3.6), const(0.22), glow(color, 0.4), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
-        flash("pulse", r * 6.0, 0.3, color),
-        burst("dust", 10, between(0.3, 0.5), between(0.5, 2.0), const(0.14), glow(color, 0.5), {"type": "Sphere", "radius": 0.1}),
+        burst("ring", 70, between(0.45, 0.6), between(5.0, 6.5), const(0.26), glow(color, 0.5), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
+        flash("pulse", r * 8.0, 0.35, color),
+        burst("dust", 50, between(0.5, 0.68), between(1.5, 5.0), const(0.18), glow(color, 0.5), {"type": "Sphere", "radius": 0.1}),
     ])
 
 
 FAN_HEIGHT = 0.9   # 扇の高さ(area の足元の位置からの高さ。胸のあたり)
+VIS_RANGE = 1.15   # 演出が届く距離の倍率(判定の range に対して。設計書の許容差 +20% の内側)
+
+
+def polyline(prefix, pts, seg_time, count, size, color, renderer, grad=None, times=(0.0,), delay0=0.0, step=0.0, spread=2.0, y=FAN_HEIGHT):
+    """水平面の折れ線(pts = [(x, z), ...])をなぞる光の筋。区間ごとに細い円錐を出して、区間の長さを seg_time で進ませる。
+    step > 0 なら区間ごとに出始めを step 秒ずつ遅らせる(先端へ走って行く)。落雷や風の筋に使う"""
+    out = []
+    for i in range(len(pts) - 1):
+        (x0, z0), (x1, z1) = pts[i], pts[i + 1]
+        dx, dz = x1 - x0, z1 - z0
+        length = math.hypot(dx, dz)
+        yaw = math.degrees(math.atan2(dx, dz))
+        out.append(burst("%s%d" % (prefix, i), count, const(seg_time), const(length / seg_time), size, color,
+                         {"type": "Cone", "angle": spread, "radius": 0.02}, rotation=[90, yaw, 0],
+                         local_pos=[x0, y, z0], times=times, grad=grad, renderer=renderer,
+                         delay=delay0 + step * i, duration=max(times) + 0.1))
+    return out
 
 
 def fan_rays(prefix, magic, rays, ray_angle, lifetime_s, count, size, color, times, grad=None, renderer=None, delay=0.0):
@@ -275,56 +300,134 @@ def fan_rays(prefix, magic, rays, ray_angle, lifetime_s, count, size, color, tim
     return out
 
 
+def lcg(seed):
+    """決定的な疑似乱数(0〜1)。乱数のずれで生成物が変わらないよう、種から自前で作る"""
+    x = seed & 0x7FFFFFFF
+    while True:
+        x = (x * 1103515245 + 12345) & 0x7FFFFFFF
+        yield x / 0x7FFFFFFF
+
+
 def windcutter_cast(magic, color):
     return particle("WindCutter_Cast", [
-        burst("flakes", 6, between(0.15, 0.25), between(3.0, 5.0), const(0.14), (0.85, 1.0, 0.9), {"type": "Cone", "angle": 15, "radius": 0.03},
+        burst("flakes", 24, between(0.2, 0.35), between(3.0, 7.0), const(0.18), (0.85, 1.0, 0.9), {"type": "Cone", "angle": 25, "radius": 0.03},
               rotation=[90, 0, 0]),
+        burst("swirl", 16, between(0.25, 0.4), between(0.6, 1.6), const(0.14), (0.7, 1.0, 0.8), {"type": "Sphere", "radius": 0.2}, gravity=-0.2),
+        flash("glow", 0.9, 0.25, (0.7, 1.0, 0.8)),
     ])
 
 
 def windcutter_area(magic, color):
-    streak = {"type": "StretchedBillboard", "lengthScale": 2.5, "speedScale": 0.03}
-    return particle("WindCutter_Area", fan_rays("ray", magic, 7, 3.0, 0.3, 4, const(0.22), (0.75, 1.0, 0.8), (0.0, 0.08), renderer=streak,
-                                                grad=gradient([(0.0, (1, 1, 1)), (1.0, color)], [(0.0, 1.0), (1.0, 0.0)])))
+    r = magic["range"] * VIS_RANGE
+    half = magic["angle"] / 2.0
+    streak = {"type": "StretchedBillboard", "lengthScale": 3.5, "speedScale": 0.03}
+    grad = gradient([(0.0, (1, 1, 1)), (1.0, color)], [(0.0, 1.0), (1.0, 0.0)])
+    out = []
+    # 扇を渦巻く風の筋: 外へ走る S 字の曲線を 7 本。先端へ向かって順に光る
+    for i in range(7):
+        t = i / 6.0
+        base = math.radians(-half + 2.0 * half * t)
+        pts = []
+        for k in range(9):
+            u = k / 8.0
+            ang = base + math.sin(u * math.pi * 2.0 + i) * math.radians(10.0)
+            d = 0.3 + (r - 0.3) * u
+            pts.append((d * math.sin(ang), d * math.cos(ang)))
+        out += polyline("wind%d_" % i, pts, 0.09, 5, const(0.26), (0.8, 1.0, 0.85), streak, grad=grad, times=(0.0, 0.1),
+                        delay0=0.02 * i, step=0.045, spread=3.0)
+    # 扇の奥行き全体に散る砂ぼこり・葉(速さをばらけさせて、手前から奥まで満たす)
+    for j, (frac, n) in enumerate(((0.45, 28), (0.7, 28), (1.0, 28))):
+        out.append(burst("dust%d" % j, n, const(0.7), const(r * frac / 0.7), const(0.3), (0.75, 0.95, 0.75),
+                         {"type": "Cone", "angle": half * 0.9, "radius": 0.05}, rotation=[90, 0, 0],
+                         local_pos=[0, FAN_HEIGHT, 0], delay=0.05 * j, gravity=-0.15,
+                         grad=gradient([(0.0, (1, 1, 1)), (1.0, color)], [(0.0, 0.0), (0.15, 0.9), (1.0, 0.0)])))
+    out.append(burst("leaves", 40, between(0.55, 0.7), const(r * 0.9 / 0.7), const(0.2), (0.55, 1.0, 0.55),
+                     {"type": "Cone", "angle": half * 0.8, "radius": 0.05}, rotation=[90, 0, 0], local_pos=[0, FAN_HEIGHT, 0],
+                     delay=0.1, gravity=0.1))
+    return particle("WindCutter_Area", out)
 
 
 def thunder_cast(magic, color):
-    return particle("Thunder_Cast", [
-        flash("flash", 0.9, 0.15, (1.0, 0.95, 0.5)),
-        burst("sparks", 8, between(0.1, 0.2), between(2.0, 5.0), const(0.1), (1.0, 0.95, 0.6), {"type": "Sphere", "radius": 0.05}),
-    ])
+    out = [flash("flash", 1.6, 0.2, (1.0, 0.95, 0.5)),
+           burst("sparks", 30, between(0.1, 0.3), between(2.5, 7.0), const(0.12), (1.0, 0.95, 0.6), {"type": "Sphere", "radius": 0.05})]
+    # 手元で弾ける小さな稲妻(放射状の折れ線)
+    rnd = lcg(11)
+    stretched = {"type": "StretchedBillboard", "lengthScale": 3.0, "speedScale": 0.02}
+    for i in range(4):
+        base = math.radians(-60 + 40 * i)
+        pts = [(0.0, 0.0)]
+        for k in range(1, 4):
+            ang = base + (next(rnd) - 0.5) * 1.2
+            pts.append((k * 0.35 * math.sin(ang), k * 0.35 * math.cos(ang)))
+        out += polyline("arc%d_" % i, pts, 0.05, 4, const(0.14), (1.0, 0.95, 0.5), stretched, times=(0.0, 0.06), step=0.03, spread=2.0)
+    return particle("Thunder_Cast", out)
 
 
 def thunder_area(magic, color):
-    bolt = {"type": "StretchedBillboard", "lengthScale": 4.0, "speedScale": 0.02}
-    # 0.12 秒の間に 3 回ちらつく。先端に閃光
-    rays = fan_rays("bolt", magic, 5, 1.5, 0.1, 3, const(0.18), (1.0, 0.95, 0.45), (0.0, 0.05, 0.1), renderer=bolt,
-                    grad=gradient([(0.0, (1, 1, 1)), (1.0, color)], [(0.0, 1.0), (1.0, 0.0)]))
-    tip = burst("tip", 1, const(0.15), const(0), const(1.4), (1.0, 0.95, 0.5), {"enabled": False}, space="Local",
-                local_pos=[0, FAN_HEIGHT, magic["range"]], delay=0.08, fade=False)
-    tip["colorOverLifetime"] = {"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 1.0), (1.0, 0.0)])}
-    return particle("Thunder_Area", rays + [tip])
+    r = magic["range"] * VIS_RANGE
+    half = magic["angle"] / 2.0
+    bolt = {"type": "StretchedBillboard", "lengthScale": 5.0, "speedScale": 0.02}
+    grad = gradient([(0.0, (1, 1, 1)), (1.0, color)], [(0.0, 1.0), (1.0, 0.0)])
+    rnd = lcg(7)
+    out = []
+    # 稲妻: 扇の奥へ向かうギザギザの折れ線を 5 本(中心を太く)。0.04 秒ごとに 4 回ちらつく
+    for i, frac in enumerate((-0.8, -0.4, 0.0, 0.4, 0.8)):
+        ang = math.radians(half * frac)
+        n = 8
+        pts = [(0.0, 0.0)]
+        for k in range(1, n + 1):
+            d = r * k / n
+            jit = (next(rnd) - 0.5) * 0.9 * (1.0 if k < n else 0.4)
+            pts.append((d * math.sin(ang) + jit * math.cos(ang), d * math.cos(ang) - jit * math.sin(ang)))
+        size = 0.34 if frac == 0.0 else 0.24
+        out += polyline("bolt%d_" % i, pts, 0.04, 6 if frac == 0.0 else 4, const(size), (1.0, 0.95, 0.5), bolt, grad=grad,
+                        times=(0.0, 0.05, 0.1, 0.15), step=0.02, spread=2.5)
+    # 先端と中ほどの閃光(落雷の光)
+    for j, (dist, size, delay) in enumerate(((1.0, 2.6, 0.14), (0.55, 1.8, 0.1))):
+        tip = burst("flash%d" % j, 1, const(0.25), const(0), const(size), (1.0, 0.95, 0.55), {"enabled": False}, space="Local",
+                    local_pos=[0, FAN_HEIGHT, r * dist], delay=delay, fade=False)
+        tip["colorOverLifetime"] = {"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 1.0), (1.0, 0.0)])}
+        out.append(tip)
+    # 落雷の火花が飛び散って舞う
+    out.append(burst("scatter", 60, between(0.3, 0.6), between(1.5, 5.0), const(0.16), (1.0, 0.95, 0.5), {"type": "Sphere", "radius": 0.15},
+                     local_pos=[0, FAN_HEIGHT, r * 0.85], delay=0.14, space="World", gravity=0.6))
+    out.append(burst("static", 40, between(0.4, 0.7), between(0.5, 2.0), const(0.12), (0.8, 0.9, 1.0), {"type": "Cone", "angle": half, "radius": 0.1},
+                     rotation=[90, 0, 0], local_pos=[0, FAN_HEIGHT, 0], delay=0.05, gravity=-0.1))
+    return particle("Thunder_Area", out)
 
 
 def holy_cast(magic, color):
     return particle("Holy_Cast", [
-        burst("motes", 10, between(0.25, 0.4), between(0.3, 1.2), const(0.14), (1.0, 0.95, 0.75), {"type": "Sphere", "radius": 0.12}, gravity=-0.3),
-        flash("glow", 0.7, 0.25, (1.0, 0.95, 0.75)),
+        burst("motes", 40, between(0.25, 0.4), between(0.5, 2.2), const(0.18), (1.0, 0.95, 0.75), {"type": "Sphere", "radius": 0.15}, gravity=-0.5),
+        burst("ring", 24, const(0.3), const(4.0), const(0.16), (1.0, 0.95, 0.7), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
+        flash("glow", 1.2, 0.3, (1.0, 0.95, 0.75)),
     ])
 
 
 def holy_area(magic, color):
-    r = magic["range"]
+    r = magic["range"] * VIS_RANGE
     gold = (1.0, 0.93, 0.7)
+    white = (1.0, 1.0, 0.92)
     return particle("Holy_Area", [
-        # 床と平行に広がる粒の輪(Circle は XZ 面に出る)。0.5 秒で range へ届く
-        burst("ring", 64, const(0.5), const(r / 0.5), const(0.22), gold, {"type": "Circle", "radius": 0.15, "radiusThickness": 0.0},
+        # 床と平行に広がる粒の輪(Circle は XZ 面に出る)。3 本が少しずつ遅れて range へ届く
+        burst("ring", 128, const(0.5), const(r / 0.5), const(0.26), gold, {"type": "Circle", "radius": 0.15, "radiusThickness": 0.0},
               local_pos=[0, 0.3, 0], duration=0.1),
-        # 少し遅れて、輪の内側から白金の粒が昇る
-        burst("rise", 40, between(0.5, 0.8), const(0), const(0.16), gold, {"type": "Circle", "radius": r * 0.85, "radiusThickness": 1.0},
-              local_pos=[0, 0.1, 0], delay=0.1,
+        burst("ring2", 96, const(0.5), const(r / 0.5 * 0.75), const(0.22), white, {"type": "Circle", "radius": 0.15, "radiusThickness": 0.0},
+              local_pos=[0, 0.25, 0], delay=0.12),
+        burst("ring3", 64, const(0.5), const(r / 0.5 * 0.5), const(0.2), gold, {"type": "Circle", "radius": 0.15, "radiusThickness": 0.0},
+              local_pos=[0, 0.2, 0], delay=0.24),
+        # 円の中から白金の粒が昇って舞う(3 回に分けて出す)
+        burst("rise", 90, between(0.45, 0.65), const(0), const(0.18), gold, {"type": "Circle", "radius": r * 0.9, "radiusThickness": 1.0},
+              local_pos=[0, 0.1, 0], delay=0.1, gravity=-0.9, times=(0.0, 0.12, 0.24),
               grad=gradient([(0.0, (1, 1, 1)), (1.0, gold)], [(0.0, 0.0), (0.2, 1.0), (1.0, 0.0)])),
-        flash("flash", r * 0.9, 0.3, (1.0, 0.95, 0.8)),
+        # 中心から立つ光の柱(細長い粒が速く昇る)
+        burst("pillar", 60, between(0.4, 0.7), const(0), const(0.3), white, {"type": "Circle", "radius": 0.5, "radiusThickness": 1.0},
+              local_pos=[0, 0.1, 0], delay=0.05, gravity=-4.0,
+              renderer={"type": "StretchedBillboard", "lengthScale": 3.0, "speedScale": 0.05}),
+        # 外周に舞う細かい光
+        burst("sparkle", 70, between(0.45, 0.65), between(0.0, 0.6), const(0.1), white, {"type": "Circle", "radius": r, "radiusThickness": 0.3},
+              local_pos=[0, 0.3, 0], delay=0.15, gravity=-0.4, times=(0.0, 0.1)),
+        flash("flash", r * 1.4, 0.35, (1.0, 0.95, 0.8)),
     ])
 
 

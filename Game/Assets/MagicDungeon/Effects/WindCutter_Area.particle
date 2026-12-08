@@ -3,30 +3,30 @@
  "name": "WindCutter_Area",
  "emitters": [
   {
-   "name": "ray0",
-   "duration": 0.18,
+   "name": "wind0_0",
+   "duration": 0.2,
    "looping": false,
-   "maxParticles": 8,
+   "maxParticles": 10,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 0.3
+     "constant": 0.09
     },
     "speed": {
      "mode": "Constant",
-     "constant": 13.3333
+     "constant": 6.0116
     },
     "size": {
      "mode": "Constant",
-     "constant": 0.22
+     "constant": 0.26
     },
     "color": {
      "mode": "Constant",
      "color": [
-      0.75,
-      1.0,
       0.8,
+      1.0,
+      0.85,
       1.0
      ]
     }
@@ -42,17 +42,17 @@
       "time": 0.0,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
       "probability": 1.0
      },
      {
-      "time": 0.08,
+      "time": 0.1,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -72,7 +72,7 @@
     "texture": "",
     "blendMode": "Additive",
     "sortMode": "None",
-    "lengthScale": 2.5,
+    "lengthScale": 3.5,
     "speedScale": 0.03
    },
    "gravityModifier": {
@@ -81,13 +81,13 @@
    },
    "localRotationEuler": [
     90.0,
-    -35.0,
+    -24.015,
     0.0
    ],
    "localPosition": [
-    0.0,
+    -0.1721,
     0.9,
-    0.0
+    0.2457
    ],
    "colorOverLifetime": {
     "enabled": true,
@@ -147,30 +147,30 @@
    }
   },
   {
-   "name": "ray1",
-   "duration": 0.18,
+   "name": "wind0_1",
+   "duration": 0.2,
    "looping": false,
-   "maxParticles": 8,
+   "maxParticles": 10,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 0.3
+     "constant": 0.09
     },
     "speed": {
      "mode": "Constant",
-     "constant": 13.3333
+     "constant": 6.0032
     },
     "size": {
      "mode": "Constant",
-     "constant": 0.22
+     "constant": 0.26
     },
     "color": {
      "mode": "Constant",
      "color": [
-      0.75,
-      1.0,
       0.8,
+      1.0,
+      0.85,
       1.0
      ]
     }
@@ -186,17 +186,17 @@
       "time": 0.0,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
       "probability": 1.0
      },
      {
-      "time": 0.08,
+      "time": 0.1,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -216,7 +216,7 @@
     "texture": "",
     "blendMode": "Additive",
     "sortMode": "None",
-    "lengthScale": 2.5,
+    "lengthScale": 3.5,
     "speedScale": 0.03
    },
    "gravityModifier": {
@@ -225,14 +225,15 @@
    },
    "localRotationEuler": [
     90.0,
-    -23.3333,
+    -20.4571,
     0.0
    ],
    "localPosition": [
-    0.0,
+    -0.3923,
     0.9,
-    0.0
+    0.74
    ],
+   "startDelay": 0.045,
    "colorOverLifetime": {
     "enabled": true,
     "gradient": {
@@ -291,30 +292,30 @@
    }
   },
   {
-   "name": "ray2",
-   "duration": 0.18,
+   "name": "wind0_2",
+   "duration": 0.2,
    "looping": false,
-   "maxParticles": 8,
+   "maxParticles": 10,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 0.3
+     "constant": 0.09
     },
     "speed": {
      "mode": "Constant",
-     "constant": 13.3333
+     "constant": 6.0428
     },
     "size": {
      "mode": "Constant",
-     "constant": 0.22
+     "constant": 0.26
     },
     "color": {
      "mode": "Constant",
      "color": [
-      0.75,
-      1.0,
       0.8,
+      1.0,
+      0.85,
       1.0
      ]
     }
@@ -330,17 +331,17 @@
       "time": 0.0,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
       "probability": 1.0
      },
      {
-      "time": 0.08,
+      "time": 0.1,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -360,7 +361,7 @@
     "texture": "",
     "blendMode": "Additive",
     "sortMode": "None",
-    "lengthScale": 2.5,
+    "lengthScale": 3.5,
     "speedScale": 0.03
    },
    "gravityModifier": {
@@ -369,14 +370,15 @@
    },
    "localRotationEuler": [
     90.0,
-    -11.6667,
+    -35.3515,
     0.0
    ],
    "localPosition": [
-    0.0,
+    -0.5811,
     0.9,
-    0.0
+    1.2462
    ],
+   "startDelay": 0.09,
    "colorOverLifetime": {
     "enabled": true,
     "gradient": {
@@ -435,30 +437,30 @@
    }
   },
   {
-   "name": "ray3",
-   "duration": 0.18,
+   "name": "wind0_3",
+   "duration": 0.2,
    "looping": false,
-   "maxParticles": 8,
+   "maxParticles": 10,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 0.3
+     "constant": 0.09
     },
     "speed": {
      "mode": "Constant",
-     "constant": 13.3333
+     "constant": 6.6684
     },
     "size": {
      "mode": "Constant",
-     "constant": 0.22
+     "constant": 0.26
     },
     "color": {
      "mode": "Constant",
      "color": [
-      0.75,
-      1.0,
       0.8,
+      1.0,
+      0.85,
       1.0
      ]
     }
@@ -474,17 +476,17 @@
       "time": 0.0,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
       "probability": 1.0
      },
      {
-      "time": 0.08,
+      "time": 0.1,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -504,7 +506,7 @@
     "texture": "",
     "blendMode": "Additive",
     "sortMode": "None",
-    "lengthScale": 2.5,
+    "lengthScale": 3.5,
     "speedScale": 0.03
    },
    "gravityModifier": {
@@ -513,14 +515,15 @@
    },
    "localRotationEuler": [
     90.0,
-    0.0,
+    -58.0967,
     0.0
    ],
    "localPosition": [
-    0.0,
+    -0.8958,
     0.9,
-    0.0
+    1.6897
    ],
+   "startDelay": 0.135,
    "colorOverLifetime": {
     "enabled": true,
     "gradient": {
@@ -579,30 +582,30 @@
    }
   },
   {
-   "name": "ray4",
-   "duration": 0.18,
+   "name": "wind0_4",
+   "duration": 0.2,
    "looping": false,
-   "maxParticles": 8,
+   "maxParticles": 10,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 0.3
+     "constant": 0.09
     },
     "speed": {
      "mode": "Constant",
-     "constant": 13.3333
+     "constant": 7.0294
     },
     "size": {
      "mode": "Constant",
-     "constant": 0.22
+     "constant": 0.26
     },
     "color": {
      "mode": "Constant",
      "color": [
-      0.75,
-      1.0,
       0.8,
+      1.0,
+      0.85,
       1.0
      ]
     }
@@ -618,17 +621,17 @@
       "time": 0.0,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
       "probability": 1.0
      },
      {
-      "time": 0.08,
+      "time": 0.1,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -648,7 +651,7 @@
     "texture": "",
     "blendMode": "Additive",
     "sortMode": "None",
-    "lengthScale": 2.5,
+    "lengthScale": 3.5,
     "speedScale": 0.03
    },
    "gravityModifier": {
@@ -657,14 +660,15 @@
    },
    "localRotationEuler": [
     90.0,
-    11.6667,
+    -70.5424,
     0.0
    ],
    "localPosition": [
-    0.0,
+    -1.4053,
     0.9,
-    0.0
+    2.0069
    ],
+   "startDelay": 0.18,
    "colorOverLifetime": {
     "enabled": true,
     "gradient": {
@@ -723,30 +727,30 @@
    }
   },
   {
-   "name": "ray5",
-   "duration": 0.18,
+   "name": "wind0_5",
+   "duration": 0.2,
    "looping": false,
-   "maxParticles": 8,
+   "maxParticles": 10,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 0.3
+     "constant": 0.09
     },
     "speed": {
      "mode": "Constant",
-     "constant": 13.3333
+     "constant": 6.2501
     },
     "size": {
      "mode": "Constant",
-     "constant": 0.22
+     "constant": 0.26
     },
     "color": {
      "mode": "Constant",
      "color": [
-      0.75,
-      1.0,
       0.8,
+      1.0,
+      0.85,
       1.0
      ]
     }
@@ -762,17 +766,17 @@
       "time": 0.0,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
       "probability": 1.0
      },
      {
-      "time": 0.08,
+      "time": 0.1,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -792,7 +796,7 @@
     "texture": "",
     "blendMode": "Additive",
     "sortMode": "None",
-    "lengthScale": 2.5,
+    "lengthScale": 3.5,
     "speedScale": 0.03
    },
    "gravityModifier": {
@@ -801,14 +805,15 @@
    },
    "localRotationEuler": [
     90.0,
-    23.3333,
+    -60.7462,
     0.0
    ],
    "localPosition": [
-    0.0,
+    -2.0018,
     0.9,
-    0.0
+    2.2177
    ],
+   "startDelay": 0.225,
    "colorOverLifetime": {
     "enabled": true,
     "gradient": {
@@ -867,30 +872,30 @@
    }
   },
   {
-   "name": "ray6",
-   "duration": 0.18,
+   "name": "wind0_6",
+   "duration": 0.2,
    "looping": false,
-   "maxParticles": 8,
+   "maxParticles": 10,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 0.3
+     "constant": 0.09
     },
     "speed": {
      "mode": "Constant",
-     "constant": 13.3333
+     "constant": 6.3472
     },
     "size": {
      "mode": "Constant",
-     "constant": 0.22
+     "constant": 0.26
     },
     "color": {
      "mode": "Constant",
      "color": [
-      0.75,
-      1.0,
       0.8,
+      1.0,
+      0.85,
       1.0
      ]
     }
@@ -906,17 +911,17 @@
       "time": 0.0,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
       "probability": 1.0
      },
      {
-      "time": 0.08,
+      "time": 0.1,
       "count": {
        "mode": "Constant",
-       "constant": 4.0
+       "constant": 5.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -936,7 +941,7 @@
     "texture": "",
     "blendMode": "Additive",
     "sortMode": "None",
-    "lengthScale": 2.5,
+    "lengthScale": 3.5,
     "speedScale": 0.03
    },
    "gravityModifier": {
@@ -945,7 +950,7245 @@
    },
    "localRotationEuler": [
     90.0,
-    35.0,
+    -23.6917,
+    0.0
+   ],
+   "localPosition": [
+    -2.4926,
+    0.9,
+    2.4926
+   ],
+   "startDelay": 0.27,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind0_7",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 8.412
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    6.3424,
+    0.0
+   ],
+   "localPosition": [
+    -2.7221,
+    0.9,
+    3.0157
+   ],
+   "startDelay": 0.315,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind1_0",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 5.9737
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -12.8062,
+    0.0
+   ],
+   "localPosition": [
+    -0.0772,
+    0.9,
+    0.2899
+   ],
+   "startDelay": 0.02,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind1_1",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.041
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -24.6672,
+    0.0
+   ],
+   "localPosition": [
+    -0.1964,
+    0.9,
+    0.8141
+   ],
+   "startDelay": 0.065,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind1_2",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.4242
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -43.6278,
+    0.0
+   ],
+   "localPosition": [
+    -0.4233,
+    0.9,
+    1.3082
+   ],
+   "startDelay": 0.11,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind1_3",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.5285
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -52.6237,
+    0.0
+   ],
+   "localPosition": [
+    -0.8222,
+    0.9,
+    1.7267
+   ],
+   "startDelay": 0.155,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind1_4",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.0144
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -39.2522,
+    0.0
+   ],
+   "localPosition": [
+    -1.2892,
+    0.9,
+    2.0834
+   ],
+   "startDelay": 0.2,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind1_5",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.5741
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -6.1219,
+    0.0
+   ],
+   "localPosition": [
+    -1.6317,
+    0.9,
+    2.5026
+   ],
+   "startDelay": 0.245,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind1_6",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 8.1351
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    17.9302,
+    0.0
+   ],
+   "localPosition": [
+    -1.6947,
+    0.9,
+    3.0909
+   ],
+   "startDelay": 0.29,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind1_7",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 7.9625
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    23.4423,
+    0.0
+   ],
+   "localPosition": [
+    -1.4693,
+    0.9,
+    3.7875
+   ],
+   "startDelay": 0.335,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind2_0",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 5.997
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -11.2921,
+    0.0
+   ],
+   "localPosition": [
+    -0.0135,
+    0.9,
+    0.2997
+   ],
+   "startDelay": 0.04,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind2_1",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.1804
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -27.3884,
+    0.0
+   ],
+   "localPosition": [
+    -0.1192,
+    0.9,
+    0.829
+   ],
+   "startDelay": 0.085,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind2_2",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.1928
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -33.9864,
+    0.0
+   ],
+   "localPosition": [
+    -0.375,
+    0.9,
+    1.3229
+   ],
+   "startDelay": 0.13,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind2_3",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 5.9734
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -19.7659,
+    0.0
+   ],
+   "localPosition": [
+    -0.6866,
+    0.9,
+    1.785
+   ],
+   "startDelay": 0.175,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind2_4",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.6566
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    8.392,
+    0.0
+   ],
+   "localPosition": [
+    -0.8684,
+    0.9,
+    2.2909
+   ],
+   "startDelay": 0.22,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind2_5",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 7.6682
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    27.6752,
+    0.0
+   ],
+   "localPosition": [
+    -0.781,
+    0.9,
+    2.8836
+   ],
+   "startDelay": 0.265,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind2_6",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 7.0909
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    27.8151,
+    0.0
+   ],
+   "localPosition": [
+    -0.4604,
+    0.9,
+    3.4948
+   ],
+   "startDelay": 0.31,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind2_7",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 5.9768
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -4.6838,
+    0.0
+   ],
+   "localPosition": [
+    -0.1626,
+    0.9,
+    4.0592
+   ],
+   "startDelay": 0.355,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind3_0",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.0155
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -10.1026,
+    0.0
+   ],
+   "localPosition": [
+    0.0074,
+    0.9,
+    0.2999
+   ],
+   "startDelay": 0.06,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind3_1",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.027
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -15.924,
+    0.0
+   ],
+   "localPosition": [
+    -0.0876,
+    0.9,
+    0.8329
+   ],
+   "startDelay": 0.105,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind3_2",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.0021
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -3.1525,
+    0.0
+   ],
+   "localPosition": [
+    -0.2364,
+    0.9,
+    1.3545
+   ],
+   "startDelay": 0.15,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind3_3",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.5806
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    20.3305,
+    0.0
+   ],
+   "localPosition": [
+    -0.2661,
+    0.9,
+    1.8939
+   ],
+   "startDelay": 0.195,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind3_4",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 7.1257
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    35.5364,
+    0.0
+   ],
+   "localPosition": [
+    -0.0603,
+    0.9,
+    2.4493
+   ],
+   "startDelay": 0.24,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind3_5",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.4561
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    30.3555,
+    0.0
+   ],
+   "localPosition": [
+    0.3124,
+    0.9,
+    2.9711
+   ],
+   "startDelay": 0.285,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind3_6",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.1331
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -4.2372,
+    0.0
+   ],
+   "localPosition": [
+    0.606,
+    0.9,
+    3.4725
+   ],
+   "startDelay": 0.33,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind3_7",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 8.1318
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -38.1388,
+    0.0
+   ],
+   "localPosition": [
+    0.5653,
+    0.9,
+    4.023
+   ],
+   "startDelay": 0.375,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind4_0",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 5.9768
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    0.3521,
+    0.0
+   ],
+   "localPosition": [
+    0.0214,
+    0.9,
+    0.2992
+   ],
+   "startDelay": 0.08,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind4_1",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.0149
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    10.4519,
+    0.0
+   ],
+   "localPosition": [
+    0.0247,
+    0.9,
+    0.8371
+   ],
+   "startDelay": 0.125,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind4_2",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.3939
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    29.9861,
+    0.0
+   ],
+   "localPosition": [
+    0.123,
+    0.9,
+    1.3695
+   ],
+   "startDelay": 0.17,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind4_3",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.6256
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    41.6859,
+    0.0
+   ],
+   "localPosition": [
+    0.4106,
+    0.9,
+    1.8679
+   ],
+   "startDelay": 0.215,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind4_4",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.1041
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    32.4275,
+    0.0
+   ],
+   "localPosition": [
+    0.8071,
+    0.9,
+    2.3132
+   ],
+   "startDelay": 0.26,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind4_5",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.3517
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -0.0552,
+    0.0
+   ],
+   "localPosition": [
+    1.1017,
+    0.9,
+    2.7769
+   ],
+   "startDelay": 0.305,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind4_6",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 8.0038
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -27.2987,
+    0.0
+   ],
+   "localPosition": [
+    1.1012,
+    0.9,
+    3.3486
+   ],
+   "startDelay": 0.35,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind4_7",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 8.2762
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -36.4001,
+    0.0
+   ],
+   "localPosition": [
+    0.7708,
+    0.9,
+    3.9887
+   ],
+   "startDelay": 0.395,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind5_0",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 5.9905
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    21.2352,
+    0.0
+   ],
+   "localPosition": [
+    0.0713,
+    0.9,
+    0.2914
+   ],
+   "startDelay": 0.1,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind5_1",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.1784
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    37.6774,
+    0.0
+   ],
+   "localPosition": [
+    0.2666,
+    0.9,
+    0.7939
+   ],
+   "startDelay": 0.145,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind5_2",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.2582
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    46.7779,
+    0.0
+   ],
+   "localPosition": [
+    0.6064,
+    0.9,
+    1.234
+   ],
+   "startDelay": 0.19,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind5_3",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 5.9817
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    35.7757,
+    0.0
+   ],
+   "localPosition": [
+    1.0169,
+    0.9,
+    1.6198
+   ],
+   "startDelay": 0.235,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind5_4",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.4841
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    7.4766,
+    0.0
+   ],
+   "localPosition": [
+    1.3316,
+    0.9,
+    2.0565
+   ],
+   "startDelay": 0.28,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind5_5",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 7.6536
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -14.5656,
+    0.0
+   ],
+   "localPosition": [
+    1.4075,
+    0.9,
+    2.6352
+   ],
+   "startDelay": 0.325,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind5_6",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 7.3969
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    -18.742,
+    0.0
+   ],
+   "localPosition": [
+    1.2343,
+    0.9,
+    3.3018
+   ],
+   "startDelay": 0.37,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind5_7",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.01
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    7.7034,
+    0.0
+   ],
+   "localPosition": [
+    1.0204,
+    0.9,
+    3.9323
+   ],
+   "startDelay": 0.415,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind6_0",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.0178
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    44.0192,
+    0.0
+   ],
+   "localPosition": [
+    0.1599,
+    0.9,
+    0.2538
+   ],
+   "startDelay": 0.12,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind6_1",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.0547
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    51.9722,
+    0.0
+   ],
+   "localPosition": [
+    0.5362,
+    0.9,
+    0.6433
+   ],
+   "startDelay": 0.165,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind6_2",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 5.978
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    41.6269,
+    0.0
+   ],
+   "localPosition": [
+    0.9655,
+    0.9,
+    0.979
+   ],
+   "startDelay": 0.21,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind6_3",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.4764
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    17.8368,
+    0.0
+   ],
+   "localPosition": [
+    1.3229,
+    0.9,
+    1.3812
+   ],
+   "startDelay": 0.255,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind6_4",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 7.1816
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    0.0648,
+    0.0
+   ],
+   "localPosition": [
+    1.5014,
+    0.9,
+    1.936
+   ],
+   "startDelay": 0.3,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind6_5",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.6889
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    0.9276,
+    0.0
+   ],
+   "localPosition": [
+    1.5022,
+    0.9,
+    2.5824
+   ],
+   "startDelay": 0.345,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind6_6",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.0037
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    31.7001,
+    0.0
+   ],
+   "localPosition": [
+    1.5119,
+    0.9,
+    3.1843
+   ],
+   "startDelay": 0.39,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "wind6_7",
+   "duration": 0.2,
+   "looping": false,
+   "maxParticles": 10,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.09
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 7.7911
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.26
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8,
+      1.0,
+      0.85,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 5.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.02,
+    "radiusThickness": 1.0,
+    "angle": 3.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.5,
+    "speedScale": 0.03
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    69.2685,
+    0.0
+   ],
+   "localPosition": [
+    1.7958,
+    0.9,
+    3.644
+   ],
+   "startDelay": 0.435,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "dust0",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 28,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.7
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 2.9571
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.3
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.75,
+      0.95,
+      0.75,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 28.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.05,
+    "radiusThickness": 1.0,
+    "angle": 31.5
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": -0.15
+   },
+   "localRotationEuler": [
+    90.0,
+    0.0,
     0.0
    ],
    "localPosition": [
@@ -971,6 +8214,418 @@
         0.3,
         0.8,
         0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.15,
+       "alpha": 0.9
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "dust1",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 28,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.7
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 4.6
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.3
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.75,
+      0.95,
+      0.75,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 28.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.05,
+    "radiusThickness": 1.0,
+    "angle": 31.5
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": -0.15
+   },
+   "localRotationEuler": [
+    90.0,
+    0.0,
+    0.0
+   ],
+   "localPosition": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "startDelay": 0.05,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.15,
+       "alpha": 0.9
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "dust2",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 28,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.7
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 6.5714
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.3
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.75,
+      0.95,
+      0.75,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 28.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.05,
+    "radiusThickness": 1.0,
+    "angle": 31.5
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": -0.15
+   },
+   "localRotationEuler": [
+    90.0,
+    0.0,
+    0.0
+   ],
+   "localPosition": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "startDelay": 0.1,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.3,
+        0.8,
+        0.35
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.15,
+       "alpha": 0.9
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "leaves",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 40,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "TwoConstants",
+     "min": 0.55,
+     "max": 0.7
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 5.9143
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.2
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.55,
+      1.0,
+      0.55,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 40.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.05,
+    "radiusThickness": 1.0,
+    "angle": 28.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.1
+   },
+   "localRotationEuler": [
+    90.0,
+    0.0,
+    0.0
+   ],
+   "localPosition": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "startDelay": 0.1,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
        ]
       }
      ],

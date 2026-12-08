@@ -6,7 +6,7 @@
    "name": "streak",
    "duration": 1.0,
    "looping": true,
-   "maxParticles": 40,
+   "maxParticles": 80,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
@@ -35,7 +35,7 @@
     "enabled": true,
     "rateOverTime": {
      "mode": "Constant",
-     "constant": 90.0
+     "constant": 160.0
     },
     "bursts": []
    },
@@ -170,22 +170,22 @@
    "name": "shards",
    "duration": 1.0,
    "looping": true,
-   "maxParticles": 30,
+   "maxParticles": 140,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
      "mode": "TwoConstants",
      "min": 0.4,
-     "max": 0.7
+     "max": 0.8
     },
     "speed": {
      "mode": "TwoConstants",
-     "min": 0.2,
-     "max": 0.8
+     "min": 0.5,
+     "max": 1.8
     },
     "size": {
      "mode": "Constant",
-     "constant": 0.135
+     "constant": 0.18
     },
     "color": {
      "mode": "Constant",
@@ -201,14 +201,14 @@
     "enabled": true,
     "rateOverTime": {
      "mode": "Constant",
-     "constant": 36.0
+     "constant": 160.0
     },
     "bursts": []
    },
    "shape": {
     "enabled": true,
     "type": "Sphere",
-    "radius": 0.15,
+    "radius": 0.3,
     "radiusThickness": 1.0
    },
    "renderer": {
