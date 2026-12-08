@@ -21,6 +21,16 @@ namespace app
 			};
 
 
+			/** 敵の BoxStaticMeshComponent に今書いている色の種類(EnemyAISystem が色を変えるときだけ書くための記録) */
+			enum class EnemyColorState : uint8_t
+			{
+				Base,    // 属性色
+				Flash,   // 予備動作の点滅の色
+				Hit,     // 被弾の明るい色
+				Guard,   // 無効(相性が合わない)の青灰色
+			};
+
+
 
 
 			/**
@@ -69,8 +79,14 @@ namespace app
 				 */
 				uint32_t lastHitPlayerSerial = 0;
 
-				/** 予備動作の点滅で、今が点灯側の色か(色を変えるときだけ SetColor するため) */
-				bool flashOn = false;
+				/** 被弾の潰れと光の残り時間 [秒](CombatSystem が立て、EnemyAISystem が減らして見た目に反映する。08 §2.3) */
+				float hitTimer = 0.0f;
+
+				/** 直近の被弾が無効(相性が合わず 0 ダメージ)だったか。見た目を青灰色にして、通ったときと区別する */
+				bool hitGuarded = false;
+
+				/** 今 BoxStaticMeshComponent に書いている色の種類(色を変えるときだけ SetColor するため) */
+				EnemyColorState colorState = EnemyColorState::Base;
 
 
 			public:

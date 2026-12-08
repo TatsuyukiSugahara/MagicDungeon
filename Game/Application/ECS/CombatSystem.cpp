@@ -26,6 +26,12 @@ namespace app
 				/** 頭上の文字を出す高さ(敵の見た目の大きさの上にこれだけ足す)[m] */
 				static constexpr float FLOATING_TEXT_HEAD_MARGIN = 0.3f;
 
+				/** 無効(相性が合わない)のときの光の長さ [秒]。通ったときより長く、青灰色に光らせて見分けやすくする */
+				constexpr float ENEMY_GUARD_REACT_TIME = 0.3f;
+
+				/** 被弾の潰れと光の長さ [秒](08 §2.3。EnemyComponent::hitTimer に立てる) */
+				static constexpr float ENEMY_HIT_REACT_TIME = 0.12f;
+
 				/** ログの by= に出す物理攻撃の名前(書式は固定。05) */
 				static const char* HIT_BY_MELEE = "Melee";
 
@@ -210,6 +216,14 @@ namespace app
 						RequestFloatingText(FLOATING_TEXT_IMMUNE, FLOATING_TEXT_IMMUNE_COLOR, textPosition);
 					}
 
+					// 被弾の演出(08 §2.3)。通れば hit、無効なら guard を敵の中心に出す(fx 未設定なら何も出ない)。
+					const aq::math::Vector3 fxPosition(x, def.scale * 0.5f, z);
+					if (effective && dealt > 0) {
+						RequestFx(def.fx.hit, FxKind::EnemyHit, def.id.c_str(), fxPosition, 0.0f);
+					} else {
+						RequestFx(def.fx.guard, FxKind::EnemyGuard, def.id.c_str(), fxPosition, 0.0f);
+					}
+
 					// ダメージ 0 では倒れない(経験値・撃破も起きない)。生きている敵の HP は 1 以上なので、通ったときだけ 0 になりうる。
 					if (dealt > 0 && enemy.hp <= 0) {
 						// 倒れた印を立て、同時に破棄を積む(反映はこのフレームの System がすべて終わったあと)。
@@ -233,6 +247,8 @@ namespace app
 					}
 					enemy.state      = EnemyState::Stagger;
 					enemy.stateTimer = def.staggerTime;
+					enemy.hitTimer   = effective && dealt > 0 ? ENEMY_HIT_REACT_TIME : ENEMY_GUARD_REACT_TIME;
+					enemy.hitGuarded = !(effective && dealt > 0);
 					enemy.knockbackX = awayX;
 					enemy.knockbackZ = awayZ;
 				};

@@ -431,6 +431,41 @@ def holy_area(magic, color):
     ])
 
 
+# ---- 敵のレシピ(設計書 08) -------------------------------------------------
+# recipe(enemy, color, attribute_name) → .particle の dict。enemy は Enemy.json の 1 要素。
+
+def enemy_spark_color(color, attribute):
+    """火花の色。Light は属性色が白に近く、白い光と区別できないので金色にする"""
+    return (1.0, 0.85, 0.4) if attribute == "Light" else glow(color, 0.3)
+
+
+def enemy_hit(enemy, color, attribute):
+    s = enemy["scale"]
+    spark = enemy_spark_color(color, attribute)
+    return particle("%s_Hit" % enemy["id"], [
+        flash("flash", s * 1.6, 0.12, glow(color, 0.6)),
+        burst("sparks", 28, between(0.2, 0.4), between(2.5, 6.0), const(0.14), spark, {"type": "Sphere", "radius": s * 0.4}, gravity=0.6),
+        burst("ring", 14, const(0.2), const(s * 5.0), const(0.12), spark, {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
+    ])
+
+
+def enemy_guard(enemy, color, attribute):
+    s = enemy["scale"]
+    steel = (0.55, 0.7, 1.0)   # 青みの強い鋼色(属性 None の灰 0.6 と区別できる)
+    return particle("%s_Guard" % enemy["id"], [
+        # 盾に弾かれたような大きな閃光と、広がる輪、跳ね返る火花
+        flash("flash", s * 2.4, 0.2, steel),
+        burst("ring", 28, const(0.3), const(s * 8.0), const(0.2), (0.8, 0.9, 1.0), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
+        burst("sparks", 26, between(0.2, 0.4), between(2.5, 6.0), const(0.16), steel, {"type": "Sphere", "radius": s * 0.5}, gravity=0.4),
+    ])
+
+
+ENEMY_RECIPES = {
+    "Hit": enemy_hit,
+    "Guard": enemy_guard,
+}
+
+
 # (魔法 ID, 種類) → recipe。fx に使うファイル名は 03 §2.1 の <魔法ID>_<Cast|Body|Hit|Area>.particle
 RECIPES = {
     ("FireBall", "Cast"): fireball_cast,
@@ -517,6 +552,11 @@ def render_all():
         data = recipe(magic, attribute_color(attributes, magic["attribute"]))
         text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
         files["%s_%s.particle" % (magic_id, kind)] = text
+    for enemy in load_json(os.path.join(DATA, "Enemy.json"))["enemies"]:
+        color = attribute_color(attributes, enemy["attribute"])
+        for kind, recipe in ENEMY_RECIPES.items():
+            data = recipe(enemy, color, enemy["attribute"])
+            files["%s_%s.particle" % (enemy["id"], kind)] = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
     return files
 
 

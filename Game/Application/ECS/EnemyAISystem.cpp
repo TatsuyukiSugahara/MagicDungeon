@@ -28,6 +28,18 @@ namespace app
 				/** 予備動作の点滅の周期 [秒](前半は点滅の色、後半は元の色) */
 				static constexpr float WINDUP_FLASH_PERIOD = 0.12f;
 
+				/** 被弾の潰れと光の長さ [秒](CombatSystem の ENEMY_HIT_REACT_TIME と同じ値。08 §2.3) */
+				static constexpr float ENEMY_HIT_REACT_TIME = 0.12f;
+
+				/** 被弾の潰れの大きさ(横は 1 + この値 × t、縦は 1 - この値 × t 倍。t は 1 → 0) */
+				static constexpr float HIT_SQUASH_WIDE   = 0.15f;
+				static constexpr float HIT_SQUASH_NARROW = 0.20f;
+
+				/** 被弾の明るい色。属性が Light のときは白と区別できないので金色にする */
+				static const aq::math::Vector4 ENEMY_HIT_COLOR       = { 1.0f, 1.0f, 1.0f, 1.0f };
+				static const aq::math::Vector4 ENEMY_GUARD_COLOR     = { 0.45f, 0.6f, 1.0f, 1.0f };
+				static const aq::math::Vector4 ENEMY_HIT_COLOR_LIGHT = { 1.0f, 0.85f, 0.4f, 1.0f };
+
 
 				/** プレイヤーの今の位置と当たり半径 */
 				struct PlayerTarget
@@ -195,12 +207,43 @@ namespace app
 							break;
 						}
 
-						// 予備動作の間は「属性色 ↔ 赤」で点滅させる(見てから避けられるように。01 §2.3)。色は変わるときだけ書く。
-						const bool flashOn = (enemy->state == EnemyState::Windup)
-						                  && std::fmod(enemy->stateTimer, WINDUP_FLASH_PERIOD) >= WINDUP_FLASH_PERIOD * 0.5f;
-						if (flashOn != enemy->flashOn) {
-							boxMesh->SetColor(flashOn ? ENEMY_FLASH_COLOR : GetAttributeColor(attributeTable, enemy->attribute));
-							enemy->flashOn = flashOn;
+						// 見た目(08 §2.4)。判定(Mover::radius・攻撃の円)は変えず、見た目の scale と位置・色だけを書く。
+						// 歩き・予備動作の見た目は A3 でここへ足す。
+						enemy->hitTimer = std::fmax(0.0f, enemy->hitTimer - dt);
+
+						// 被弾の潰れ(t は 1 → 0)。横に広がり縦に縮む。箱の足元が地面に着くよう y は scale.y の半分。
+						// 無効のときは潰さず、青灰色に光るだけ(通ったときの白い光と見分ける)
+						const float hitRate = enemy->hitGuarded ? 0.0f : std::fmin(1.0f, enemy->hitTimer / ENEMY_HIT_REACT_TIME);
+						const float wide    = 1.0f + HIT_SQUASH_WIDE * hitRate;
+						const float narrow  = 1.0f - HIT_SQUASH_NARROW * hitRate;
+						transform->scale.Set(def.scale * wide, def.scale * narrow, def.scale * wide);
+						transform->position.y = transform->scale.y * 0.5f;
+
+						// 色の優先順位は 被弾 > 予備動作の点滅 > 属性色(撃破は先頭で return 済み)。変わるときだけ書く。
+						EnemyColorState colorState = EnemyColorState::Base;
+						if (enemy->hitTimer > 0.0f) {
+							colorState = enemy->hitGuarded ? EnemyColorState::Guard : EnemyColorState::Hit;
+						} else if (enemy->state == EnemyState::Windup
+						        && std::fmod(enemy->stateTimer, WINDUP_FLASH_PERIOD) >= WINDUP_FLASH_PERIOD * 0.5f) {
+							colorState = EnemyColorState::Flash;
+						}
+						if (colorState != enemy->colorState) {
+							switch (colorState) {
+							case EnemyColorState::Hit:
+								boxMesh->SetColor(enemy->attribute == Attribute::Light ? ENEMY_HIT_COLOR_LIGHT : ENEMY_HIT_COLOR);
+								break;
+							case EnemyColorState::Guard:
+								boxMesh->SetColor(ENEMY_GUARD_COLOR);
+								break;
+							case EnemyColorState::Flash:
+								boxMesh->SetColor(ENEMY_FLASH_COLOR);
+								break;
+							case EnemyColorState::Base:
+							default:
+								boxMesh->SetColor(GetAttributeColor(attributeTable, enemy->attribute));
+								break;
+							}
+							enemy->colorState = colorState;
 						}
 					});
 			}
