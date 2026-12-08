@@ -308,7 +308,7 @@ namespace app
 									const float             pz    = transform->position.z;
 									const aq::math::Vector4 color = GetAttributeColor(attributeTable, attribute);
 
-									// 撃った瞬間の手元のエフェクト(06。形によらず、弾を出す位置と同じ胸のあたり)。
+									// 撃った瞬間の手元のエフェクト(07。形によらず、弾を出す位置と同じ胸のあたり)。
 									RequestMagicFx(def.fx.cast, MagicFxKind::Cast, magicIndex, def.id.c_str(),
 									               aq::math::Vector3(px + forwardX * PROJECTILE_SPAWN_FORWARD,
 									                                 transform->position.y + PROJECTILE_SPAWN_HEIGHT,

@@ -1311,7 +1311,7 @@ static void TestAttributeTable()
 }
 
 
-// ---- T15 魔法のエフェクト fx(03 §2.1・06) -----------------------------------
+// ---- T15 魔法のエフェクト fx(03 §2.1・07) -----------------------------------
 static void TestMagicFx()
 {
 	Section("T15 Magic.json の fx の読み込みと検証");

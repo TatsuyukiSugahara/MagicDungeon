@@ -145,7 +145,7 @@ namespace app
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::MovementSystem>();
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::ProjectileSystem>();
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::DoorSystem>();
-			context.AddDependency<aq::ecs::ParticleSystem,             ecs::EffectSystem>();   // 06 D-10: エミッタの停止を先に決める
+			context.AddDependency<aq::ecs::ParticleSystem,             ecs::EffectSystem>();   // 07 D-10: エミッタの停止を先に決める
 			context.AddDependency<aq::ecs::AnimationSystem,            ecs::PlayerAnimationSystem>();
 			context.AddDependency<aq::ecs::RenderSystem,               ecs::DungeonCameraSystem>();
 

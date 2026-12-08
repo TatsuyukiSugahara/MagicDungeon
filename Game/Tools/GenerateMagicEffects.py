@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-魔法のエフェクト(.particle)を生成する(Game/Design/MagicDungeon/06_魔法エフェクト設計.md §4)。
+魔法のエフェクト(.particle)を生成する(Game/Docs/07_魔法エフェクト設計.md §4)。
 
   python Game/Tools/GenerateMagicEffects.py          # Game/Assets/MagicDungeon/Effects/ へ書き出す
   python Game/Tools/GenerateMagicEffects.py --check  # 生成物が最新か・Magic.json の fx.file が存在するか・lifetime が足りるかを確かめる

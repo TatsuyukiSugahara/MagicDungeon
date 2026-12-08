@@ -46,7 +46,7 @@ namespace app
 			/** 待ったフレーム数 */
 			int32_t frameCount_ = 0;
 
-			/** JSON を読み終え、魔法のエフェクトの .particle の読み込みを待っている間の持ち物(06 D-9) */
+			/** JSON を読み終え、魔法のエフェクトの .particle の読み込みを待っている間の持ち物(07 D-9) */
 			bool                                            waitingFx_ = false;
 			std::shared_ptr<DungeonData>                    dungeon_;
 			std::shared_ptr<EnemyTable>                     enemyTable_;

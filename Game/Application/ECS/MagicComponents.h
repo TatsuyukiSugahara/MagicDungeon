@@ -30,7 +30,7 @@ namespace app
 
 
 
-			/** 魔法のエフェクトの種類(06。Magic.json の fx の項目名と同じ) */
+			/** 魔法のエフェクトの種類(07。Magic.json の fx の項目名と同じ) */
 			enum class MagicFxKind : uint8_t
 			{
 				Cast,   // 撃った瞬間(手元)
@@ -96,7 +96,7 @@ namespace app
 				/** 残りの射程 [m] */
 				float remainingRange = 0.0f;
 
-				/** body のパーティクルの粒子が初めて 1 以上になったときのログを出したか(06 §5.1) */
+				/** body のパーティクルの粒子が初めて 1 以上になったときのログを出したか(07 §5.1) */
 				bool fxAliveLogged = false;
 
 				/**
@@ -131,7 +131,7 @@ namespace app
 				/** 破棄の遅延コマンドを積んだか(2 回積まないため) */
 				bool destroyRequested = false;
 
-				/** パーティクルの演出のとき: 種類と魔法(MagicTable の添字)。ログ用(06 §5.1)。箱の演出では使わない */
+				/** パーティクルの演出のとき: 種類と魔法(MagicTable の添字)。ログ用(07 §5.1)。箱の演出では使わない */
 				MagicFxKind kind       = MagicFxKind::Cast;
 				int32_t     magicIndex = -1;
 

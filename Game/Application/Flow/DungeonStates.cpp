@@ -294,7 +294,7 @@ namespace app
 
 			auto& screens = aq::ui::UIContext::Get().Screens();
 
-			// 魔法のエフェクトの .particle の読み込みを待っている(06 D-9)。1 つでも失敗したらエラーでタイトルへ戻す。
+			// 魔法のエフェクトの .particle の読み込みを待っている(07 D-9)。1 つでも失敗したらエラーでタイトルへ戻す。
 			if (waitingFx_) {
 				bool allCompleted = true;
 				for (uint32_t i = 0; i < fxResources_.size(); ++i) {
@@ -385,7 +385,7 @@ namespace app
 				return;
 			}
 
-			// 魔法のエフェクトの .particle を先読みする(06 D-9)。ファイルが無い・読めないときは、待っている間の確認でエラーにする。
+			// 魔法のエフェクトの .particle を先読みする(07 D-9)。ファイルが無い・読めないときは、待っている間の確認でエラーにする。
 			fxFiles_.clear();
 			fxResources_.clear();
 			for (const MagicDef& magic : magicTable->magics) {

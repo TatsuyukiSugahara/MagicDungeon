@@ -20,7 +20,7 @@ namespace app
 
 
 		/**
-		 * 魔法のエフェクト 1 つ(03 §2.1、06)。file は `.particle` のパス、lifetime は演出を破棄するまでの秒数(body は 0)。
+		 * 魔法のエフェクト 1 つ(03 §2.1、07)。file は `.particle` のパス、lifetime は演出を破棄するまでの秒数(body は 0)。
 		 * file が空なら「指定なし」(今までの箱の見た目)。
 		 */
 		struct MagicFxDef

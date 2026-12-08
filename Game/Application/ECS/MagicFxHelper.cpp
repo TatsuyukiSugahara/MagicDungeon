@@ -47,7 +47,7 @@ namespace app
 						effect->magicIndex = magicIndex;
 					});
 
-				// 自動確認用。書式は固定(06 §5.1)。
+				// 自動確認用。書式は固定(07 §5.1)。
 				aq::StartupMarkf("[md] fx: spawn kind=%s magic=%s", GetMagicFxKindName(kind), magicId);
 				return true;
 			}
