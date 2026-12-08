@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "MagicTable.h"
+#include "FxDef.h"
 #include "Util/SimpleJson.h"
 #include <cstddef>
 
@@ -13,14 +14,6 @@ namespace app
 			using aq::util::JsonParser;
 			using aq::util::JsonValue;
 
-			/** error を「パス: 項目: 理由」の形で埋めて false を返す */
-			bool Fail(const std::string& path, const std::string& item, const std::string& reason, std::string& error)
-			{
-				error = path + ": " + item + ": " + reason;
-				return false;
-			}
-
-
 			bool IsMagicAttributeName(const std::string& s)
 			{
 				static const char* const NAMES[] = { "Fire", "Wind", "Ice", "Thunder", "Light", "Dark" };
@@ -29,19 +22,6 @@ namespace app
 					if (s == name) { return true; }
 				}
 				return false;
-			}
-
-
-			/** obj の項目名が allowed のどれかであること(知らない項目名はエラー) */
-			bool CheckKeys(const JsonValue& obj, const std::vector<std::string>& allowed, const std::string& path, const std::string& prefix, std::string& error)
-			{
-				for (const auto& kv : obj.GetObject())
-				{
-					bool known = false;
-					for (const std::string& a : allowed) { if (a == kv.first) { known = true; break; } }
-					if (!known) { return Fail(path, prefix + kv.first, "知らない項目名です", error); }
-				}
-				return true;
 			}
 
 
@@ -68,29 +48,6 @@ namespace app
 			{
 				if (!ReadRequiredNumber(v, key, path, prefix, out, error)) { return false; }
 				if (out <= 0.0f) { return Fail(path, prefix + key, "0 より大きい数値ではありません", error); }
-				return true;
-			}
-
-
-			/**
-			 * fx の項目 1 つ(cast / body / hit / area)を読む。file は空でない文字列。lifetime は 0 より大きい数(body は書いてはいけない)
-			 */
-			bool ReadFxDef(const JsonValue& fx, const char* key, const bool hasLifetime, const std::string& path, const std::string& prefix,
-			               MagicFxDef& out, std::string& error)
-			{
-				const JsonValue& v = fx[key];
-				const std::string p = prefix + key + ".";
-				if (!v.IsObject()) { return Fail(path, prefix + key, "オブジェクトではありません", error); }
-
-				static const std::vector<std::string> WITH_LIFETIME = { "file", "lifetime" };
-				static const std::vector<std::string> FILE_ONLY     = { "file" };
-				if (!CheckKeys(v, hasLifetime ? WITH_LIFETIME : FILE_ONLY, path, p, error)) { return false; }
-
-				if (!ReadRequiredString(v, "file", path, p, out.file, error)) { return false; }
-				if (out.file.empty()) { return Fail(path, p + "file", "空の文字列です", error); }
-				if (hasLifetime) {
-					if (!ReadPositive(v, "lifetime", path, p, out.lifetime, error)) { return false; }
-				}
 				return true;
 			}
 

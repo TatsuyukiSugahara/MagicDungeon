@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "EffectSystem.h"
 #include "Component/ParticleComponentSystem.h"
+#include "ECS/CombatComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
 #include "ECS/MagicFxHelper.h"
@@ -42,6 +43,16 @@ namespace app
 						{
 							if (effect->destroyRequested) { return; }
 
+							// 持ち主の予備動作の間だけ出す演出(08 §2.3): 持ち主が消えた・予備動作でなくなったら破棄する。
+							if (effect->ownerMustWindup) {
+								const auto* enemy = context.IsValid(effect->owner) ? context.GetComponent<EnemyComponent>(effect->owner) : nullptr;
+								if (enemy == nullptr || enemy->state != EnemyState::Windup) {
+									effect->destroyRequested = true;
+									context.RequestDestroyEntity(entity.GetHandle());
+									return;
+								}
+							}
+
 							effect->remaining -= dt;
 							if (effect->remaining > 0.0f) { return; }
 
@@ -67,15 +78,15 @@ namespace app
 						++effectCount;
 						if (effect->aliveLogged || emitter->GetAliveCount() == 0 || !emitter->ShadersReady()) { return; }
 						effect->aliveLogged = true;
-						aq::StartupMarkf("[md] fx: alive kind=%s magic=%s particles=%u shaders=%d", GetMagicFxKindName(effect->kind),
-						                 GetMagicId(session, effect->magicIndex), emitter->GetAliveCount(), emitter->ShadersReady() ? 1 : 0);
+						aq::StartupMarkf("[md] fx: alive kind=%s src=%s particles=%u shaders=%d", GetFxKindName(effect->kind),
+						                 effect->label, emitter->GetAliveCount(), emitter->ShadersReady() ? 1 : 0);
 					});
 				aq::ecs::Foreach<ProjectileComponent, aq::ecs::ParticleEmitterComponent>(
 					[&](const aq::ecs::Entity&, ProjectileComponent* projectile, aq::ecs::ParticleEmitterComponent* emitter)
 					{
 						if (projectile->fxAliveLogged || emitter->GetAliveCount() == 0 || !emitter->ShadersReady()) { return; }
 						projectile->fxAliveLogged = true;
-						aq::StartupMarkf("[md] fx: alive kind=body magic=%s particles=%u shaders=%d",
+						aq::StartupMarkf("[md] fx: alive kind=body src=%s particles=%u shaders=%d",
 						                 GetMagicId(session, projectile->magicIndex), emitter->GetAliveCount(), emitter->ShadersReady() ? 1 : 0);
 					});
 

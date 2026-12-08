@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "FxDef.h"
 
 
 namespace app
@@ -19,26 +20,13 @@ namespace app
 		};
 
 
-		/**
-		 * 魔法のエフェクト 1 つ(03 §2.1、07)。file は `.particle` のパス、lifetime は演出を破棄するまでの秒数(body は 0)。
-		 * file が空なら「指定なし」(今までの箱の見た目)。
-		 */
-		struct MagicFxDef
-		{
-			std::string file;
-			float       lifetime = 0.0f;
-
-			bool IsSet() const { return !file.empty(); }
-		};
-
-
 		/** 魔法のエフェクトの割り当て(03 §2.1)。cast は全形、body / hit は Projectile、area は Cone / Nova */
 		struct MagicFx
 		{
-			MagicFxDef cast;
-			MagicFxDef body;
-			MagicFxDef hit;
-			MagicFxDef area;
+			FxDef cast;
+			FxDef body;
+			FxDef hit;
+			FxDef area;
 		};
 
 

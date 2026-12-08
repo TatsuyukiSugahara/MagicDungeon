@@ -24,6 +24,7 @@
     <ClCompile Include="Application\ECS\StairsSystem.cpp" />
     <ClCompile Include="Application\Rules\GridCollision.cpp" />
     <ClCompile Include="Application\Data\EnemyTable.cpp" />
+    <ClCompile Include="Application\Data\FxDef.cpp" />
     <ClCompile Include="Application\Data\GrowthTable.cpp" />
     <ClCompile Include="Application\Rules\Combat.cpp" />
     <ClCompile Include="Application\ECS\EnemyAISystem.cpp" />
@@ -73,6 +74,7 @@
     <ClInclude Include="Application\ECS\PlayerComponents.h" />
     <ClInclude Include="Application\Rules\GridCollision.h" />
     <ClInclude Include="Application\Data\EnemyTable.h" />
+    <ClInclude Include="Application\Data\FxDef.h" />
     <ClInclude Include="Application\Data\GrowthTable.h" />
     <ClInclude Include="Application\Rules\Combat.h" />
     <ClInclude Include="Application\ECS\CombatComponents.h" />

@@ -309,11 +309,11 @@ namespace app
 									const aq::math::Vector4 color = GetAttributeColor(attributeTable, attribute);
 
 									// 撃った瞬間の手元のエフェクト(07。形によらず、弾を出す位置と同じ胸のあたり)。
-									RequestMagicFx(def.fx.cast, MagicFxKind::Cast, magicIndex, def.id.c_str(),
-									               aq::math::Vector3(px + forwardX * PROJECTILE_SPAWN_FORWARD,
-									                                 transform->position.y + PROJECTILE_SPAWN_HEIGHT,
-									                                 pz + forwardZ * PROJECTILE_SPAWN_FORWARD),
-									               cameraYaw);
+									RequestFx(def.fx.cast, FxKind::Cast, def.id.c_str(),
+									          aq::math::Vector3(px + forwardX * PROJECTILE_SPAWN_FORWARD,
+									                            transform->position.y + PROJECTILE_SPAWN_HEIGHT,
+									                            pz + forwardZ * PROJECTILE_SPAWN_FORWARD),
+									          cameraYaw);
 
 									switch (def.shape) {
 									case MagicShape::Projectile:
@@ -338,8 +338,8 @@ namespace app
 											// (長さ = 半径、幅 = 扇の端の開き。半円より広い扇は直径まで)。
 											const float halfAngle = std::fmin(def.angle, 180.0f) * 0.5f * DEG_TO_RAD;
 											const float width     = 2.0f * def.range * std::sin(halfAngle);
-											if (RequestMagicFx(def.fx.area, MagicFxKind::Area, magicIndex, def.id.c_str(),
-											                   aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), cameraYaw)) {
+											if (RequestFx(def.fx.area, FxKind::Area, def.id.c_str(),
+											             aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), cameraYaw)) {
 												break;
 											}
 											RequestMagicEffect(aq::math::Vector3(px + forwardX * def.range * 0.5f, MAGIC_EFFECT_HEIGHT,
@@ -359,8 +359,8 @@ namespace app
 											intentUsed       = true;
 
 											// 演出: fx.area があればそのパーティクル。なければ主人公中心の平たい大きな箱(1 辺 = 直径)。
-											if (RequestMagicFx(def.fx.area, MagicFxKind::Area, magicIndex, def.id.c_str(),
-											                   aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), cameraYaw)) {
+											if (RequestFx(def.fx.area, FxKind::Area, def.id.c_str(),
+											             aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), cameraYaw)) {
 												break;
 											}
 											RequestMagicEffect(aq::math::Vector3(px, MAGIC_EFFECT_HEIGHT, pz),

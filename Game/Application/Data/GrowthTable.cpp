@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "GrowthTable.h"
+#include "FxDef.h"
 #include "Rules/Growth.h"
 #include "Util/SimpleJson.h"
 #include <cmath>
@@ -13,14 +14,6 @@ namespace app
 		{
 			using aq::util::JsonParser;
 			using aq::util::JsonValue;
-
-			/** error を「パス: 項目: 理由」の形で埋めて false を返す */
-			bool Fail(const std::string& path, const std::string& item, const std::string& reason, std::string& error)
-			{
-				error = path + ": " + item + ": " + reason;
-				return false;
-			}
-
 
 			/** 必須の数値項目を読む。prefix は "base." のような親の名前 */
 			bool ReadNumber(const JsonValue& v, const char* key, const std::string& path, const std::string& prefix, float& out, std::string& error)
@@ -38,19 +31,6 @@ namespace app
 				if (!root.Contains(key)) { return Fail(path, key, "項目がありません", error); }
 				if (!root[key].IsObject()) { return Fail(path, key, "オブジェクトではありません", error); }
 				out = &root[key];
-				return true;
-			}
-
-
-			/** obj の項目名が allowed のどれかであること(知らない項目名はエラー) */
-			bool CheckKeys(const JsonValue& obj, const std::vector<std::string>& allowed, const std::string& path, const std::string& prefix, std::string& error)
-			{
-				for (const auto& kv : obj.GetObject())
-				{
-					bool known = false;
-					for (const std::string& a : allowed) { if (a == kv.first) { known = true; break; } }
-					if (!known) { return Fail(path, prefix + kv.first, "知らない項目名です", error); }
-				}
 				return true;
 			}
 
@@ -154,6 +134,13 @@ namespace app
 			if (!ReadNumber(*melee, "range", path, "melee.", t.melee.range, error)) { return false; }
 			if (!ReadNumber(*melee, "angle", path, "melee.", t.melee.angle, error)) { return false; }
 			if (!ReadNumber(*melee, "cooldown", path, "melee.", t.melee.cooldown, error)) { return false; }
+			if (melee->Contains("fx"))
+			{
+				const JsonValue& fx = (*melee)["fx"];
+				if (!fx.IsObject()) { return Fail(path, "melee.fx", "オブジェクトではありません", error); }
+				if (!CheckKeys(fx, { "swing" }, path, "melee.fx.", error)) { return false; }
+				if (fx.Contains("swing") && !ReadFxDef(fx, "swing", true, path, "melee.fx.", t.melee.fx.swing, error)) { return false; }
+			}
 
 			if (!ReadNumber(root, "invincibleTime", path, "", t.invincibleTime, error)) { return false; }
 			if (!ReadNumber(root, "radius", path, "", t.radius, error)) { return false; }

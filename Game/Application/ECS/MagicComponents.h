@@ -30,13 +30,19 @@ namespace app
 
 
 
-			/** 魔法のエフェクトの種類(07。Magic.json の fx の項目名と同じ) */
-			enum class MagicFxKind : uint8_t
+			/** パーティクル演出の種類(07・08。魔法は Magic.json の fx の項目名と同じ。敵・近接は 08 §2) */
+			enum class FxKind : uint8_t
 			{
-				Cast,   // 撃った瞬間(手元)
-				Body,   // 弾に付いて飛ぶ
-				Hit,    // 弾が消えた位置
-				Area,   // Cone / Nova の発動
+				Cast,         // 魔法: 撃った瞬間(手元)
+				Body,         // 魔法: 弾に付いて飛ぶ
+				Hit,          // 魔法: 弾が消えた位置
+				Area,         // 魔法: Cone / Nova の発動
+				EnemyHit,     // 敵: 被弾
+				EnemyGuard,   // 敵: 無効(防がれた)
+				EnemyDefeat,  // 敵: 撃破
+				EnemyWindup,  // 敵: 攻撃の予備動作(ownerMustWindup で持ち主が予備動作の間だけ出す)
+				EnemyAttack,  // 敵: 攻撃の当たり
+				MeleeSwing,   // 近接攻撃の振り
 			};
 
 
@@ -131,9 +137,17 @@ namespace app
 				/** 破棄の遅延コマンドを積んだか(2 回積まないため) */
 				bool destroyRequested = false;
 
-				/** パーティクルの演出のとき: 種類と魔法(MagicTable の添字)。ログ用(07 §5.1)。箱の演出では使わない */
-				MagicFxKind kind       = MagicFxKind::Cast;
-				int32_t     magicIndex = -1;
+				/** パーティクルの演出のとき: 種類。ログ用(07 §5.1)。箱の演出では使わない */
+				FxKind kind = FxKind::Cast;
+
+				/** ログ用の名前(魔法の ID・敵の ID。`[md] fx:` の src= に出す)。終端必須 */
+				char label[24] = {};
+
+				/** 持ち主(敵など)。無効なハンドルなら持ち主なし。ownerMustWindup が true のときだけ見る */
+				aq::ecs::EntityHandle owner;
+
+				/** true なら、持ち主が無効になる・予備動作(EnemyState::Windup)でなくなったときに EffectSystem が破棄する(08 §2.3) */
+				bool ownerMustWindup = false;
 
 				/** 粒子が初めて 1 以上になったときのログを出したか */
 				bool aliveLogged = false;

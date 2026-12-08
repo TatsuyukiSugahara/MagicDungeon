@@ -276,6 +276,15 @@ namespace
 		return true;
 	}
 
+	bool LoadsEnemyOk(const std::string& json)
+	{
+		EnemyTable t;
+		std::string error;
+		const bool ok = LoadEnemyTable(WriteTemp("ok_enemy.json", json), t, error);
+		if (!ok) { std::printf("    読み込み失敗: %s\n", error.c_str()); }
+		return ok;
+	}
+
 	bool GrowthFails(const std::string& json, const char* expectInError)
 	{
 		GrowthTable t;
@@ -1374,6 +1383,122 @@ static void TestMagicFx()
 	}
 }
 
+// ---- T16 敵・主人公の物理攻撃の fx(08 §4) -----------------------------------
+static void TestEnemyGrowthFx()
+{
+	Section("T16 Enemy.json / Growth.json の fx の読み込みと検証");
+
+	const std::string good = GOOD_FIELDS;
+	auto EFx = [&good](const std::string& body) { return good + ", \"fx\": { " + body + " }"; };
+	const std::string hit    = "\"hit\": { \"file\": \"Assets/E_Hit.particle\", \"lifetime\": 0.6 }";
+	const std::string guard  = "\"guard\": { \"file\": \"Assets/E_Guard.particle\", \"lifetime\": 0.5 }";
+	const std::string defeat = "\"defeat\": { \"file\": \"Assets/E_Defeat.particle\", \"lifetime\": 1.2 }";
+	const std::string windup = "\"windup\": { \"file\": \"Assets/E_Windup.particle\", \"lifetime\": 0.5 }";
+	const std::string attack = "\"attack\": { \"file\": \"Assets/E_Attack.particle\", \"lifetime\": 0.7 }";
+
+	// 正しい fx が読める
+	{
+		EnemyTable t;
+		std::string error;
+		const bool ok = LoadEnemyTable(WriteTemp("fx_enemy.json", EnemyJson(EFx(hit + ", " + guard + ", " + defeat + ", " + windup + ", " + attack))), t, error);
+		if (!ok) { std::printf("    読み込み失敗: %s\n", error.c_str()); }
+		CHECK(ok);
+		CHECK(t.enemies.size() == 1);
+		if (ok && t.enemies.size() == 1)
+		{
+			const EnemyFx& fx = t.enemies[0].fx;
+			CHECK(fx.hit.IsSet() && fx.hit.file == "Assets/E_Hit.particle" && Near(fx.hit.lifetime, 0.6f));
+			CHECK(fx.guard.IsSet() && fx.guard.file == "Assets/E_Guard.particle" && Near(fx.guard.lifetime, 0.5f));
+			CHECK(fx.defeat.IsSet() && Near(fx.defeat.lifetime, 1.2f));
+			CHECK(fx.windup.IsSet() && Near(fx.windup.lifetime, 0.5f));   // 敵の windup(既定 0.5)と同じ長さは可
+			CHECK(fx.attack.IsSet() && Near(fx.attack.lifetime, 0.7f));
+		}
+	}
+	// 一部だけ・空の fx
+	{
+		EnemyTable t;
+		std::string error;
+		CHECK(LoadEnemyTable(WriteTemp("fx_enemy_part.json", EnemyJson(EFx(hit))), t, error));
+		CHECK(t.enemies.size() == 1 && t.enemies[0].fx.hit.IsSet() && !t.enemies[0].fx.guard.IsSet() && !t.enemies[0].fx.defeat.IsSet()
+		      && !t.enemies[0].fx.windup.IsSet() && !t.enemies[0].fx.attack.IsSet());
+		CHECK(LoadEnemyTable(WriteTemp("fx_enemy_empty.json", EnemyJson(EFx(""))), t, error));
+	}
+	// fx を省略したら全部 IsSet() が false
+	{
+		EnemyTable t;
+		std::string error;
+		CHECK(LoadEnemyTable(WriteTemp("fx_enemy_none.json", EnemyJson(good)), t, error));
+		CHECK(t.enemies.size() == 1);
+		if (t.enemies.size() == 1)
+		{
+			const EnemyFx& fx = t.enemies[0].fx;
+			CHECK(!fx.hit.IsSet() && !fx.guard.IsSet() && !fx.defeat.IsSet() && !fx.windup.IsSet() && !fx.attack.IsSet());
+		}
+	}
+	// windup の長さは敵の windup が基準(windup を長くすれば、長い lifetime が要る)
+	CHECK(LoadsEnemyOk(EnemyJson(good + ", \"windup\": 0.8, \"fx\": { \"windup\": { \"file\": \"a\", \"lifetime\": 0.8 } }")));
+
+	// 不正な形
+	CHECK(EnemyFails(EnemyJson(good + ", \"fx\": 1"), "fx"));
+	CHECK(EnemyFails(EnemyJson(EFx("\"hit\": 1")), "fx.hit"));
+	CHECK(EnemyFails(EnemyJson(EFx("\"hit\": { \"lifetime\": 1 }")), "fx.hit.file"));
+	CHECK(EnemyFails(EnemyJson(EFx("\"hit\": { \"file\": \"\", \"lifetime\": 1 }")), "fx.hit.file"));
+	CHECK(EnemyFails(EnemyJson(EFx("\"guard\": { \"file\": \"a\" }")), "fx.guard.lifetime"));
+	CHECK(EnemyFails(EnemyJson(EFx("\"defeat\": { \"file\": \"a\", \"lifetime\": 0 }")), "fx.defeat.lifetime"));
+	CHECK(EnemyFails(EnemyJson(EFx("\"attack\": { \"file\": \"a\", \"lifetime\": -1 }")), "fx.attack.lifetime"));
+	CHECK(EnemyFails(EnemyJson(EFx("\"cats\": {}")), "fx.cats"));                                                         // fx の中の不明なキー
+	CHECK(EnemyFails(EnemyJson(EFx("\"hit\": { \"file\": \"a\", \"lifetime\": 1, \"x\": 1 }")), "fx.hit.x"));
+	CHECK(EnemyFails(EnemyJson(EFx("\"windup\": { \"file\": \"a\", \"lifetime\": 0.4 }")), "fx.windup.lifetime"));         // 既定の windup 0.5 未満
+	CHECK(EnemyFails(EnemyJson(good + ", \"windup\": 0.8, \"fx\": { \"windup\": { \"file\": \"a\", \"lifetime\": 0.7 } }"), "fx.windup.lifetime"));
+	// fx の外の不明なキーは今までどおり調べない
+	CHECK(LoadsEnemyOk(EnemyJson(good + ", \"bogus\": 1")));
+
+	// Growth.json の melee.fx.swing
+	{
+		GJ g;
+		g.melee = "\"melee\": { \"range\": 1.6, \"angle\": 100.0, \"cooldown\": 0.45, \"fx\": { \"swing\": { \"file\": \"Assets/P_Swing.particle\", \"lifetime\": 0.4 } } }, ";
+		bool ok = false;
+		const GrowthTable t = LoadGJ(g, &ok);
+		CHECK(ok);
+		CHECK(t.melee.fx.swing.IsSet() && t.melee.fx.swing.file == "Assets/P_Swing.particle" && Near(t.melee.fx.swing.lifetime, 0.4f));
+		CHECK(Near(t.melee.range, 1.6f) && Near(t.melee.cooldown, 0.45f));
+	}
+	{
+		bool ok = false;
+		const GrowthTable t = LoadGJ(GJ(), &ok);    // fx 省略
+		CHECK(ok && !t.melee.fx.swing.IsSet());
+	}
+	{
+		GJ g;
+		g.melee = "\"melee\": { \"range\": 1.6, \"angle\": 100.0, \"cooldown\": 0.45, \"fx\": { } }, ";
+		bool ok = false;
+		const GrowthTable t = LoadGJ(g, &ok);
+		CHECK(ok && !t.melee.fx.swing.IsSet());
+	}
+	{
+		const std::string head = "\"melee\": { \"range\": 1.6, \"angle\": 100.0, \"cooldown\": 0.45, \"fx\": ";
+		GJ g;
+		g.melee = head + "1 }, ";                                                                                    CHECK(GJFails(g, "melee.fx"));
+		g.melee = head + "{ \"swing\": 1 } }, ";                                                                    CHECK(GJFails(g, "melee.fx.swing"));
+		g.melee = head + "{ \"swing\": { \"lifetime\": 1 } } }, ";                                                  CHECK(GJFails(g, "melee.fx.swing.file"));
+		g.melee = head + "{ \"swing\": { \"file\": \"\", \"lifetime\": 1 } } }, ";                                  CHECK(GJFails(g, "melee.fx.swing.file"));
+		g.melee = head + "{ \"swing\": { \"file\": \"a\" } } }, ";                                                  CHECK(GJFails(g, "melee.fx.swing.lifetime"));
+		g.melee = head + "{ \"swing\": { \"file\": \"a\", \"lifetime\": 0 } } }, ";                                 CHECK(GJFails(g, "melee.fx.swing.lifetime"));
+		g.melee = head + "{ \"swing\": { \"file\": \"a\", \"lifetime\": 1, \"x\": 1 } } }, ";                       CHECK(GJFails(g, "melee.fx.swing.x"));
+		g.melee = head + "{ \"cats\": {} } }, ";                                                                    CHECK(GJFails(g, "melee.fx.cats"));    // fx の中の不明なキー
+	}
+
+	// 実データ(fx はまだ無くても読める)
+	{
+		EnemyTable t;
+		GrowthTable g;
+		std::string error;
+		CHECK(LoadEnemyTable(DataPath("Enemy.json"), t, error));
+		CHECK(LoadGrowthTable(DataPath("Growth.json"), g, error));
+	}
+}
+
+
 
 
 
@@ -1464,6 +1589,7 @@ int32_t main(int32_t argc, char** argv)
 	TestAttributeTable();
 	TestCanReachStairs();
 	TestMagicFx();
+	TestEnemyGrowthFx();
 
 	std::printf("\n%d 項目中 %d 件失敗\n", g_checkCount, g_failCount);
 	return g_failCount == 0 ? 0 : 1;

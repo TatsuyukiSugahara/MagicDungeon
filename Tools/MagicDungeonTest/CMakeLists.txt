@@ -25,6 +25,7 @@ add_executable(MagicDungeonTest
 	"${MD_APP_DIR}/Data/AttributeTable.cpp"
 	"${MD_APP_DIR}/Data/DungeonData.cpp"
 	"${MD_APP_DIR}/Data/EnemyTable.cpp"
+	"${MD_APP_DIR}/Data/FxDef.cpp"
 	"${MD_APP_DIR}/Data/GrowthTable.cpp"
 	"${MD_APP_DIR}/Data/MagicTable.cpp")
 

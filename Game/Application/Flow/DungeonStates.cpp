@@ -388,14 +388,21 @@ namespace app
 			// 魔法のエフェクトの .particle を先読みする(07 D-9)。ファイルが無い・読めないときは、待っている間の確認でエラーにする。
 			fxFiles_.clear();
 			fxResources_.clear();
+			// 重複を除いて一覧に積み、読み込みを始める(魔法・敵・主人公の物理攻撃の fx で共通)
+			const auto preloadFx = [this](const FxDef& fx) {
+				if (!fx.IsSet()) { return; }
+				if (std::find(fxFiles_.begin(), fxFiles_.end(), fx.file) != fxFiles_.end()) { return; }
+				fxFiles_.push_back(fx.file);
+				fxResources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::ParticleSystemData>(fx.file.c_str()));
+			};
 			for (const MagicDef& magic : magicTable->magics) {
-				for (const MagicFxDef* fx : { &magic.fx.cast, &magic.fx.body, &magic.fx.hit, &magic.fx.area }) {
-					if (!fx->IsSet()) { continue; }
-					if (std::find(fxFiles_.begin(), fxFiles_.end(), fx->file) != fxFiles_.end()) { continue; }
-					fxFiles_.push_back(fx->file);
-					fxResources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::ParticleSystemData>(fx->file.c_str()));
-				}
+				for (const FxDef* fx : { &magic.fx.cast, &magic.fx.body, &magic.fx.hit, &magic.fx.area }) { preloadFx(*fx); }
 			}
+			// 敵(被弾・ガード・撃破・予備動作・攻撃。08 §4)と主人公の物理攻撃(振り)
+			for (const EnemyDef& enemy : enemyTable->enemies) {
+				for (const FxDef* fx : { &enemy.fx.hit, &enemy.fx.guard, &enemy.fx.defeat, &enemy.fx.windup, &enemy.fx.attack }) { preloadFx(*fx); }
+			}
+			preloadFx(growth->melee.fx.swing);
 			if (!fxResources_.empty()) {
 				dungeon_        = dungeon;
 				enemyTable_     = enemyTable;

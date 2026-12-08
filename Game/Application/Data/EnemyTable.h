@@ -1,12 +1,27 @@
 #pragma once
 #include <string>
 #include <vector>
+#include "FxDef.h"
 
 
 namespace app
 {
 	namespace md
 	{
+		/**
+		 * 敵のエフェクト(08 §4)。省略したものは指定なし(IsSet() が false)。
+		 * hit: 被弾 / guard: ダメージ 0 の被弾 / defeat: 撃破 / windup: 予備動作の間 / attack: 攻撃の瞬間
+		 */
+		struct EnemyFx
+		{
+			FxDef hit;
+			FxDef guard;
+			FxDef defeat;
+			FxDef windup;
+			FxDef attack;
+		};
+
+
 		/**
 		 * 敵 1 種類の定義(03 §5)。ECS・UI・描画に依存しない。
 		 */
@@ -28,6 +43,7 @@ namespace app
 			float staggerTime = 0.4f;         // 省略時 0.4
 			std::string shape = "Sphere";     // Sphere / Box
 			float scale = 0.8f;
+			EnemyFx fx;                       // エフェクト(省略可。08 §4)
 		};
 
 
@@ -55,6 +71,8 @@ namespace app
 		 * id・name・attribute(7 属性のどれか)・hp・attack・defense・exp・moveSpeed・sightRange・shape・scale は必須 /
 		 * hp・moveSpeed・scale・radius は 0 より大きい / shape は Sphere か Box。
 		 * attackRange・windup・attackCooldown・staggerTime・radius は省略できる(既定値は EnemyDef のコメント)。
+		 * fx は省略できる。あれば hit・guard・defeat・windup・attack だけで(知らない項目名はエラー)、各項目は file(空でない文字列)と
+		 * lifetime(0 より大きい数)が必須。windup の lifetime は、その敵の windup 以上でなければエラー。
 		 */
 		bool LoadEnemyTable(const std::string& path, EnemyTable& out, std::string& error);
 	}

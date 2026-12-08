@@ -3,6 +3,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "FxDef.h"
 
 
 namespace app
@@ -24,6 +25,15 @@ namespace app
 
 
 		/**
+		 * 物理攻撃のエフェクト(08 §4)。swing: 振りの瞬間。省略したら指定なし(IsSet() が false)
+		 */
+		struct MeleeFx
+		{
+			FxDef swing;
+		};
+
+
+		/**
 		 * 物理攻撃(03 §3 の melee)
 		 */
 		struct MeleeDef
@@ -31,6 +41,7 @@ namespace app
 			float range = 1.6f;       // 扇の半径 [m]
 			float angle = 100.0f;     // 扇の全幅 [度]
 			float cooldown = 0.45f;   // 再使用待ち [秒]
+			MeleeFx fx;               // エフェクト(省略可。08 §4)
 		};
 
 
@@ -80,6 +91,7 @@ namespace app
 		 * - table は任意。各行の level は 1〜maxLevel の整数で、同じ level の行を 2 つ書いてはいけない。
 		 *   level 以外の項目は nextExp / maxHp / maxMp / attack / magic / defense / moveSpeed のどれかで、知らない項目名はエラー
 		 * - melee は必須で range / angle / cooldown すべて。maxHp・radius・melee.range・melee.angle は 0 より大きく、melee.cooldown は 0 以上
+		 * - melee.fx は任意。あれば swing だけ(知らない項目名はエラー)で、file(空でない文字列)と lifetime(0 より大きい数)が必須
 		 * - 計算結果: Lv1〜maxLevel の StatsAtLevel を作り、どのステータスもレベルが上がって下がることがあればエラー。
 		 *   NextExp が 1 未満になる Lv(1〜maxLevel − 1)があればエラー
 		 * ※ 計算結果の検証は rules::StatsAtLevel / rules::NextExp(Rules/Growth.h)を使ってよい。

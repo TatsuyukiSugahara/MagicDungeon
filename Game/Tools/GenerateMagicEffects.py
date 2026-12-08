@@ -6,7 +6,7 @@
   python Game/Tools/GenerateMagicEffects.py          # Game/Assets/MagicDungeon/Effects/ へ書き出す
   python Game/Tools/GenerateMagicEffects.py --check  # 生成物が最新か・Magic.json の fx.file が存在するか・lifetime が足りるかを確かめる
 
-入力: Magic.json(射程・角度・半径など)と Attribute.json(属性色)。
+入力: Magic.json(射程・角度・半径など)・Enemy.json(敵の大きさ・攻撃の射程・予備動作)・Growth.json(物理攻撃の範囲)と Attribute.json(属性色)。
 出力: <魔法ID>_<Cast|Body|Hit|Area>.particle(UTF-8・BOM なし・LF。フォーマットは Engine/設計書/particleフォーマット仕様v1.md)。
 決定的に作る(乱数なし・キーの順序固定)ので、再実行しても差分は出ない。
 魔法ごとの作り方(レシピ)は RECIPES に書く。範囲は Magic.json から取り、色は Attribute.json の colors から取る。
@@ -458,6 +458,50 @@ def load_json(path):
         return json.load(f)
 
 
+def num_max(v, default=0.0):
+    """ScalarValue(Constant / TwoConstants)の最大値"""
+    if not isinstance(v, dict):
+        return default
+    if v.get("mode") == "TwoConstants":
+        return v.get("max", default)
+    return v.get("constant", default)
+
+
+def max_reach(data, prefixes):
+    """名前が prefixes で始まるエミッタについて、水平に届く最大距離の見積もり(上限)を返す。
+    = ルートからの水平オフセット + 円の半径 + 最大の速さ × 最大の寿命(重力・揺れは見ない)"""
+    best = 0.0
+    for e in data["emitters"]:
+        if not e["name"].startswith(prefixes):
+            continue
+        lp = e.get("localPosition", [0, 0, 0])
+        init = e["initial"]
+        shape = e.get("shape", {})
+        radius = shape.get("radius", 0.0) if shape.get("type") == "Circle" else 0.0
+        travel = num_max(init.get("speed")) * num_max(init.get("lifetime"))
+        rot = e.get("localRotationEuler")
+        if rot is not None and rot[0] == 90 and shape.get("type") == "Cone":
+            # 水平に向けた円錐(折れ線の筋・扇の光線): 出る位置から向きへ進んだ先の距離
+            yaw = math.radians(rot[1])
+            reach = math.hypot(lp[0] + math.sin(yaw) * travel, lp[2] + math.cos(yaw) * travel)
+        else:
+            reach = math.hypot(lp[0], lp[2]) + radius + travel
+        best = max(best, reach)
+    return best
+
+
+# 演出が届く距離の検証(設計書 08 §2.1・07 の許容差)。ファイル → (目標の距離を返す関数, 数えるエミッタ名の頭, 許容の割合)
+# 目標は Magic.json の range など。area が range に対して許容の割合の内側かを --check が確かめる。
+def reach_targets(magics):
+    t = {}
+    for m in magics.values():
+        if m["shape"] in ("Cone", "Nova"):
+            prefixes = {"WindCutter": ("wind", "dust"), "Thunder": ("bolt",), "Holy": ("ring",)}.get(m["id"])
+            if prefixes:
+                t["%s_Area.particle" % m["id"]] = (m["range"], prefixes, 0.20)
+    return t
+
+
 def attribute_color(attributes, name):
     c = attributes["colors"][name]
     return (c[0], c[1], c[2])
@@ -486,6 +530,14 @@ def max_particle_lifetime(e):
 def check():
     errors = []
     files = render_all()
+    magics_by_id = {m["id"]: m for m in load_json(os.path.join(DATA, "Magic.json"))["magics"]}
+    # 0. 演出が届く距離が、判定の距離の許容の内側か
+    for name, (target, prefixes, tol) in reach_targets(magics_by_id).items():
+        if name not in files:
+            continue
+        reach = max_reach(json.loads(files[name]), prefixes)
+        if not (target * (1.0 - tol) <= reach <= target * (1.0 + tol)):
+            errors.append("%s の届く距離 %.2f が目標 %.2f の ±%d%% の外です" % (name, reach, target, int(tol * 100)))
     # 1. 生成物が最新か
     for name, text in files.items():
         path = os.path.join(OUT, name)
@@ -497,11 +549,15 @@ def check():
                 errors.append("生成物が古い: %s(スクリプトを実行し直してください)" % name)
     # 2. fx.file が存在するか、lifetime が粒子の消えるまでの時間以上か
     magics = load_json(os.path.join(DATA, "Magic.json"))["magics"]
-    for m in magics:
-        for kind, fx in (m.get("fx") or {}).items():
+    owners = [(m["id"], m.get("fx")) for m in magics]
+    owners += [(e["id"], e.get("fx")) for e in load_json(os.path.join(DATA, "Enemy.json"))["enemies"]]
+    melee_fx = (load_json(os.path.join(DATA, "Growth.json")).get("melee") or {}).get("fx")
+    owners.append(("Melee", melee_fx))
+    for owner_id, fxs in owners:
+        for kind, fx in (fxs or {}).items():
             path = os.path.join(GAME, fx["file"].replace("/", os.sep))
             if not os.path.exists(path):
-                errors.append("%s.fx.%s.file が存在しません: %s" % (m["id"], kind, fx["file"]))
+                errors.append("%s.fx.%s.file が存在しません: %s" % (owner_id, kind, fx["file"]))
                 continue
             if "lifetime" not in fx:
                 continue
@@ -510,7 +566,7 @@ def check():
             for e in data["emitters"]:
                 need = max(need, e.get("startDelay", 0.0) + e.get("duration", 5.0) + max_particle_lifetime(e))
             if fx["lifetime"] + 1e-6 < need:
-                errors.append("%s.fx.%s.lifetime=%s は粒子が消えるまでの %.2f 秒より短い" % (m["id"], kind, fx["lifetime"], need))
+                errors.append("%s.fx.%s.lifetime=%s は粒子が消えるまでの %.2f 秒より短い" % (owner_id, kind, fx["lifetime"], need))
     return errors
 
 

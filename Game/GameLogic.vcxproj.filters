@@ -85,6 +85,9 @@
     <ClCompile Include="Application\Rules\Growth.cpp">
       <Filter>Rules</Filter>
     </ClCompile>
+    <ClCompile Include="Application\Data\FxDef.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
     <ClCompile Include="Application\Data\MagicTable.cpp">
       <Filter>Data</Filter>
     </ClCompile>
@@ -206,6 +209,9 @@
     </ClInclude>
     <ClInclude Include="Application\Rules\Growth.h">
       <Filter>Rules</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Data\FxDef.h">
+      <Filter>Data</Filter>
     </ClInclude>
     <ClInclude Include="Application\Data\MagicTable.h">
       <Filter>Data</Filter>
