@@ -70,9 +70,9 @@
     "constant": 0.0
    },
    "localRotationEuler": [
-    90,
-    0,
-    0
+    90.0,
+    0.0,
+    0.0
    ],
    "colorOverLifetime": {
     "enabled": true,

@@ -131,17 +131,21 @@ def fireball_body(magic, color):
 
 
 def burst(name, count, lifetime, speed, size, color, shape, space="World", gravity=0.0, rotation=None,
-          fade=True, blend="Additive", renderer=None, grad=None):
-    """時刻 0 に count 個を一度に出す短いエミッタ(cast と hit に使う)"""
-    e = emitter(name, duration=0.1, looping=False, maxParticles=count, simulationSpace=space,
+          fade=True, blend="Additive", renderer=None, grad=None, local_pos=None, delay=0.0, times=(0.0,), duration=0.1):
+    """times の各時刻に count 個を一度に出す短いエミッタ(cast・hit・area に使う)。delay は出始めまでの遅れ"""
+    e = emitter(name, duration=duration, looping=False, maxParticles=count * len(times), simulationSpace=space,
                 gravityModifier=const(gravity),
                 initial={"lifetime": lifetime, "speed": speed, "size": size, "color": color_value(color)},
                 emission={"enabled": True, "rateOverTime": const(0),
-                          "bursts": [{"time": 0.0, "count": const(count), "cycles": 1, "interval": 0.01, "probability": 1.0}]},
+                          "bursts": [{"time": num(t), "count": const(count), "cycles": 1, "interval": 0.01, "probability": 1.0} for t in times]},
                 shape=shape,
                 renderer={"type": "Billboard", "texture": "", "blendMode": blend, "sortMode": "None"})
     if rotation is not None:
-        e["localRotationEuler"] = rotation
+        e["localRotationEuler"] = [num(v) for v in rotation]
+    if local_pos is not None:
+        e["localPosition"] = [num(v) for v in local_pos]
+    if delay:
+        e["startDelay"] = num(delay)
     if renderer:
         e["renderer"].update(renderer)
     if fade:
@@ -252,6 +256,78 @@ def darkorb_hit(magic, color):
     ])
 
 
+FAN_HEIGHT = 0.9   # 扇の高さ(area の足元の位置からの高さ。胸のあたり)
+
+
+def fan_rays(prefix, magic, rays, ray_angle, lifetime_s, count, size, color, times, grad=None, renderer=None, delay=0.0):
+    """扇(Cone の判定)を埋める、光線のエミッタの列。全幅 magic["angle"] を rays 本で分ける。
+    Cone の形は 3D の円錐で上下にも開くので、細い円錐(ray_angle)を水平に並べて、平らな扇にする。
+    粒の速さ = range / 寿命 で、粒は扇の端(range)で消える。"""
+    half = magic["angle"] / 2.0
+    speed = magic["range"] / lifetime_s
+    out = []
+    for i in range(rays):
+        off = -half + (magic["angle"] * i / (rays - 1) if rays > 1 else half)
+        out.append(burst("%s%d" % (prefix, i), count, const(lifetime_s), const(speed), size, color,
+                         {"type": "Cone", "angle": ray_angle, "radius": 0.02}, rotation=[90, off, 0],
+                         local_pos=[0, FAN_HEIGHT, 0], times=times, grad=grad, renderer=renderer, delay=delay,
+                         duration=max(times) + 0.1))
+    return out
+
+
+def windcutter_cast(magic, color):
+    return particle("WindCutter_Cast", [
+        burst("flakes", 6, between(0.15, 0.25), between(3.0, 5.0), const(0.14), (0.85, 1.0, 0.9), {"type": "Cone", "angle": 15, "radius": 0.03},
+              rotation=[90, 0, 0]),
+    ])
+
+
+def windcutter_area(magic, color):
+    streak = {"type": "StretchedBillboard", "lengthScale": 2.5, "speedScale": 0.03}
+    return particle("WindCutter_Area", fan_rays("ray", magic, 7, 3.0, 0.3, 4, const(0.22), (0.75, 1.0, 0.8), (0.0, 0.08), renderer=streak,
+                                                grad=gradient([(0.0, (1, 1, 1)), (1.0, color)], [(0.0, 1.0), (1.0, 0.0)])))
+
+
+def thunder_cast(magic, color):
+    return particle("Thunder_Cast", [
+        flash("flash", 0.9, 0.15, (1.0, 0.95, 0.5)),
+        burst("sparks", 8, between(0.1, 0.2), between(2.0, 5.0), const(0.1), (1.0, 0.95, 0.6), {"type": "Sphere", "radius": 0.05}),
+    ])
+
+
+def thunder_area(magic, color):
+    bolt = {"type": "StretchedBillboard", "lengthScale": 4.0, "speedScale": 0.02}
+    # 0.12 秒の間に 3 回ちらつく。先端に閃光
+    rays = fan_rays("bolt", magic, 5, 1.5, 0.1, 3, const(0.18), (1.0, 0.95, 0.45), (0.0, 0.05, 0.1), renderer=bolt,
+                    grad=gradient([(0.0, (1, 1, 1)), (1.0, color)], [(0.0, 1.0), (1.0, 0.0)]))
+    tip = burst("tip", 1, const(0.15), const(0), const(1.4), (1.0, 0.95, 0.5), {"enabled": False}, space="Local",
+                local_pos=[0, FAN_HEIGHT, magic["range"]], delay=0.08, fade=False)
+    tip["colorOverLifetime"] = {"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 1.0), (1.0, 0.0)])}
+    return particle("Thunder_Area", rays + [tip])
+
+
+def holy_cast(magic, color):
+    return particle("Holy_Cast", [
+        burst("motes", 10, between(0.25, 0.4), between(0.3, 1.2), const(0.14), (1.0, 0.95, 0.75), {"type": "Sphere", "radius": 0.12}, gravity=-0.3),
+        flash("glow", 0.7, 0.25, (1.0, 0.95, 0.75)),
+    ])
+
+
+def holy_area(magic, color):
+    r = magic["range"]
+    gold = (1.0, 0.93, 0.7)
+    return particle("Holy_Area", [
+        # 床と平行に広がる粒の輪(Circle は XZ 面に出る)。0.5 秒で range へ届く
+        burst("ring", 64, const(0.5), const(r / 0.5), const(0.22), gold, {"type": "Circle", "radius": 0.15, "radiusThickness": 0.0},
+              local_pos=[0, 0.3, 0], duration=0.1),
+        # 少し遅れて、輪の内側から白金の粒が昇る
+        burst("rise", 40, between(0.5, 0.8), const(0), const(0.16), gold, {"type": "Circle", "radius": r * 0.85, "radiusThickness": 1.0},
+              local_pos=[0, 0.1, 0], delay=0.1,
+              grad=gradient([(0.0, (1, 1, 1)), (1.0, gold)], [(0.0, 0.0), (0.2, 1.0), (1.0, 0.0)])),
+        flash("flash", r * 0.9, 0.3, (1.0, 0.95, 0.8)),
+    ])
+
+
 # (魔法 ID, 種類) → recipe。fx に使うファイル名は 03 §2.1 の <魔法ID>_<Cast|Body|Hit|Area>.particle
 RECIPES = {
     ("FireBall", "Cast"): fireball_cast,
@@ -263,6 +339,12 @@ RECIPES = {
     ("DarkOrb", "Cast"): darkorb_cast,
     ("DarkOrb", "Body"): darkorb_body,
     ("DarkOrb", "Hit"): darkorb_hit,
+    ("WindCutter", "Cast"): windcutter_cast,
+    ("WindCutter", "Area"): windcutter_area,
+    ("Thunder", "Cast"): thunder_cast,
+    ("Thunder", "Area"): thunder_area,
+    ("Holy", "Cast"): holy_cast,
+    ("Holy", "Area"): holy_area,
 }
 
 
