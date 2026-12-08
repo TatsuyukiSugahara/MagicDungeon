@@ -129,7 +129,7 @@ namespace app
 			auto& context = aq::ecs::EntityContext::Get();
 
 			// 02 §6 の表の順に一列につなぐ(同じ Component を書く System を並走させないため)。
-			// EffectSystem(魔法の演出の寿命)と TelegraphSystem(攻撃予測円)は 02 §6 の表に無く、最後に置く。
+			// EffectSystem(演出の寿命)と TelegraphSystem(攻撃予測円)は 02 §6 の表の最後(#14・#15)。
 			context.AddSystem<ecs::PlayerInputSystem>();
 			context.AddSystem<ecs::PlayerControlSystem,   ecs::PlayerInputSystem>();
 			context.AddSystem<ecs::EnemyAISystem,         ecs::PlayerControlSystem>();

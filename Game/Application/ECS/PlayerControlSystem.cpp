@@ -429,6 +429,11 @@ namespace app
 						intent->serial     = NextSerial(intent->serial);
 
 						stats->meleeCooldown = melee.cooldown;
+
+						// 振りの演出(08 A4)。扇(range / angle)の端をなぞる弧で、置き方は Cone の魔法の area と同じ(足元・カメラの向き)。
+						// 再使用待ちの間は上で抜けるので出ない。fx が無ければ何も出さない。
+						RequestFx(melee.fx.swing, FxKind::MeleeSwing, "Melee",
+						          aq::math::Vector3(transform->position.x, transform->position.y + MAGIC_EFFECT_HEIGHT, transform->position.z), cameraYaw);
 					});
 			}
 		}

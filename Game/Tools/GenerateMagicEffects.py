@@ -508,6 +508,30 @@ def enemy_attack(enemy, color, attribute):
     ])
 
 
+MELEE_ARC_RATE = 0.95   # 振りの弧の半径(melee.range に対する割合。届く距離の検証 ±20% の内側)
+
+
+def melee_swing(melee):
+    """物理攻撃の振り(08 §1 meleeSwing)。前方の扇(melee.range / melee.angle)の端をなぞる白い弧が、片側から反対側へ素早く走る。
+    内側にもう 1 本細い弧を重ねて太さを出し、振り終わりの端に小さな火花を散らす"""
+    half = melee["angle"] / 2.0
+    streak = {"type": "StretchedBillboard", "lengthScale": 3.0, "speedScale": 0.03}
+    grad = gradient([(0.0, (1, 1, 1)), (1.0, (0.75, 0.85, 1.0))], [(0.0, 1.0), (1.0, 0.0)])
+    out = []
+    for name, rate, size, count in (("arc", MELEE_ARC_RATE, 0.24, 6), ("arcin", MELEE_ARC_RATE * 0.7, 0.16, 4)):
+        d = melee["range"] * rate
+        pts = []
+        for k in range(9):
+            ang = math.radians(half - melee["angle"] * k / 8.0)   # +half(右)から -half(左)へ
+            pts.append((d * math.sin(ang), d * math.cos(ang)))
+        out += polyline(name, pts, 0.05, count, const(size), (1.0, 1.0, 1.0), streak, grad=grad, step=0.012, spread=2.0)
+    end = math.radians(-half)
+    d = melee["range"] * MELEE_ARC_RATE
+    out.append(burst("tip", 10, between(0.1, 0.2), between(1.0, 2.5), const(0.08), (1.0, 0.95, 0.8), {"type": "Sphere", "radius": 0.05},
+                     local_pos=[d * math.sin(end), FAN_HEIGHT, d * math.cos(end)], delay=0.1, gravity=0.6))
+    return particle("Melee_Swing", out)
+
+
 ENEMY_RECIPES = {
     "Hit": enemy_hit,
     "Guard": enemy_guard,
@@ -613,7 +637,28 @@ def render_all():
         for kind, recipe in ENEMY_RECIPES.items():
             data = recipe(enemy, color, enemy["attribute"])
             files["%s_%s.particle" % (enemy["id"], kind)] = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
+    melee = load_json(os.path.join(DATA, "Growth.json"))["melee"]
+    files["Melee_Swing.particle"] = json.dumps(melee_swing(melee), ensure_ascii=False, indent=1) + "\n"
     return files
+
+
+def angle_width(data, prefixes):
+    """名前が prefixes で始まる、水平に向けた円錐のエミッタについて、出る位置と進んだ先が前方(+Z)から左右に開く角度の全幅 [度]"""
+    lo, hi = 0.0, 0.0
+    for e in data["emitters"]:
+        if not e["name"].startswith(prefixes):
+            continue
+        rot = e.get("localRotationEuler")
+        if rot is None or rot[0] != 90 or e.get("shape", {}).get("type") != "Cone":
+            continue
+        lp = e.get("localPosition", [0, 0, 0])
+        init = e["initial"]
+        travel = num_max(init.get("speed")) * num_max(init.get("lifetime"))
+        yaw = math.radians(rot[1])
+        for x, z in ((lp[0], lp[2]), (lp[0] + math.sin(yaw) * travel, lp[2] + math.cos(yaw) * travel)):
+            a = math.degrees(math.atan2(x, z))
+            lo, hi = min(lo, a), max(hi, a)
+    return hi - lo
 
 
 def max_particle_lifetime(e):
@@ -635,6 +680,15 @@ def check():
         reach = max_reach(json.loads(files[name]), prefixes)
         if not (target * (1.0 - tol) <= reach <= target * (1.0 + tol)):
             errors.append("%s の届く距離 %.2f が目標 %.2f の ±%d%% の外です" % (name, reach, target, int(tol * 100)))
+    # 0b. 物理攻撃の振りの弧が、判定の扇(melee.range / melee.angle)に合うか(08 A4。距離 ±20%、角度 ±15°)
+    melee = load_json(os.path.join(DATA, "Growth.json"))["melee"]
+    swing = json.loads(files["Melee_Swing.particle"])
+    reach = max_reach(swing, ("arc",))
+    if not (melee["range"] * 0.8 <= reach <= melee["range"] * 1.2):
+        errors.append("Melee_Swing.particle の届く距離 %.2f が melee.range %.2f の ±20%% の外です" % (reach, melee["range"]))
+    width = angle_width(swing, ("arc",))
+    if abs(width - melee["angle"]) > 15.0:
+        errors.append("Melee_Swing.particle の弧の角度 %.1f 度が melee.angle %.1f 度の ±15 度の外です" % (width, melee["angle"]))
     # 1. 生成物が最新か
     for name, text in files.items():
         path = os.path.join(OUT, name)
