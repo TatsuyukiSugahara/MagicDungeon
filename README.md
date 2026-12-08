@@ -16,7 +16,7 @@ git clone --recurse-submodules https://github.com/TatsuyukiSugahara/MagicDungeon
 
 ## 設計書
 
-- ゲーム: [Game/Design/MagicDungeon/README.md](Game/Design/MagicDungeon/README.md)
+- ゲーム: [Game/Docs/README.md](Game/Docs/README.md)
 - エンジン: [Engine/設計書/README.md](Engine/設計書/README.md)
 
 ## 注意
