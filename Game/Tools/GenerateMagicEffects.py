@@ -475,10 +475,45 @@ def enemy_defeat(enemy, color, attribute):
     ])
 
 
+PLAYER_RADIUS = 0.4   # render_all が Growth.json の radius で上書きする
+
+
+def enemy_reach(enemy):
+    """敵の攻撃が実際に届く距離(攻撃の円 attackRange と、プレイヤーの円 radius が重なる距離)"""
+    return enemy["attackRange"] + PLAYER_RADIUS
+
+
+def enemy_windup(enemy, color, attribute):
+    r = enemy_reach(enemy)
+    w = enemy["windup"]
+    red = (1.0, 0.25, 0.15)
+    ramp = gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 0.0), (0.25, 1.0), (1.0, 1.0)])
+    return particle("%s_Windup" % enemy["id"], [
+        # 攻撃が届く範囲の縁(地面の輪)。予備動作の間、光って残る
+        burst("edge", 56, const(w), const(0), const(0.18), red, {"type": "Circle", "radius": r, "radiusThickness": 0.0}, fade=False,
+              grad=None),
+        # 縁から中心へ集まる粒(溜め)
+        burst("charge", 40, const(w), const(-r / w), const(0.14), glow(color, 0.5), {"type": "Circle", "radius": r, "radiusThickness": 0.0}),
+    ])
+
+
+def enemy_attack(enemy, color, attribute):
+    r = enemy_reach(enemy)
+    s = enemy["scale"]
+    return particle("%s_Attack" % enemy["id"], [
+        flash("flash", s * 2.0, 0.12, (1.0, 0.5, 0.3)),
+        # 攻撃の円いっぱいまで広がる衝撃の輪
+        burst("ring", 64, const(0.25), const(r / 0.25), const(0.22), (1.0, 0.4, 0.2), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
+        burst("sparks", 16, between(0.15, 0.3), between(1.5, 4.0), const(0.12), (1.0, 0.7, 0.4), {"type": "Sphere", "radius": 0.1}, gravity=0.8),
+    ])
+
+
 ENEMY_RECIPES = {
     "Hit": enemy_hit,
     "Guard": enemy_guard,
     "Defeat": enemy_defeat,
+    "Windup": enemy_windup,
+    "Attack": enemy_attack,
 }
 
 
@@ -543,8 +578,11 @@ def max_reach(data, prefixes):
 
 # 演出が届く距離の検証(設計書 08 §2.1・07 の許容差)。ファイル → (目標の距離を返す関数, 数えるエミッタ名の頭, 許容の割合)
 # 目標は Magic.json の range など。area が range に対して許容の割合の内側かを --check が確かめる。
-def reach_targets(magics):
+def reach_targets(magics, enemies=()):
     t = {}
+    for e in enemies:
+        t["%s_Windup.particle" % e["id"]] = (enemy_reach(e), ("edge",), 0.20)
+        t["%s_Attack.particle" % e["id"]] = (enemy_reach(e), ("ring",), 0.20)
     for m in magics.values():
         if m["shape"] in ("Cone", "Nova"):
             prefixes = {"WindCutter": ("wind", "dust"), "Thunder": ("bolt",), "Holy": ("ring",)}.get(m["id"])
@@ -568,6 +606,8 @@ def render_all():
         data = recipe(magic, attribute_color(attributes, magic["attribute"]))
         text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
         files["%s_%s.particle" % (magic_id, kind)] = text
+    global PLAYER_RADIUS
+    PLAYER_RADIUS = load_json(os.path.join(DATA, "Growth.json"))["radius"]
     for enemy in load_json(os.path.join(DATA, "Enemy.json"))["enemies"]:
         color = attribute_color(attributes, enemy["attribute"])
         for kind, recipe in ENEMY_RECIPES.items():
@@ -588,7 +628,8 @@ def check():
     files = render_all()
     magics_by_id = {m["id"]: m for m in load_json(os.path.join(DATA, "Magic.json"))["magics"]}
     # 0. 演出が届く距離が、判定の距離の許容の内側か
-    for name, (target, prefixes, tol) in reach_targets(magics_by_id).items():
+    enemies = load_json(os.path.join(DATA, "Enemy.json"))["enemies"]
+    for name, (target, prefixes, tol) in reach_targets(magics_by_id, enemies).items():
         if name not in files:
             continue
         reach = max_reach(json.loads(files[name]), prefixes)

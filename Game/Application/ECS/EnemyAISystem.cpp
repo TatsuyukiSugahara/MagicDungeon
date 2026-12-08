@@ -3,9 +3,11 @@
 #include "ECS/CombatComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
+#include "ECS/MagicFxHelper.h"
 #include "ECS/PlayerComponents.h"
 #include "Rules/Combat.h"
 #include <cmath>
+#include <cstdio>
 
 
 namespace app
@@ -34,6 +36,24 @@ namespace app
 				/** 被弾の潰れの大きさ(横は 1 + この値 × t、縦は 1 - この値 × t 倍。t は 1 → 0) */
 				static constexpr float HIT_SQUASH_WIDE   = 0.15f;
 				static constexpr float HIT_SQUASH_NARROW = 0.20f;
+
+				/** 歩きと判定する水平速度の大きさ [m/秒](これより速いと歩き。08 §2.4) */
+				static constexpr float WALK_SPEED_THRESHOLD = 0.1f;
+
+				/** 歩きの上下の周期 [秒] と、縦の振れ幅(縦は 1 + この値 × sin) */
+				static constexpr float WALK_BOB_PERIOD    = 0.3f;
+				static constexpr float WALK_BOB_AMPLITUDE = 0.08f;
+
+				/** 予備動作の溜め(p は 0 → 1)。縦は 1 - この値 × p、横は 1 + この値 × p 倍 */
+				static constexpr float WINDUP_CROUCH_NARROW = 0.25f;
+				static constexpr float WINDUP_CROUCH_WIDE   = 0.10f;
+
+				/** 攻撃の伸びの長さ [秒] */
+				static constexpr float ENEMY_FLOURISH_TIME = 0.1f;
+
+				/** 攻撃の伸びの大きさ(q は 1 → 0)。縦は 1 + この値 × q、横は 1 - この値 × q 倍 */
+				static constexpr float FLOURISH_TALL   = 0.15f;
+				static constexpr float FLOURISH_THIN   = 0.05f;
 
 				/** 被弾の明るい色。属性が Light のときは白と区別できないので金色にする */
 				static const aq::math::Vector4 ENEMY_HIT_COLOR       = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -157,7 +177,7 @@ namespace app
 				}
 
 				aq::ecs::Foreach<EnemyComponent, MoverComponent, AttackIntentComponent, aq::ecs::TransformComponent, aq::ecs::BoxStaticMeshComponent>(
-					[&](const aq::ecs::Entity&, EnemyComponent* enemy, MoverComponent* mover, AttackIntentComponent* intent,
+					[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover, AttackIntentComponent* intent,
 					    aq::ecs::TransformComponent* transform, aq::ecs::BoxStaticMeshComponent* boxMesh)
 					{
 						// 倒れた敵の縮みと破棄は UpdateDefeated が進める(結果が出たあとも動かすため、ここでは何もしない)。
@@ -215,6 +235,16 @@ namespace app
 							 && rules::IsCircleOverlap(x, z, def.attackRange, player.x, player.z, player.radius)) {
 								enemy->state      = EnemyState::Windup;
 								enemy->stateTimer = def.windup;
+								// 予備動作の足元の演出。持ち主(この敵)が予備動作でなくなったら EffectSystem が消す(08 §2.4)。
+								RequestFx(def.fx.windup, FxKind::EnemyWindup, def.id.c_str(), aq::math::Vector3(x, 0.05f, z), 0.0f,
+								          entity.GetHandle(), true);
+								// 攻撃が届く範囲の予測円(地面のデカール。粒の輪の有無に関係なく常に出す。08 §2.5)。
+								if (def.windup > 0.0f) {
+									char telegraphLabel[32] = {};
+									std::snprintf(telegraphLabel, sizeof(telegraphLabel), "%s#%d", def.id.c_str(), enemy->enemyIndex);
+									RequestTelegraph(aq::math::Vector3(x, 0.0f, z), def.attackRange + player.radius, def.windup,
+									                 entity.GetHandle(), telegraphLabel);
+								}
 								mover->velocity   = aq::math::Vector3::Zero;
 								mover->yaw        = std::atan2(player.x - x, player.z - z);
 								break;
@@ -245,6 +275,7 @@ namespace app
 
 							enemy->state          = EnemyState::Attack;
 							enemy->attackCooldown = def.attackCooldown;
+							enemy->flourishTimer  = ENEMY_FLOURISH_TIME;
 							break;
 
 						case EnemyState::Stagger:
@@ -266,15 +297,40 @@ namespace app
 						}
 
 						// 見た目(08 §2.4)。判定(Mover::radius・攻撃の円)は変えず、見た目の scale と位置・色だけを書く。
-						// 歩き・予備動作の見た目は A3 でここへ足す。
-						enemy->hitTimer = std::fmax(0.0f, enemy->hitTimer - dt);
+						enemy->hitTimer       = std::fmax(0.0f, enemy->hitTimer - dt);
+						enemy->flourishTimer  = std::fmax(0.0f, enemy->flourishTimer - dt);
+
+						// 歩き。動いている間だけ経過時間を進め、止まったら 0 へ戻す(縦は 1)。
+						const float speedXZ = std::sqrt(mover->velocity.x * mover->velocity.x + mover->velocity.z * mover->velocity.z);
+						float       tall    = 1.0f;
+						float       thin    = 1.0f;
+						if (speedXZ > WALK_SPEED_THRESHOLD) {
+							enemy->walkTimer += dt;
+							tall *= 1.0f + WALK_BOB_AMPLITUDE * std::sin(2.0f * 3.14159265f * enemy->walkTimer / WALK_BOB_PERIOD);
+						} else {
+							enemy->walkTimer = 0.0f;
+						}
+
+						// 予備動作の溜め(p は 0 → 1)。しゃがんで横へ広がる。
+						if (enemy->state == EnemyState::Windup) {
+							const float p = (def.windup > 0.0f) ? std::fmin(1.0f, std::fmax(0.0f, 1.0f - enemy->stateTimer / def.windup)) : 1.0f;
+							tall *= 1.0f - WINDUP_CROUCH_NARROW * p;
+							thin *= 1.0f + WINDUP_CROUCH_WIDE * p;
+						}
+
+						// 攻撃の伸び(q は 1 → 0)。縦へ伸びて横が細くなる。
+						if (enemy->flourishTimer > 0.0f) {
+							const float q = std::fmin(1.0f, enemy->flourishTimer / ENEMY_FLOURISH_TIME);
+							tall *= 1.0f + FLOURISH_TALL * q;
+							thin *= 1.0f - FLOURISH_THIN * q;
+						}
 
 						// 被弾の潰れ(t は 1 → 0)。横に広がり縦に縮む。箱の足元が地面に着くよう y は scale.y の半分。
 						// 無効のときは潰さず、青灰色に光るだけ(通ったときの白い光と見分ける)
 						const float hitRate = enemy->hitGuarded ? 0.0f : std::fmin(1.0f, enemy->hitTimer / ENEMY_HIT_REACT_TIME);
 						const float wide    = 1.0f + HIT_SQUASH_WIDE * hitRate;
 						const float narrow  = 1.0f - HIT_SQUASH_NARROW * hitRate;
-						transform->scale.Set(def.scale * wide, def.scale * narrow, def.scale * wide);
+						transform->scale.Set(def.scale * wide * thin, def.scale * narrow * tall, def.scale * wide * thin);
 						transform->position.y = transform->scale.y * 0.5f;
 
 						// 色の優先順位は 被弾 > 予備動作の点滅 > 属性色(撃破は先頭で return 済みで、UpdateDefeated が書く)。変わるときだけ書く。

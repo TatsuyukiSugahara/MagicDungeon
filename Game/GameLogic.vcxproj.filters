@@ -103,6 +103,9 @@
     <ClCompile Include="Application\ECS\EffectSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
+    <ClCompile Include="Application\ECS\TelegraphSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
     <ClCompile Include="Application\ECS\MagicFxHelper.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
@@ -184,6 +187,9 @@
       <Filter>ECS</Filter>
     </ClInclude>
     <ClInclude Include="Application\ECS\EffectSystem.h">
+      <Filter>ECS</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\ECS\TelegraphSystem.h">
       <Filter>ECS</Filter>
     </ClInclude>
     <ClInclude Include="Application\ECS\MagicFxHelper.h">

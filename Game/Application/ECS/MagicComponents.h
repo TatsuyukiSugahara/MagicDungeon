@@ -163,6 +163,34 @@ namespace app
 
 
 			/**
+			 * 攻撃予測円(地面に敷く半透明の円。08 §2.5)。BoxStaticMeshComponent(GroundDisc)+ EffectComponent と同じエンティティに付ける。
+			 * RequestTelegraph が作り、TelegraphSystem だけが経過を進めて塗りの広がり(fill)を書く。
+			 */
+			class TelegraphComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::TelegraphComponent);
+
+			public:
+				/** 攻撃が届く半径 [m](攻撃の円の半径 + プレイヤーの半径) */
+				float radius = 0.0f;
+
+				/** 予備動作の長さ [秒] */
+				float duration = 0.0f;
+
+				/** 経過 [秒](ゲームが動いている間だけ進む) */
+				float elapsed = 0.0f;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/**
 			 * 調べた結果のうち、ほかの System に渡すもの(02 §6 #8 → #9)。プレイヤーに付ける。
 			 * **InteractSystem だけが書く**(毎フレーム最初に下ろし、階段のマスの上で調べたフレームだけ立てる)。
 			 * StairsSystem が読んで結果を Cleared にする。

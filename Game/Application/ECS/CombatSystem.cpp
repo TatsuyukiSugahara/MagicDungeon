@@ -341,6 +341,15 @@ namespace app
 
 						if (shape != AttackShape::Circle) { return; }
 						if (enemy->state == EnemyState::Defeated) { return; }
+
+						const char* typeId = "?";
+						if (enemy->defIndex >= 0 && enemy->defIndex < static_cast<int32_t>(enemyTable.enemies.size())) {
+							const EnemyDef& def = enemyTable.enemies[static_cast<uint32_t>(enemy->defIndex)];
+							typeId = def.id.c_str();
+							// 攻撃の演出は当たり外れによらず出す(無敵時間中も。08 §2.4)。
+							RequestFx(def.fx.attack, FxKind::EnemyAttack, typeId, aq::math::Vector3(intent->centerX, 0.05f, intent->centerZ), 0.0f);
+						}
+
 						if (playerStats->hp <= 0 || playerStats->invincibleTimer > 0.0f) { return; }
 						if (!rules::IsCircleOverlap(intent->centerX, intent->centerZ, intent->radius, playerX, playerZ, playerMover->radius)) { return; }
 
@@ -348,10 +357,6 @@ namespace app
 						playerStats->hp              = std::max(0, playerStats->hp - damage);
 						playerStats->invincibleTimer = growth.invincibleTime;
 
-						const char* typeId = "?";
-						if (enemy->defIndex >= 0 && enemy->defIndex < static_cast<int32_t>(enemyTable.enemies.size())) {
-							typeId = enemyTable.enemies[static_cast<uint32_t>(enemy->defIndex)].id.c_str();
-						}
 						// 自動確認用。書式は固定(05)。
 						aq::StartupMarkf("[md] hit: attacker=%s#%d target=player damage=%d hp=%d",
 						                 typeId, enemy->enemyIndex, damage, playerStats->hp);

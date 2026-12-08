@@ -30,6 +30,17 @@ namespace app
 
 
 			/**
+			 * 攻撃予測円(地面のデカール 2 枚。輪郭と塗り)の作成を遅延コマンドで積む(08 §2.5)。
+			 * エンティティは BoxStaticMeshComponent(GroundDisc の板)+ EffectComponent + TelegraphComponent。
+			 * 持ち主(owner)が予備動作でなくなったら EffectSystem が破棄する。経過と見た目は TelegraphSystem が書く。
+			 * position は敵の足元(XZ を使い、高さは床の少し上に固定)。radius は攻撃が届く半径 [m]、duration は予備動作の長さ [秒]。
+			 * label はログ用の名前(23 文字までコピーする)。
+			 */
+			void RequestTelegraph(const aq::math::Vector3& position, const float radius, const float duration,
+			                      const aq::ecs::EntityHandle owner, const char* label);
+
+
+			/**
 			 * 弾が消えた位置に、その魔法の hit を出す(07 D-6)。弾の `consumed` を立てた場所(ProjectileSystem と CombatSystem)で呼ぶ。
 			 * 魔法が表に無い・hit の指定がなければ何もしない。
 			 */

@@ -96,6 +96,12 @@ namespace app
 				/** 撃破の縮みの残り時間 [秒](CombatSystem が ENEMY_DEFEAT_TIME を入れ、EnemyAISystem が減らす。0 で破棄を積む) */
 				float defeatTimer = 0.0f;
 
+				/** 歩きの上下の動きの経過時間 [秒](動いている間だけ EnemyAISystem が進め、止まったら 0 へ戻す。08 §2.4) */
+				float walkTimer = 0.0f;
+
+				/** 攻撃の伸びの残り時間 [秒](攻撃を出したフレームに EnemyAISystem が立て、dt で減らす。08 §2.4) */
+				float flourishTimer = 0.0f;
+
 				/** 破棄の遅延コマンドを積んだか(2 回積まないため) */
 				bool removeRequested = false;
 
