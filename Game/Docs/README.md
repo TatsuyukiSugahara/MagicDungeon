@@ -16,6 +16,13 @@
 - **魔法エフェクト(パーティクルで魔法の見た目を作る)**: 設計は [07](07_魔法エフェクト設計.md)(承認済み 2026-12-08)。**E0〜E3 まで実装済み**(`Projectile` 3 種の cast / body / hit と、`Cone` / `Nova` の cast / area。見た目の調整も済み)。残りは `Dungeon01` の通しと FPS のユーザー確認、一時停止の厳密な確認(07 §6)。作業ブランチは `feature/magic-fx`(エンジンにも同名のブランチ。エンジンの E-C はユーザー確認後にマージ)。
 - **エンジンのグループ制御(一時停止・描画停止・ヒットストップ)**: エンジン側の E1・E2 は実装済み(設計書は `Engine/設計書/ECSグループ制御設計.md`。Windows でのビルドと `ECSGroupTest` の実行が未)。次はゲーム側(フェーズ G): `Types.h` にビットを集め、魔法メニューを開いている間の停止を `gameplayPaused` からグループの停止マスク(`PauseGroups`。System 自体は `GetGroupBits`)へ置き換え、命中でヒットストップ(攻撃した側と受けた側の 2 体を `RequestFreeze` で短く止める)を入れる。ゲーム側の設計は [06](06_グループ制御設計.md)(Codex レビューとユーザー承認の待ち)。
 - Windows 機の宿題は 05 の末尾。
+- **別 PC での作業(2026-12-08 時点。済んだら消す)**: `main` が指す Engine の `0dac506`(グループ制御 E1・E2 の実装)がエンジンのリモートに無く、`main` を pull すると「エンジン側が push されていない」エラーになる。`feature/magic-fx` は問題なし(ゲーム側の 19 コミットが指す Engine は全部リモートにある)。`0dac506` はこのコミットを作った PC にしか無い。
+  1. その PC で `cd Engine` → `git branch -a --contains 0dac506` で、どのブランチにあるか確かめる。
+  2. ブランチ名が出たら `git push origin <ブランチ名>`。出ない(detached HEAD など)なら `git branch phase-g 0dac506` → `git push origin phase-g`。
+  3. 済んだら、ゲーム側のリポジトリで `git pull` と `git submodule update --init --recursive`。
+  4. push が rejected(non-fast-forward)になったら force push はせず、メッセージを確認する。
+  5. ゲーム側に未 push のコミットがあれば、それも push する。
+  - 注意: `main` のゲームのコードはまだグループ制御を使っていない(06 は設計だけ)ので、push までは `feature/magic-fx` で作業できる。エンジンの `feature/magic-fx` には `0dac506` が入っていない(別 PC で push したあと、取り込みの統合が要る。`main` へ戻す前に Engine のポインタをそろえる)。
 
 ## ドキュメント構成
 
