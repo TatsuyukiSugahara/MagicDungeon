@@ -3,13 +3,18 @@
     { "id": "FireBall", "name": "ファイアボール", "attribute": "Fire",
       "shape": "Projectile", "power": 12, "mpCost": 4, "cooldown": 0.6,
       "speed": 14.0, "range": 12.0, "radius": 0.4,
-      "fx": { "body": { "file": "Assets/MagicDungeon/Effects/FireBall_Body.particle" } } },
+      "fx": { "cast": { "file": "Assets/MagicDungeon/Effects/FireBall_Cast.particle", "lifetime": 0.5 },
+              "body": { "file": "Assets/MagicDungeon/Effects/FireBall_Body.particle" },
+              "hit":  { "file": "Assets/MagicDungeon/Effects/FireBall_Hit.particle",  "lifetime": 0.8 } } },
     { "id": "WindCutter", "name": "ウィンドカッター", "attribute": "Wind",
       "shape": "Cone", "power": 10, "mpCost": 5, "cooldown": 0.8,
       "range": 4.0, "angle": 70.0 },
     { "id": "IceLance", "name": "アイスランス", "attribute": "Ice",
       "shape": "Projectile", "power": 14, "mpCost": 5, "cooldown": 0.8,
-      "speed": 18.0, "range": 14.0, "radius": 0.3 },
+      "speed": 18.0, "range": 14.0, "radius": 0.3,
+      "fx": { "cast": { "file": "Assets/MagicDungeon/Effects/IceLance_Cast.particle", "lifetime": 0.5 },
+              "body": { "file": "Assets/MagicDungeon/Effects/IceLance_Body.particle" },
+              "hit":  { "file": "Assets/MagicDungeon/Effects/IceLance_Hit.particle",  "lifetime": 0.8 } } },
     { "id": "Thunder", "name": "サンダー", "attribute": "Thunder",
       "shape": "Cone", "power": 16, "mpCost": 7, "cooldown": 1.2,
       "range": 5.0, "angle": 40.0 },
@@ -18,6 +23,9 @@
       "range": 3.5 },
     { "id": "DarkOrb", "name": "ダークオーブ", "attribute": "Dark",
       "shape": "Projectile", "power": 16, "mpCost": 6, "cooldown": 1.0,
-      "speed": 10.0, "range": 10.0, "radius": 0.6 }
+      "speed": 10.0, "range": 10.0, "radius": 0.6,
+      "fx": { "cast": { "file": "Assets/MagicDungeon/Effects/DarkOrb_Cast.particle", "lifetime": 0.5 },
+              "body": { "file": "Assets/MagicDungeon/Effects/DarkOrb_Body.particle" },
+              "hit":  { "file": "Assets/MagicDungeon/Effects/DarkOrb_Hit.particle",  "lifetime": 0.8 } } }
   ]
 }

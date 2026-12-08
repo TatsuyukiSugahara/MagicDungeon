@@ -130,9 +130,139 @@ def fireball_body(magic, color):
     ])
 
 
+def burst(name, count, lifetime, speed, size, color, shape, space="World", gravity=0.0, rotation=None,
+          fade=True, blend="Additive", renderer=None, grad=None):
+    """時刻 0 に count 個を一度に出す短いエミッタ(cast と hit に使う)"""
+    e = emitter(name, duration=0.1, looping=False, maxParticles=count, simulationSpace=space,
+                gravityModifier=const(gravity),
+                initial={"lifetime": lifetime, "speed": speed, "size": size, "color": color_value(color)},
+                emission={"enabled": True, "rateOverTime": const(0),
+                          "bursts": [{"time": 0.0, "count": const(count), "cycles": 1, "interval": 0.01, "probability": 1.0}]},
+                shape=shape,
+                renderer={"type": "Billboard", "texture": "", "blendMode": blend, "sortMode": "None"})
+    if rotation is not None:
+        e["localRotationEuler"] = rotation
+    if renderer:
+        e["renderer"].update(renderer)
+    if fade:
+        e["colorOverLifetime"] = {"enabled": True, "gradient": grad or gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 1.0), (1.0, 0.0)])}
+        e["sizeOverLifetime"] = {"enabled": True, "size": curve([(0.0, 1.0), (1.0, 0.3)])}
+    return e
+
+
+def flash(name, size, lifetime, color, blend="Additive"):
+    """一瞬だけ出る大きな光の玉(Local。弾や手元で光る)"""
+    e = burst(name, 1, const(lifetime), const(0), const(size), color, {"enabled": False}, space="Local", fade=False, blend=blend)
+    e["colorOverLifetime"] = {"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 1.0), (1.0, 0.0)])}
+    e["sizeOverLifetime"] = {"enabled": True, "size": curve([(0.0, 0.6), (1.0, 1.4)])}
+    return e
+
+
+def fireball_cast(magic, color):
+    return particle("FireBall_Cast", [
+        burst("embers", 12, between(0.15, 0.3), between(1.2, 3.0), const(0.18), (1.0, 0.65, 0.2), {"type": "Sphere", "radius": 0.08}, gravity=-0.2),
+        flash("glow", 0.7, 0.2, (1.0, 0.6, 0.15)),
+    ])
+
+
+def fireball_hit(magic, color):
+    r = magic["radius"]
+    return particle("FireBall_Hit", [
+        flash("flash", r * 5.0, 0.15, (1.0, 0.75, 0.3)),
+        burst("sparks", 24, between(0.3, 0.6), between(2.5, 6.0), const(0.16), (1.0, 0.7, 0.25), {"type": "Sphere", "radius": 0.1}, gravity=0.5,
+              grad=gradient([(0.0, (1.0, 0.9, 0.5)), (1.0, color)], [(0.0, 1.0), (1.0, 0.0)])),
+        burst("smoke", 6, between(0.4, 0.6), between(0.3, 1.0), const(r * 1.6), (0.9, 0.35, 0.1), {"type": "Sphere", "radius": 0.15}, gravity=-0.3,
+              grad=gradient([(0.0, (1.0, 0.6, 0.2)), (1.0, color)], [(0.0, 0.8), (1.0, 0.0)])),
+    ])
+
+
+def icelance_body(magic, color):
+    r = magic["radius"]
+    ice = glow(color, 0.4)
+    return particle("IceLance_Body", [
+        # 進む向きへ伸びる筋(World。進む向きの小さな初速で、Stretched が向きに沿って伸びる)
+        emitter("streak", simulationSpace="World", maxParticles=40, localRotationEuler=[90, 0, 0],
+                initial={"lifetime": const(0.22), "speed": const(2.0), "size": const(r * 2.2), "color": color_value(glow(color, 0.75))},
+                emission={"rateOverTime": const(90)},
+                shape={"type": "Cone", "angle": 0.5, "radius": 0.01},
+                renderer={"type": "StretchedBillboard", "lengthScale": 3.0, "speedScale": 0.1},
+                colorOverLifetime={"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, ice)], [(0.0, 1.0), (1.0, 0.0)])},
+                sizeOverLifetime={"enabled": True, "size": curve([(0.0, 1.0), (1.0, 0.2)])}),
+        # 先端の光
+        emitter("tip", maxParticles=4,
+                initial={"lifetime": const(0.2), "speed": const(0), "size": const(r * 3.2), "color": color_value(glow(color, 0.8))},
+                emission={"rateOverTime": const(20)}, shape={"enabled": False}),
+        # 氷のかけら(ゆっくり消える)
+        emitter("shards", simulationSpace="World", maxParticles=30,
+                initial={"lifetime": between(0.4, 0.7), "speed": between(0.2, 0.8), "size": const(r * 0.45), "color": color_value((0.85, 0.97, 1.0))},
+                emission={"rateOverTime": const(36)}, shape={"type": "Sphere", "radius": r * 0.5},
+                colorOverLifetime={"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 1.0), (1.0, 0.0)])}),
+    ])
+
+
+def icelance_cast(magic, color):
+    return particle("IceLance_Cast", [
+        burst("flakes", 8, between(0.15, 0.25), between(3.0, 6.0), const(0.14), glow(color, 0.7), {"type": "Cone", "angle": 12, "radius": 0.03},
+              rotation=[90, 0, 0]),
+        flash("glow", 0.6, 0.2, glow(color, 0.6)),
+    ])
+
+
+def icelance_hit(magic, color):
+    r = magic["radius"]
+    return particle("IceLance_Hit", [
+        flash("flash", r * 6.0, 0.15, glow(color, 0.7)),
+        burst("shards", 14, between(0.35, 0.6), between(2.5, 5.0), const(0.12), (0.85, 0.97, 1.0), {"type": "Sphere", "radius": 0.08}, gravity=1.2),
+    ])
+
+
+def darkorb_body(magic, color):
+    r = magic["radius"]
+    return particle("DarkOrb_Body", [
+        # 核: 暗い紫の玉(Alpha)。明るい背景でも見える
+        emitter("core", maxParticles=4,
+                initial={"lifetime": const(0.2), "speed": const(0), "size": const(r * 3.0), "color": color_value((0.12, 0.03, 0.2), 0.95)},
+                emission={"rateOverTime": const(20)}, shape={"enabled": False},
+                renderer={"type": "Billboard", "texture": "", "blendMode": "Alpha", "sortMode": "None"}),
+        # 縁の紫の光(Additive)
+        emitter("rim", maxParticles=4,
+                initial={"lifetime": const(0.2), "speed": const(0), "size": const(r * 4.2), "color": color_value(glow(color, 0.2), 0.45)},
+                emission={"rateOverTime": const(20)}, shape={"enabled": False}),
+        # まわりに漂う粒
+        emitter("motes", simulationSpace="World", maxParticles=32,
+                initial={"lifetime": between(0.4, 0.7), "speed": between(0.1, 0.5), "size": const(r * 0.3), "color": color_value(glow(color, 0.5))},
+                emission={"rateOverTime": const(40)}, shape={"type": "Sphere", "radius": r * 1.3, "radiusThickness": 0.2},
+                colorOverLifetime={"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 1.0), (1.0, 0.0)])}),
+    ])
+
+
+def darkorb_cast(magic, color):
+    return particle("DarkOrb_Cast", [
+        burst("motes", 10, between(0.2, 0.35), between(0.5, 1.5), const(0.16), glow(color, 0.5), {"type": "Sphere", "radius": 0.15}),
+        flash("glow", 0.8, 0.25, color),
+    ])
+
+
+def darkorb_hit(magic, color):
+    r = magic["radius"]
+    return particle("DarkOrb_Hit", [
+        burst("ring", 20, between(0.4, 0.55), between(3.0, 3.6), const(0.22), glow(color, 0.4), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
+        flash("pulse", r * 6.0, 0.3, color),
+        burst("dust", 10, between(0.3, 0.5), between(0.5, 2.0), const(0.14), glow(color, 0.5), {"type": "Sphere", "radius": 0.1}),
+    ])
+
+
 # (魔法 ID, 種類) → recipe。fx に使うファイル名は 03 §2.1 の <魔法ID>_<Cast|Body|Hit|Area>.particle
 RECIPES = {
+    ("FireBall", "Cast"): fireball_cast,
     ("FireBall", "Body"): fireball_body,
+    ("FireBall", "Hit"): fireball_hit,
+    ("IceLance", "Cast"): icelance_cast,
+    ("IceLance", "Body"): icelance_body,
+    ("IceLance", "Hit"): icelance_hit,
+    ("DarkOrb", "Cast"): darkorb_cast,
+    ("DarkOrb", "Body"): darkorb_body,
+    ("DarkOrb", "Hit"): darkorb_hit,
 }
 
 
