@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "EnemyTable.h"
+#include "FxDef.h"
 #include "Util/SimpleJson.h"
 #include <cstddef>
 
@@ -12,14 +13,6 @@ namespace app
 		{
 			using aq::util::JsonParser;
 			using aq::util::JsonValue;
-
-			/** error を「パス: 項目: 理由」の形で埋めて false を返す */
-			bool Fail(const std::string& path, const std::string& item, const std::string& reason, std::string& error)
-			{
-				error = path + ": " + item + ": " + reason;
-				return false;
-			}
-
 
 			bool IsAttributeName(const std::string& s)
 			{
@@ -55,6 +48,31 @@ namespace app
 				if (!v.Contains(key)) { return Fail(path, prefix + key, "項目がありません", error); }
 				if (!v[key].IsString()) { return Fail(path, prefix + key, "文字列ではありません", error); }
 				out = v[key].AsString();
+				return true;
+			}
+
+
+			/** fx を読む(08 §4)。windup の lifetime は予備動作の長さ(windupTime)以上であること */
+			bool ReadEnemyFx(const JsonValue& v, const float windupTime, const std::string& path, const std::string& prefix, EnemyFx& out, std::string& error)
+			{
+				if (!v.Contains("fx")) { return true; }
+				const JsonValue& fx = v["fx"];
+				const std::string p = prefix + "fx.";
+				if (!fx.IsObject()) { return Fail(path, prefix + "fx", "オブジェクトではありません", error); }
+
+				static const std::vector<std::string> KEYS = { "hit", "guard", "defeat", "windup", "attack" };
+				if (!CheckKeys(fx, KEYS, path, p, error)) { return false; }
+
+				if (fx.Contains("hit")    && !ReadFxDef(fx, "hit",    true, path, p, out.hit,    error)) { return false; }
+				if (fx.Contains("guard")  && !ReadFxDef(fx, "guard",  true, path, p, out.guard,  error)) { return false; }
+				if (fx.Contains("defeat") && !ReadFxDef(fx, "defeat", true, path, p, out.defeat, error)) { return false; }
+				if (fx.Contains("windup") && !ReadFxDef(fx, "windup", true, path, p, out.windup, error)) { return false; }
+				if (fx.Contains("attack") && !ReadFxDef(fx, "attack", true, path, p, out.attack, error)) { return false; }
+
+				if (out.windup.IsSet() && out.windup.lifetime < windupTime)
+				{
+					return Fail(path, p + "windup.lifetime", "予備動作の長さ windup(" + std::to_string(windupTime) + ")以上ではありません", error);
+				}
 				return true;
 			}
 		}
@@ -105,6 +123,8 @@ namespace app
 				if (e.scale <= 0.0f)     { return Fail(path, prefix + "scale", "0 より大きい数値ではありません", error); }
 				if (e.radius <= 0.0f)    { return Fail(path, prefix + "radius", "0 より大きい数値ではありません", error); }
 				if (e.shape != "Sphere" && e.shape != "Box") { return Fail(path, prefix + "shape", "Sphere か Box ではありません('" + e.shape + "')", error); }
+
+				if (!ReadEnemyFx(v, e.windup, path, prefix, e.fx, error)) { return false; }
 
 				table.enemies.push_back(e);
 			}

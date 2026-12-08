@@ -4,6 +4,7 @@
 #include "ECS/DoorSystem.h"
 #include "ECS/DungeonCameraSystem.h"
 #include "ECS/EffectSystem.h"
+#include "ECS/TelegraphSystem.h"
 #include "ECS/EnemyAISystem.h"
 #include "ECS/FloatingTextSystem.h"
 #include "ECS/InteractSystem.h"
@@ -17,6 +18,7 @@
 #include "Flow/DungeonFlow.h"
 #include "Types.h"
 #include "Component/AnimationComponentSystem.h"
+#include "Component/ParticleComponentSystem.h"
 #include "UI/Font/FontAssetCache.h"
 
 namespace app
@@ -127,7 +129,7 @@ namespace app
 			auto& context = aq::ecs::EntityContext::Get();
 
 			// 02 §6 の表の順に一列につなぐ(同じ Component を書く System を並走させないため)。
-			// EffectSystem(魔法の演出の寿命)は 02 §6 の表に無く、最後に置く。
+			// EffectSystem(演出の寿命)と TelegraphSystem(攻撃予測円)は 02 §6 の表の最後(#14・#15)。
 			context.AddSystem<ecs::PlayerInputSystem>();
 			context.AddSystem<ecs::PlayerControlSystem,   ecs::PlayerInputSystem>();
 			context.AddSystem<ecs::EnemyAISystem,         ecs::PlayerControlSystem>();
@@ -142,19 +144,22 @@ namespace app
 			context.AddSystem<ecs::PlayerAnimationSystem, ecs::DungeonCameraSystem>();
 			context.AddSystem<ecs::FloatingTextSystem,    ecs::PlayerAnimationSystem>();
 			context.AddSystem<ecs::EffectSystem,          ecs::FloatingTextSystem>();
+			context.AddSystem<ecs::TelegraphSystem,       ecs::EffectSystem>();
 
 			// エンジンの System との順: 動かした Transform をワールド変換へ、切り替えたアニメをその
 			// フレームのアニメ更新へ、動かしたカメラをそのフレームの描画へ載せる。
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::MovementSystem>();
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::ProjectileSystem>();
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::DoorSystem>();
+			context.AddDependency<aq::ecs::ParticleSystem,             ecs::EffectSystem>();   // 07 D-10: エミッタの停止を先に決める
 			context.AddDependency<aq::ecs::AnimationSystem,            ecs::PlayerAnimationSystem>();
+			context.AddDependency<aq::ecs::RenderSystem,               ecs::TelegraphSystem>();   // 08 §2.5: 予測円の fill を書いてから描画項目を集める
 			context.AddDependency<aq::ecs::RenderSystem,               ecs::DungeonCameraSystem>();
 
 			// 自動確認用(AquaDash の System が混ざっていないこと。02 §9)。
 			aq::StartupMark("[md] 登録した System: PlayerInputSystem -> PlayerControlSystem -> EnemyAISystem -> MovementSystem"
 			                " -> ProjectileSystem -> CombatSystem -> PlayerHealthSystem -> InteractSystem -> StairsSystem"
-			                " -> DoorSystem -> DungeonCameraSystem -> PlayerAnimationSystem -> FloatingTextSystem -> EffectSystem(+ エンジン標準)");
+			                " -> DoorSystem -> DungeonCameraSystem -> PlayerAnimationSystem -> FloatingTextSystem -> EffectSystem -> TelegraphSystem(+ エンジン標準)");
 		}
 	}
 }

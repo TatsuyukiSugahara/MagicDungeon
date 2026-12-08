@@ -4,6 +4,7 @@
 #include "Data/EnemyTable.h"
 #include "Data/GrowthTable.h"
 #include "Data/MagicTable.h"
+#include "Resource/ParticleSystemData.h"
 #include "Rules/GridCollision.h"
 #include "Types.h"
 #include <cstdint>
@@ -39,6 +40,9 @@ namespace app
 
 				/** 読み込んだ相性表(Attribute.json。相性と表示色)。ワールドが無い間は空 */
 				std::shared_ptr<const AttributeTable> attributeTable;
+
+				/** 先読みした魔法のエフェクトの .particle(07 D-9。撃った瞬間にロード待ちが起きないよう保持する) */
+				std::vector<aq::res::RefParticleSystemResource> fxResources;
 
 				/** 魔法ごとの属性(MagicTable の添字で引く。MagicDef::attribute を読み込みのあとで ParseAttribute したもの) */
 				std::vector<Attribute> magicAttributes;
@@ -165,6 +169,20 @@ namespace app
 				if (!session->dungeon) { return false; }
 				if ((context.GetPausedMask() & group::GAMEPLAY) != 0) { return false; }
 				return result->result == DungeonResult::None;
+			}
+
+
+			/**
+			 * 魔法メニュー中か(一時停止していて、結果がまだ出ていない)。
+			 * 結果が出たあと(クリア・ゲームオーバーの画面)も一時停止するが、残った演出や倒れかけの敵を片付ける System
+			 * (EffectSystem・EnemyAISystem の撃破の縮み)は、そのときは進める(08 §2.4)。メニュー中だけ止めるためにこれを見る
+			 */
+			inline bool IsMenuPaused()
+			{
+				auto&       context = aq::ecs::EntityContext::Get();
+				const auto* result  = context.GetSingletonComponent<const DungeonResultComponent>();
+				const bool  noResult = (result == nullptr) || (result->result == DungeonResult::None);
+				return (context.GetPausedMask() & group::GAMEPLAY) != 0 && noResult;
 			}
 
 

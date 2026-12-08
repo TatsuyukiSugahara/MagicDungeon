@@ -31,6 +31,24 @@ namespace app
 
 
 
+			/** パーティクル演出の種類(07・08。魔法は Magic.json の fx の項目名と同じ。敵・近接は 08 §2) */
+			enum class FxKind : uint8_t
+			{
+				Cast,         // 魔法: 撃った瞬間(手元)
+				Body,         // 魔法: 弾に付いて飛ぶ
+				Hit,          // 魔法: 弾が消えた位置
+				Area,         // 魔法: Cone / Nova の発動
+				EnemyHit,     // 敵: 被弾
+				EnemyGuard,   // 敵: 無効(防がれた)
+				EnemyDefeat,  // 敵: 撃破
+				EnemyWindup,  // 敵: 攻撃の予備動作(ownerMustWindup で持ち主が予備動作の間だけ出す)
+				EnemyAttack,  // 敵: 攻撃の当たり
+				MeleeSwing,   // 近接攻撃の振り
+			};
+
+
+
+
 			/**
 			 * 魔法の所持とスロット(02 §3.2・01 §4)。プレイヤーに付ける。
 			 * 中身は rules::MagicInventory(所持魔法リスト・スロット・選択中スロット・魔法ごとの再使用待ち)。
@@ -88,6 +106,9 @@ namespace app
 				/** 残りの射程 [m] */
 				float remainingRange = 0.0f;
 
+				/** body のパーティクルの粒子が初めて 1 以上になったときのログを出したか(07 §5.1) */
+				bool fxAliveLogged = false;
+
 				/**
 				 * 消えた印。壁・射程切れ(ProjectileSystem)か命中(CombatSystem)で、破棄の遅延コマンドと同時に立てる。
 				 * 破棄が反映されるまでの間、どの System もこの印の付いた弾を無視する(02 §3.3)
@@ -119,6 +140,49 @@ namespace app
 
 				/** 破棄の遅延コマンドを積んだか(2 回積まないため) */
 				bool destroyRequested = false;
+
+				/** パーティクルの演出のとき: 種類。ログ用(07 §5.1)。箱の演出では使わない */
+				FxKind kind = FxKind::Cast;
+
+				/** ログ用の名前(魔法の ID・敵の ID。`[md] fx:` の src= に出す)。終端必須 */
+				char label[24] = {};
+
+				/** 持ち主(敵など)。無効なハンドルなら持ち主なし。ownerMustWindup が true のときだけ見る */
+				aq::ecs::EntityHandle owner;
+
+				/** true なら、持ち主が無効になる・予備動作(EnemyState::Windup)でなくなったときに EffectSystem が破棄する(08 §2.3) */
+				bool ownerMustWindup = false;
+
+				/** 粒子が初めて 1 以上になったときのログを出したか */
+				bool aliveLogged = false;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/**
+			 * 攻撃予測円(地面に敷く半透明の円。08 §2.5)。BoxStaticMeshComponent(GroundDisc)+ EffectComponent と同じエンティティに付ける。
+			 * RequestTelegraph が作り、TelegraphSystem だけが経過を進めて塗りの広がり(fill)を書く。
+			 */
+			class TelegraphComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::TelegraphComponent);
+
+			public:
+				/** 攻撃が届く半径 [m](攻撃の円の半径 + プレイヤーの半径) */
+				float radius = 0.0f;
+
+				/** 予備動作の長さ [秒] */
+				float duration = 0.0f;
+
+				/** 経過 [秒](ゲームが動いている間だけ進む) */
+				float elapsed = 0.0f;
 
 
 			public:

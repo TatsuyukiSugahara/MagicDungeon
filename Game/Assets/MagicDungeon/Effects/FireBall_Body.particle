@@ -1,0 +1,314 @@
+{
+ "version": 1,
+ "name": "FireBall_Body",
+ "emitters": [
+  {
+   "name": "core",
+   "duration": 1.0,
+   "looping": true,
+   "maxParticles": 4,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.2
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.88
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.4,
+      0.06,
+      0.55
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 20.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   }
+  },
+  {
+   "name": "halo",
+   "duration": 1.0,
+   "looping": true,
+   "maxParticles": 4,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.2
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.6
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.18,
+      0.03,
+      0.3
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 20.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   }
+  },
+  {
+   "name": "trail",
+   "duration": 1.0,
+   "looping": true,
+   "maxParticles": 96,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.5
+    },
+    "speed": {
+     "mode": "TwoConstants",
+     "min": 0.1,
+     "max": 0.7
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.72
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 120.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Sphere",
+    "radius": 0.24,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": -0.15
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        0.9,
+        0.45
+       ]
+      },
+      {
+       "time": 0.4,
+       "color": [
+        1.0,
+        0.45,
+        0.1
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.9,
+        0.25,
+        0.15
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -1.0,
+        "outTangent": -1.0
+       },
+       {
+        "time": 1.0,
+        "value": 0.0,
+        "inTangent": -1.0,
+        "outTangent": -1.0
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "sparks",
+   "duration": 1.0,
+   "looping": true,
+   "maxParticles": 160,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "TwoConstants",
+     "min": 0.3,
+     "max": 0.8
+    },
+    "speed": {
+     "mode": "TwoConstants",
+     "min": 1.0,
+     "max": 4.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.2
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.8,
+      0.3,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 140.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Sphere",
+    "radius": 0.32000000000000006,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": -0.3
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

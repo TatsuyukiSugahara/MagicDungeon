@@ -3,9 +3,11 @@
 #include "ECS/CombatComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
+#include "ECS/MagicFxHelper.h"
 #include "ECS/PlayerComponents.h"
 #include "Rules/Combat.h"
 #include <cmath>
+#include <cstdio>
 
 
 namespace app
@@ -27,6 +29,36 @@ namespace app
 
 				/** 予備動作の点滅の周期 [秒](前半は点滅の色、後半は元の色) */
 				static constexpr float WINDUP_FLASH_PERIOD = 0.12f;
+
+				/** 被弾の潰れと光の長さ [秒](CombatSystem の ENEMY_HIT_REACT_TIME と同じ値。08 §2.3) */
+				static constexpr float ENEMY_HIT_REACT_TIME = 0.12f;
+
+				/** 被弾の潰れの大きさ(横は 1 + この値 × t、縦は 1 - この値 × t 倍。t は 1 → 0) */
+				static constexpr float HIT_SQUASH_WIDE   = 0.15f;
+				static constexpr float HIT_SQUASH_NARROW = 0.20f;
+
+				/** 歩きと判定する水平速度の大きさ [m/秒](これより速いと歩き。08 §2.4) */
+				static constexpr float WALK_SPEED_THRESHOLD = 0.1f;
+
+				/** 歩きの上下の周期 [秒] と、縦の振れ幅(縦は 1 + この値 × sin) */
+				static constexpr float WALK_BOB_PERIOD    = 0.3f;
+				static constexpr float WALK_BOB_AMPLITUDE = 0.08f;
+
+				/** 予備動作の溜め(p は 0 → 1)。縦は 1 - この値 × p、横は 1 + この値 × p 倍 */
+				static constexpr float WINDUP_CROUCH_NARROW = 0.25f;
+				static constexpr float WINDUP_CROUCH_WIDE   = 0.10f;
+
+				/** 攻撃の伸びの長さ [秒] */
+				static constexpr float ENEMY_FLOURISH_TIME = 0.1f;
+
+				/** 攻撃の伸びの大きさ(q は 1 → 0)。縦は 1 + この値 × q、横は 1 - この値 × q 倍 */
+				static constexpr float FLOURISH_TALL   = 0.15f;
+				static constexpr float FLOURISH_THIN   = 0.05f;
+
+				/** 被弾の明るい色。属性が Light のときは白と区別できないので金色にする */
+				static const aq::math::Vector4 ENEMY_HIT_COLOR       = { 1.0f, 1.0f, 1.0f, 1.0f };
+				static const aq::math::Vector4 ENEMY_GUARD_COLOR     = { 0.45f, 0.6f, 1.0f, 1.0f };
+				static const aq::math::Vector4 ENEMY_HIT_COLOR_LIGHT = { 1.0f, 0.85f, 0.4f, 1.0f };
 
 
 				/** プレイヤーの今の位置と当たり半径 */
@@ -58,15 +90,69 @@ namespace app
 					mover->velocity.Set(dx / distance * actualSpeed, 0.0f, dz / distance * actualSpeed);
 					mover->yaw = std::atan2(dx, dz);
 				}
+
+				/**
+				 * 倒れた敵(Defeated)の縮みと破棄(08 §2.4)。defeatTimer を減らし、見た目を def.scale × t 倍にして明るい色にする。
+				 * 0 になったら破棄を 1 回だけ積む。敵表が引けなくても破棄は積む。
+				 */
+				void UpdateDefeated(const DungeonSessionComponent* session)
+				{
+					auto&       context = aq::ecs::EntityContext::Get();
+					const float dt      = aq::Engine::GetDeltaTime();
+
+					aq::ecs::Foreach<EnemyComponent, MoverComponent, aq::ecs::TransformComponent, aq::ecs::BoxStaticMeshComponent>(
+						[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover,
+						    aq::ecs::TransformComponent* transform, aq::ecs::BoxStaticMeshComponent* boxMesh)
+						{
+							if (enemy->state != EnemyState::Defeated) { return; }
+
+							mover->velocity    = aq::math::Vector3::Zero;
+							enemy->defeatTimer = std::fmax(0.0f, enemy->defeatTimer - dt);
+
+							const EnemyDef* def = nullptr;
+							if (session != nullptr && session->enemyTable
+							 && enemy->defIndex >= 0 && enemy->defIndex < static_cast<int32_t>(session->enemyTable->enemies.size())) {
+								def = &session->enemyTable->enemies[static_cast<uint32_t>(enemy->defIndex)];
+							}
+
+							if (def != nullptr) {
+								// 縮み(t は 1 → 0)。箱の足元が地面に着くよう y は scale の半分。
+								const float t     = std::fmin(1.0f, enemy->defeatTimer / ENEMY_DEFEAT_TIME);
+								const float scale = def->scale * t;
+								transform->scale.Set(scale, scale, scale);
+								transform->position.y = scale * 0.5f;
+
+								if (enemy->colorState != EnemyColorState::Defeat) {
+									boxMesh->SetColor(enemy->attribute == Attribute::Light ? ENEMY_HIT_COLOR_LIGHT : ENEMY_HIT_COLOR);
+									enemy->colorState = EnemyColorState::Defeat;
+								}
+							}
+
+							if (enemy->defeatTimer <= 0.0f && !enemy->removeRequested) {
+								enemy->removeRequested = true;
+								context.RequestDestroyEntity(entity.GetHandle());
+								if (def != nullptr) {
+									aq::StartupMarkf("[md] enemy: removed %s#%d", def->id.c_str(), enemy->enemyIndex);
+								}
+							}
+						});
+				}
 			}
 
 
 			void EnemyAISystem::Update()
 			{
-				if (!IsGameplayActive()) { return; }
-
 				auto&       context = aq::ecs::EntityContext::Get();
 				const auto* session = context.GetSingletonComponent<const DungeonSessionComponent>();
+
+				// 撃破の縮みと破棄は、結果が出たあとも進める(結果画面の後ろに縮みかけの敵を残さない)。
+				// 止めるのは魔法メニュー中(一時停止で、結果がまだ出ていない)だけ(EffectSystem と同じ。08 §2.4)。
+				// 結果画面の一時停止の間も仕事があるので、この System は GetGroupBits を持たない(06 §3)。
+				if (!IsMenuPaused()) {
+					UpdateDefeated(session);
+				}
+
+				if (!IsGameplayActive()) { return; }
 				if (session == nullptr || !session->enemyTable) { return; }
 
 				const EnemyTable&     enemyTable     = *session->enemyTable;
@@ -88,10 +174,10 @@ namespace app
 
 				// 止まっている敵は考えない・攻撃しない(06 §4)
 				aq::ecs::ForeachActive<EnemyComponent, MoverComponent, AttackIntentComponent, aq::ecs::TransformComponent, aq::ecs::BoxStaticMeshComponent>(
-					[&](const aq::ecs::Entity&, EnemyComponent* enemy, MoverComponent* mover, AttackIntentComponent* intent,
+					[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover, AttackIntentComponent* intent,
 					    aq::ecs::TransformComponent* transform, aq::ecs::BoxStaticMeshComponent* boxMesh)
 					{
-						// 倒れた敵は破棄の反映を待つだけ(02 §3.3)。
+						// 倒れた敵の縮みと破棄は UpdateDefeated が進める(結果が出たあとも動かすため、ここでは何もしない)。
 						if (enemy->state == EnemyState::Defeated) {
 							mover->velocity = aq::math::Vector3::Zero;
 							return;
@@ -146,6 +232,16 @@ namespace app
 							 && rules::IsCircleOverlap(x, z, def.attackRange, player.x, player.z, player.radius)) {
 								enemy->state      = EnemyState::Windup;
 								enemy->stateTimer = def.windup;
+								// 予備動作の足元の演出。持ち主(この敵)が予備動作でなくなったら EffectSystem が消す(08 §2.4)。
+								RequestFx(def.fx.windup, FxKind::EnemyWindup, def.id.c_str(), aq::math::Vector3(x, 0.05f, z), 0.0f,
+								          entity.GetHandle(), true);
+								// 攻撃が届く範囲の予測円(地面のデカール。粒の輪の有無に関係なく常に出す。08 §2.5)。
+								if (def.windup > 0.0f) {
+									char telegraphLabel[32] = {};
+									std::snprintf(telegraphLabel, sizeof(telegraphLabel), "%s#%d", def.id.c_str(), enemy->enemyIndex);
+									RequestTelegraph(aq::math::Vector3(x, 0.0f, z), def.attackRange + player.radius, def.windup,
+									                 entity.GetHandle(), telegraphLabel);
+								}
 								mover->velocity   = aq::math::Vector3::Zero;
 								mover->yaw        = std::atan2(player.x - x, player.z - z);
 								break;
@@ -176,6 +272,7 @@ namespace app
 
 							enemy->state          = EnemyState::Attack;
 							enemy->attackCooldown = def.attackCooldown;
+							enemy->flourishTimer  = ENEMY_FLOURISH_TIME;
 							break;
 
 						case EnemyState::Stagger:
@@ -196,12 +293,68 @@ namespace app
 							break;
 						}
 
-						// 予備動作の間は「属性色 ↔ 赤」で点滅させる(見てから避けられるように。01 §2.3)。色は変わるときだけ書く。
-						const bool flashOn = (enemy->state == EnemyState::Windup)
-						                  && std::fmod(enemy->stateTimer, WINDUP_FLASH_PERIOD) >= WINDUP_FLASH_PERIOD * 0.5f;
-						if (flashOn != enemy->flashOn) {
-							boxMesh->SetColor(flashOn ? ENEMY_FLASH_COLOR : GetAttributeColor(attributeTable, enemy->attribute));
-							enemy->flashOn = flashOn;
+						// 見た目(08 §2.4)。判定(Mover::radius・攻撃の円)は変えず、見た目の scale と位置・色だけを書く。
+						enemy->hitTimer       = std::fmax(0.0f, enemy->hitTimer - dt);
+						enemy->flourishTimer  = std::fmax(0.0f, enemy->flourishTimer - dt);
+
+						// 歩き。動いている間だけ経過時間を進め、止まったら 0 へ戻す(縦は 1)。
+						const float speedXZ = std::sqrt(mover->velocity.x * mover->velocity.x + mover->velocity.z * mover->velocity.z);
+						float       tall    = 1.0f;
+						float       thin    = 1.0f;
+						if (speedXZ > WALK_SPEED_THRESHOLD) {
+							enemy->walkTimer += dt;
+							tall *= 1.0f + WALK_BOB_AMPLITUDE * std::sin(2.0f * 3.14159265f * enemy->walkTimer / WALK_BOB_PERIOD);
+						} else {
+							enemy->walkTimer = 0.0f;
+						}
+
+						// 予備動作の溜め(p は 0 → 1)。しゃがんで横へ広がる。
+						if (enemy->state == EnemyState::Windup) {
+							const float p = (def.windup > 0.0f) ? std::fmin(1.0f, std::fmax(0.0f, 1.0f - enemy->stateTimer / def.windup)) : 1.0f;
+							tall *= 1.0f - WINDUP_CROUCH_NARROW * p;
+							thin *= 1.0f + WINDUP_CROUCH_WIDE * p;
+						}
+
+						// 攻撃の伸び(q は 1 → 0)。縦へ伸びて横が細くなる。
+						if (enemy->flourishTimer > 0.0f) {
+							const float q = std::fmin(1.0f, enemy->flourishTimer / ENEMY_FLOURISH_TIME);
+							tall *= 1.0f + FLOURISH_TALL * q;
+							thin *= 1.0f - FLOURISH_THIN * q;
+						}
+
+						// 被弾の潰れ(t は 1 → 0)。横に広がり縦に縮む。箱の足元が地面に着くよう y は scale.y の半分。
+						// 無効のときは潰さず、青灰色に光るだけ(通ったときの白い光と見分ける)
+						const float hitRate = enemy->hitGuarded ? 0.0f : std::fmin(1.0f, enemy->hitTimer / ENEMY_HIT_REACT_TIME);
+						const float wide    = 1.0f + HIT_SQUASH_WIDE * hitRate;
+						const float narrow  = 1.0f - HIT_SQUASH_NARROW * hitRate;
+						transform->scale.Set(def.scale * wide * thin, def.scale * narrow * tall, def.scale * wide * thin);
+						transform->position.y = transform->scale.y * 0.5f;
+
+						// 色の優先順位は 被弾 > 予備動作の点滅 > 属性色(撃破は先頭で return 済みで、UpdateDefeated が書く)。変わるときだけ書く。
+						EnemyColorState colorState = EnemyColorState::Base;
+						if (enemy->hitTimer > 0.0f) {
+							colorState = enemy->hitGuarded ? EnemyColorState::Guard : EnemyColorState::Hit;
+						} else if (enemy->state == EnemyState::Windup
+						        && std::fmod(enemy->stateTimer, WINDUP_FLASH_PERIOD) >= WINDUP_FLASH_PERIOD * 0.5f) {
+							colorState = EnemyColorState::Flash;
+						}
+						if (colorState != enemy->colorState) {
+							switch (colorState) {
+							case EnemyColorState::Hit:
+								boxMesh->SetColor(enemy->attribute == Attribute::Light ? ENEMY_HIT_COLOR_LIGHT : ENEMY_HIT_COLOR);
+								break;
+							case EnemyColorState::Guard:
+								boxMesh->SetColor(ENEMY_GUARD_COLOR);
+								break;
+							case EnemyColorState::Flash:
+								boxMesh->SetColor(ENEMY_FLASH_COLOR);
+								break;
+							case EnemyColorState::Base:
+							default:
+								boxMesh->SetColor(GetAttributeColor(attributeTable, enemy->attribute));
+								break;
+							}
+							enemy->colorState = colorState;
 						}
 					});
 			}

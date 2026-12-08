@@ -1,0 +1,255 @@
+{
+ "version": 1,
+ "name": "IceLance_Body",
+ "emitters": [
+  {
+   "name": "streak",
+   "duration": 1.0,
+   "looping": true,
+   "maxParticles": 80,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.22
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 2.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.66
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.8625,
+      0.95,
+      0.9875,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 160.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.01,
+    "radiusThickness": 1.0,
+    "angle": 0.5
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 3.0,
+    "speedScale": 0.1
+   },
+   "localRotationEuler": [
+    90,
+    0,
+    0
+   ],
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        0.67,
+        0.88,
+        0.97
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.8,
+        "outTangent": -0.8
+       },
+       {
+        "time": 1.0,
+        "value": 0.2,
+        "inTangent": -0.8,
+        "outTangent": -0.8
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "tip",
+   "duration": 1.0,
+   "looping": true,
+   "maxParticles": 4,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.2
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.96
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.89,
+      0.96,
+      0.99,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 20.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   }
+  },
+  {
+   "name": "shards",
+   "duration": 1.0,
+   "looping": true,
+   "maxParticles": 140,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "TwoConstants",
+     "min": 0.4,
+     "max": 0.8
+    },
+    "speed": {
+     "mode": "TwoConstants",
+     "min": 0.5,
+     "max": 1.8
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.18
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.85,
+      0.97,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 160.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Sphere",
+    "radius": 0.3,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -85,6 +85,9 @@
     <ClCompile Include="Application\Rules\Growth.cpp">
       <Filter>Rules</Filter>
     </ClCompile>
+    <ClCompile Include="Application\Data\FxDef.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
     <ClCompile Include="Application\Data\MagicTable.cpp">
       <Filter>Data</Filter>
     </ClCompile>
@@ -98,6 +101,12 @@
       <Filter>ECS</Filter>
     </ClCompile>
     <ClCompile Include="Application\ECS\EffectSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\ECS\TelegraphSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\ECS\MagicFxHelper.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
     <ClCompile Include="Application\Data\AttributeTable.cpp">
@@ -181,6 +190,12 @@
     <ClInclude Include="Application\ECS\EffectSystem.h">
       <Filter>ECS</Filter>
     </ClInclude>
+    <ClInclude Include="Application\ECS\TelegraphSystem.h">
+      <Filter>ECS</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\ECS\MagicFxHelper.h">
+      <Filter>ECS</Filter>
+    </ClInclude>
     <ClInclude Include="Application\ECS\PlayerComponents.h">
       <Filter>ECS</Filter>
     </ClInclude>
@@ -201,6 +216,9 @@
     </ClInclude>
     <ClInclude Include="Application\Rules\Growth.h">
       <Filter>Rules</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Data\FxDef.h">
+      <Filter>Data</Filter>
     </ClInclude>
     <ClInclude Include="Application\Data\MagicTable.h">
       <Filter>Data</Filter>

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "MagicTable.h"
+#include "FxDef.h"
 #include "Util/SimpleJson.h"
 #include <cstddef>
 
@@ -13,14 +14,6 @@ namespace app
 			using aq::util::JsonParser;
 			using aq::util::JsonValue;
 
-			/** error を「パス: 項目: 理由」の形で埋めて false を返す */
-			bool Fail(const std::string& path, const std::string& item, const std::string& reason, std::string& error)
-			{
-				error = path + ": " + item + ": " + reason;
-				return false;
-			}
-
-
 			bool IsMagicAttributeName(const std::string& s)
 			{
 				static const char* const NAMES[] = { "Fire", "Wind", "Ice", "Thunder", "Light", "Dark" };
@@ -29,19 +22,6 @@ namespace app
 					if (s == name) { return true; }
 				}
 				return false;
-			}
-
-
-			/** obj の項目名が allowed のどれかであること(知らない項目名はエラー) */
-			bool CheckKeys(const JsonValue& obj, const std::vector<std::string>& allowed, const std::string& path, const std::string& prefix, std::string& error)
-			{
-				for (const auto& kv : obj.GetObject())
-				{
-					bool known = false;
-					for (const std::string& a : allowed) { if (a == kv.first) { known = true; break; } }
-					if (!known) { return Fail(path, prefix + kv.first, "知らない項目名です", error); }
-				}
-				return true;
 			}
 
 
@@ -70,6 +50,34 @@ namespace app
 				if (out <= 0.0f) { return Fail(path, prefix + key, "0 より大きい数値ではありません", error); }
 				return true;
 			}
+
+
+			/** fx を読む。形に使えない項目はエラー(綴りの間違いを黙って無視しない。03 §2.1) */
+			bool ReadFx(const JsonValue& v, const MagicShape shape, const std::string& path, const std::string& prefix, MagicFx& out, std::string& error)
+			{
+				if (!v.Contains("fx")) { return true; }
+				const JsonValue& fx = v["fx"];
+				const std::string p = prefix + "fx.";
+				if (!fx.IsObject()) { return Fail(path, prefix + "fx", "オブジェクトではありません", error); }
+
+				static const std::vector<std::string> ALL_KEYS = { "cast", "body", "hit", "area" };
+				if (!CheckKeys(fx, ALL_KEYS, path, p, error)) { return false; }
+
+				const bool projectile = (shape == MagicShape::Projectile);
+				if (!projectile && (fx.Contains("body") || fx.Contains("hit")))
+				{
+					return Fail(path, p + (fx.Contains("body") ? "body" : "hit"), "Projectile 以外では使えません", error);
+				}
+				if (projectile && fx.Contains("area")) { return Fail(path, p + "area", "Cone / Nova 以外では使えません", error); }
+
+				if (fx.Contains("cast") && !ReadFxDef(fx, "cast", true,  path, p, out.cast, error)) { return false; }
+				if (fx.Contains("body") && !ReadFxDef(fx, "body", false, path, p, out.body, error)) { return false; }
+				if (fx.Contains("hit")  && !ReadFxDef(fx, "hit",  true,  path, p, out.hit,  error)) { return false; }
+				if (fx.Contains("area") && !ReadFxDef(fx, "area", true,  path, p, out.area, error)) { return false; }
+				return true;
+			}
+
+
 		}
 
 
@@ -81,7 +89,7 @@ namespace app
 			if (!root.Contains("magics") || !root["magics"].IsArray()) { return Fail(path, "magics", "配列ではありません", error); }
 
 			static const std::vector<std::string> ALLOWED = {
-				"id", "name", "attribute", "shape", "power", "mpCost", "cooldown", "speed", "range", "radius", "angle" };
+				"id", "name", "attribute", "shape", "power", "mpCost", "cooldown", "speed", "range", "radius", "angle", "fx" };
 
 			const JsonValue& list = root["magics"];
 			MagicTable table;
@@ -129,6 +137,8 @@ namespace app
 					if (!ReadPositive(v, "range", path, prefix, m.range, error)) { return false; }
 					break;
 				}
+
+				if (!ReadFx(v, m.shape, path, prefix, m.fx, error)) { return false; }
 
 				table.magics.push_back(m);
 			}

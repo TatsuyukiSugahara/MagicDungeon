@@ -13,7 +13,8 @@
     { "level": 10, "nextExp": 500, "maxHp": 98 }
   ],
 
-  "melee": { "range": 1.6, "angle": 100.0, "cooldown": 0.45 },
+  "melee": { "range": 1.6, "angle": 100.0, "cooldown": 0.45,
+             "fx": { "swing": { "file": "Assets/MagicDungeon/Effects/Melee_Swing.particle", "lifetime": 0.45 } } },
   "invincibleTime": 0.8,
   "radius": 0.4
 }

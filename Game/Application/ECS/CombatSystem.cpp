@@ -3,6 +3,7 @@
 #include "ECS/CombatComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
+#include "ECS/MagicFxHelper.h"
 #include "ECS/PlayerComponents.h"
 #include "Rules/Attribute.h"
 #include "Rules/Combat.h"
@@ -24,6 +25,12 @@ namespace app
 			{
 				/** 頭上の文字を出す高さ(敵の見た目の大きさの上にこれだけ足す)[m] */
 				static constexpr float FLOATING_TEXT_HEAD_MARGIN = 0.3f;
+
+				/** 無効(相性が合わない)のときの光の長さ [秒]。通ったときより長く、青灰色に光らせて見分けやすくする */
+				constexpr float ENEMY_GUARD_REACT_TIME = 0.3f;
+
+				/** 被弾の潰れと光の長さ [秒](08 §2.3。EnemyComponent::hitTimer に立てる) */
+				static constexpr float ENEMY_HIT_REACT_TIME = 0.12f;
 
 				/** ログの by= に出す物理攻撃の名前(書式は固定。05) */
 				static const char* HIT_BY_MELEE = "Melee";
@@ -233,13 +240,22 @@ namespace app
 						RequestFloatingText(FLOATING_TEXT_IMMUNE, FLOATING_TEXT_IMMUNE_COLOR, textPosition);
 					}
 
+					// 被弾の演出(08 §2.3)。通れば hit、無効なら guard を敵の中心に出す(fx 未設定なら何も出ない)。
+					const aq::math::Vector3 fxPosition(x, def.scale * 0.5f, z);
+					if (effective && dealt > 0) {
+						RequestFx(def.fx.hit, FxKind::EnemyHit, def.id.c_str(), fxPosition, 0.0f);
+					} else {
+						RequestFx(def.fx.guard, FxKind::EnemyGuard, def.id.c_str(), fxPosition, 0.0f);
+					}
+
 					// ダメージ 0 では倒れない(経験値・撃破も起きない)。生きている敵の HP は 1 以上なので、通ったときだけ 0 になりうる。
 					if (dealt > 0 && enemy.hp <= 0) {
-						// 倒れた印を立て、同時に破棄を積む(反映はこのフレームの System がすべて終わったあと)。
+						// 倒れた印を立てる。破棄は EnemyAISystem が、縮みの猶予(defeatTimer)が尽きてから積む(08 §2.4)。
 						enemy.state              = EnemyState::Defeated;
 						enemy.stateTimer         = 0.0f;
+						enemy.defeatTimer        = ENEMY_DEFEAT_TIME;
 						target.mover->velocity   = aq::math::Vector3::Zero;
-						context.RequestDestroyEntity(target.handle);
+						RequestFx(def.fx.defeat, FxKind::EnemyDefeat, def.id.c_str(), fxPosition, 0.0f);
 						result->killCount += 1;
 						aq::StartupMarkf("[md] defeated: %s#%d", def.id.c_str(), enemy.enemyIndex);
 
@@ -269,6 +285,8 @@ namespace app
 					}
 					enemy.state      = EnemyState::Stagger;
 					enemy.stateTimer = def.staggerTime;
+					enemy.hitTimer   = effective && dealt > 0 ? ENEMY_HIT_REACT_TIME : ENEMY_GUARD_REACT_TIME;
+					enemy.hitGuarded = !(effective && dealt > 0);
 					enemy.knockbackX = awayX;
 					enemy.knockbackZ = awayZ;
 				};
@@ -341,6 +359,7 @@ namespace app
 						// 命中した弾: 消えた印を立て、同時に破棄を積む(02 §3.3)。相性が合わずダメージが 0 の敵に当たっても消える。
 						projectile->consumed = true;
 						context.RequestDestroyEntity(entity.GetHandle());
+						RequestProjectileHitFx(magicTable, projectile->magicIndex, transform->position);
 
 						const int32_t damage = rules::CalcMagicDamage(projectile->power, projectile->magicStat, nearest->def->defense);
 						applyHit(*nearest, damage, projectile->attribute, GetMagicId(magicTable, projectile->magicIndex),
@@ -359,6 +378,15 @@ namespace app
 
 						if (shape != AttackShape::Circle) { return; }
 						if (enemy->state == EnemyState::Defeated) { return; }
+
+						const char* typeId = "?";
+						if (enemy->defIndex >= 0 && enemy->defIndex < static_cast<int32_t>(enemyTable.enemies.size())) {
+							const EnemyDef& def = enemyTable.enemies[static_cast<uint32_t>(enemy->defIndex)];
+							typeId = def.id.c_str();
+							// 攻撃の演出は当たり外れによらず出す(無敵時間中も。08 §2.4)。
+							RequestFx(def.fx.attack, FxKind::EnemyAttack, typeId, aq::math::Vector3(intent->centerX, 0.05f, intent->centerZ), 0.0f);
+						}
+
 						if (playerStats->hp <= 0 || playerStats->invincibleTimer > 0.0f) { return; }
 						if (!rules::IsCircleOverlap(intent->centerX, intent->centerZ, intent->radius, playerX, playerZ, playerMover->radius)) { return; }
 
@@ -366,10 +394,6 @@ namespace app
 						playerStats->hp              = std::max(0, playerStats->hp - damage);
 						playerStats->invincibleTimer = growth.invincibleTime;
 
-						const char* typeId = "?";
-						if (enemy->defIndex >= 0 && enemy->defIndex < static_cast<int32_t>(enemyTable.enemies.size())) {
-							typeId = enemyTable.enemies[static_cast<uint32_t>(enemy->defIndex)].id.c_str();
-						}
 						// 自動確認用。書式は固定(05)。
 						aq::StartupMarkf("[md] hit: attacker=%s#%d target=player damage=%d hp=%d",
 						                 typeId, enemy->enemyIndex, damage, playerStats->hp);

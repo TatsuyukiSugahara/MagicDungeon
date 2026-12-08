@@ -15,6 +15,7 @@
 #include "UI/MagicDungeonScreens.h"
 #include "Core/AppHost.h"
 #include "Rendering/Pipeline/Passes/ShadowPass.h"
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -276,6 +277,14 @@ namespace app
 			// 前のワールドが残っていれば壊す(02 §2・§8.3)。「もう一度」はここで作り直しになる。
 			flow.DestroyWorld();
 			frameCount_ = 0;
+			waitingFx_  = false;
+			dungeon_.reset();
+			enemyTable_.reset();
+			growth_.reset();
+			magicTable_.reset();
+			attributeTable_.reset();
+			fxResources_.clear();
+			fxFiles_.clear();
 		}
 
 
@@ -284,6 +293,28 @@ namespace app
 			if (++frameCount_ < LOADING_WAIT_FRAME_COUNT) { return; }
 
 			auto& screens = aq::ui::UIContext::Get().Screens();
+
+			// 魔法のエフェクトの .particle の読み込みを待っている(07 D-9)。1 つでも失敗したらエラーでタイトルへ戻す。
+			if (waitingFx_) {
+				bool allCompleted = true;
+				for (uint32_t i = 0; i < fxResources_.size(); ++i) {
+					if (!fxResources_[i] || fxResources_[i]->IsFailed()) {
+						aq::StartupMarkf("[md] dungeon load error: %s: fx.file: 読み込めません", fxFiles_[i].c_str());
+						waitingFx_ = false;
+						screens.Replace(SCREEN_TITLE);
+						flow.ChangeState(std::make_unique<TitleState>());
+						return;
+					}
+					if (!fxResources_[i]->IsCompleted()) { allCompleted = false; }
+				}
+				if (!allCompleted) { return; }
+
+				waitingFx_ = false;
+				flow.CreateWorld(dungeon_, enemyTable_, growth_, magicTable_, attributeTable_, fxResources_);
+				screens.Replace(SCREEN_HUD);
+				flow.ChangeState(std::make_unique<InGameState>());
+				return;
+			}
 
 			// DungeonList → ダンジョン → Enemy.json → Growth.json → Magic.json → Attribute.json を、メインスレッドで同期で読む
 			// (小さいので待ちは短い)。
@@ -354,7 +385,35 @@ namespace app
 				return;
 			}
 
-			flow.CreateWorld(dungeon, enemyTable, growth, magicTable, attributeTable);
+			// 魔法のエフェクトの .particle を先読みする(07 D-9)。ファイルが無い・読めないときは、待っている間の確認でエラーにする。
+			fxFiles_.clear();
+			fxResources_.clear();
+			// 重複を除いて一覧に積み、読み込みを始める(魔法・敵・主人公の物理攻撃の fx で共通)
+			const auto preloadFx = [this](const FxDef& fx) {
+				if (!fx.IsSet()) { return; }
+				if (std::find(fxFiles_.begin(), fxFiles_.end(), fx.file) != fxFiles_.end()) { return; }
+				fxFiles_.push_back(fx.file);
+				fxResources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::ParticleSystemData>(fx.file.c_str()));
+			};
+			for (const MagicDef& magic : magicTable->magics) {
+				for (const FxDef* fx : { &magic.fx.cast, &magic.fx.body, &magic.fx.hit, &magic.fx.area }) { preloadFx(*fx); }
+			}
+			// 敵(被弾・ガード・撃破・予備動作・攻撃。08 §4)と主人公の物理攻撃(振り)
+			for (const EnemyDef& enemy : enemyTable->enemies) {
+				for (const FxDef* fx : { &enemy.fx.hit, &enemy.fx.guard, &enemy.fx.defeat, &enemy.fx.windup, &enemy.fx.attack }) { preloadFx(*fx); }
+			}
+			preloadFx(growth->melee.fx.swing);
+			if (!fxResources_.empty()) {
+				dungeon_        = dungeon;
+				enemyTable_     = enemyTable;
+				growth_         = growth;
+				magicTable_     = magicTable;
+				attributeTable_ = attributeTable;
+				waitingFx_      = true;
+				return;
+			}
+
+			flow.CreateWorld(dungeon, enemyTable, growth, magicTable, attributeTable, fxResources_);
 
 			screens.Replace(SCREEN_HUD);
 			flow.ChangeState(std::make_unique<InGameState>());

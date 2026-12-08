@@ -2,6 +2,7 @@
 #include "ProjectileSystem.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
+#include "ECS/MagicFxHelper.h"
 #include "Rules/GridCollision.h"
 #include <cmath>
 
@@ -74,6 +75,7 @@ namespace app
 						projectile->remainingRange = std::fmax(0.0f, projectile->remainingRange);
 						projectile->consumed       = true;
 						context.RequestDestroyEntity(entity.GetHandle());
+						RequestProjectileHitFx(session->magicTable.get(), projectile->magicIndex, transform->position);
 					});
 			}
 		}

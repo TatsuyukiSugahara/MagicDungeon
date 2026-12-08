@@ -1,0 +1,50 @@
+#pragma once
+#include "Data/FxDef.h"
+#include "Data/MagicTable.h"
+#include "ECS/MagicComponents.h"
+#include <cstdint>
+
+
+namespace app
+{
+	namespace md
+	{
+		namespace ecs
+		{
+			/** ログに出す種類の名前(書式は固定。06 §5.1) */
+			const char* GetFxKindName(const FxKind kind);
+
+
+			/**
+			 * パーティクルの演出(`.particle` 1 つ)の作成を遅延コマンドで積む(System の中では CreateEntity しない。02 §6)。
+			 * 作られるのはこのフレームの System がすべて終わったあとなので、次のフレームから出る。
+			 * エンティティは ParticleEmitterComponent + EffectComponent。EffectSystem が fx.lifetime が過ぎたら破棄する。
+			 * 向き(yaw)はエミッタの回転になる(エンジンが HierarchicalTransform の回転を使う。06 §2.4 E-B)。
+			 * fx が指定なし(IsSet が false)なら何もしない。
+			 * label はログ用の名前(魔法の ID・敵の ID。23 文字までコピーする)。
+			 * owner / ownerMustWindup: 持ち主が予備動作でなくなったら EffectSystem が破棄する(08 §2.3)。
+			 * @return 積んだら true
+			 */
+			bool RequestFx(const FxDef& fx, const FxKind kind, const char* label, const aq::math::Vector3& position, const float yaw,
+			           const aq::ecs::EntityHandle owner = {}, const bool ownerMustWindup = false);
+
+
+			/**
+			 * 攻撃予測円(地面のデカール 2 枚。輪郭と塗り)の作成を遅延コマンドで積む(08 §2.5)。
+			 * エンティティは BoxStaticMeshComponent(GroundDisc の板)+ EffectComponent + TelegraphComponent。
+			 * 持ち主(owner)が予備動作でなくなったら EffectSystem が破棄する。経過と見た目は TelegraphSystem が書く。
+			 * position は敵の足元(XZ を使い、高さは床の少し上に固定)。radius は攻撃が届く半径 [m]、duration は予備動作の長さ [秒]。
+			 * label はログ用の名前(23 文字までコピーする)。
+			 */
+			void RequestTelegraph(const aq::math::Vector3& position, const float radius, const float duration,
+			                      const aq::ecs::EntityHandle owner, const char* label);
+
+
+			/**
+			 * 弾が消えた位置に、その魔法の hit を出す(07 D-6)。弾の `consumed` を立てた場所(ProjectileSystem と CombatSystem)で呼ぶ。
+			 * 魔法が表に無い・hit の指定がなければ何もしない。
+			 */
+			void RequestProjectileHitFx(const MagicTable* magicTable, const int32_t magicIndex, const aq::math::Vector3& position);
+		}
+	}
+}
