@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -23,6 +24,22 @@ namespace app
 		{
 			namespace
 			{
+				/**
+				 * デバッグ用の無敵(環境変数 MD_DEBUG_INVINCIBLE が設定されていれば有効)。敵の攻撃が当たっても主人公の HP を減らさない。
+				 * 撮影での評価や見た目の確認で、主人公がやられてゲームオーバーの画面になるのを防ぐ。最初に読んだときにログを 1 行出す
+				 */
+				bool IsDebugInvincible()
+				{
+					static const bool invincible = []()
+						{
+							const bool enabled = std::getenv("MD_DEBUG_INVINCIBLE") != nullptr;
+							if (enabled) { aq::StartupMark("[md] debug: invincible=1"); }
+							return enabled;
+						}();
+					return invincible;
+				}
+
+
 				/** 頭上の文字を出す高さ(敵の見た目の大きさの上にこれだけ足す)[m] */
 				static constexpr float FLOATING_TEXT_HEAD_MARGIN = 0.3f;
 
@@ -389,6 +406,7 @@ namespace app
 
 						if (playerStats->hp <= 0 || playerStats->invincibleTimer > 0.0f) { return; }
 						if (!rules::IsCircleOverlap(intent->centerX, intent->centerZ, intent->radius, playerX, playerZ, playerMover->radius)) { return; }
+						if (IsDebugInvincible()) { return; }   // デバッグ用の無敵(HP を減らさない)
 
 						const int32_t damage = rules::CalcEnemyDamage(intent->attack, playerStats->defense);
 						playerStats->hp              = std::max(0, playerStats->hp - damage);
