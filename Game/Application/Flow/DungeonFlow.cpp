@@ -41,21 +41,26 @@ namespace app
 			 */
 			static constexpr float PLAYER_MODEL_SCALE = 0.25f;
 
-			/** 床と壁に使う共有の箱の登録名(02 §6。md_ で始める) */
-			static const char* BOX_MESH_NAME = "md_box";
-
 			/** 床の厚み [m](上面を Y = 0 に置く) */
 			static constexpr float FLOOR_THICKNESS = 0.2f;
 
 			/** ベイクのセルの 1 辺 [m](視錐台カリングの単位) */
 			static constexpr float BAKE_CELL_SIZE = 16.0f;
 
-			/** 床と壁の色(InstancedSimple はライトを受けず、固定の向きの陰影だけが付く) */
+			/** 床・壁の共有メッシュ(InstancedPBRLit。G-Buffer に書き、ライトと影を受ける。09 §3)。材質と影の設定はメッシュ単位 */
+			static constexpr const char* FLOOR_MESH_NAME = "md_floor";
+			static constexpr const char* WALL_MESH_NAME  = "md_wall";
+
+			/** 床・壁・印の箱の材質(PBR。誘電体・粗い面) */
+			static constexpr float BOX_METALLIC  = 0.0f;
+			static constexpr float BOX_ROUGHNESS = 0.85f;
+
+			/** 床と壁の色(基本色。ライトと影は G-Buffer のライティングで付く) */
 			static const aq::math::Vector4 FLOOR_COLOR_A = { 0.46f, 0.43f, 0.38f, 1.0f };
 			static const aq::math::Vector4 FLOOR_COLOR_B = { 0.40f, 0.37f, 0.33f, 1.0f };   // 市松にして動きを見やすくする
 			static const aq::math::Vector4 WALL_COLOR    = { 0.28f, 0.30f, 0.38f, 1.0f };
 
-			/** 宝箱と階段の印(BoxStaticMeshComponent。SimpleBox の単色) */
+			/** 宝箱と階段の印(BoxStaticMeshComponent。PBR の単色。09 §3) */
 			static const aq::math::Vector4 CHEST_COLOR  = { 0.70f, 0.42f, 0.16f, 1.0f };
 			static const aq::math::Vector4 STAIRS_COLOR = { 0.95f, 0.85f, 0.25f, 1.0f };
 			static const aq::math::Vector3 CHEST_SIZE   = { 1.0f, 0.7f, 0.7f };
@@ -122,14 +127,14 @@ namespace app
 
 			/**
 			 * 共有の箱をインスタンス点に並べたエンティティを作り、動かないのでベイクする(02 §3.3)。
-			 * 点はワールド座標で置く(エンティティは原点・無回転・等倍)。
+			 * 点はワールド座標で置く(エンティティは原点・無回転・等倍)。meshName は RegisterInstancedMesh で登録した名前。
 			 */
-			aq::ecs::EntityHandle CreateInstancedBoxes(const char* debugName, std::vector<aq::ecs::InstancePoint>&& points)
+			aq::ecs::EntityHandle CreateInstancedBoxes(const char* debugName, const char* meshName, std::vector<aq::ecs::InstancePoint>&& points)
 			{
 				auto entity = aq::ecs::EntityContext::Get().CreateEntity<
 					aq::ecs::InstancedStaticMeshComponent,
 					aq::ecs::InstancedPointListComponent>();
-				entity.GetComponent<aq::ecs::InstancedStaticMeshComponent>()->SetMesh(BOX_MESH_NAME);
+				entity.GetComponent<aq::ecs::InstancedStaticMeshComponent>()->SetMesh(meshName);
 
 				auto* pointList = entity.GetComponent<aq::ecs::InstancedPointListComponent>();
 				pointList->InstancePoints() = std::move(points);
@@ -146,9 +151,9 @@ namespace app
 			}
 
 
-			/** 1 つずつ置く印の箱(宝箱・階段)を作る。Component T を一緒に付ける */
+			/** 1 つずつ置く印の箱(宝箱・階段・扉)を作る。Component T を一緒に付ける。PBR で描く(ライトと影を受ける。09 §3) */
 			template <typename T>
-			aq::ecs::Entity CreateMarkerBox(const char* debugName, const aq::math::Vector3& position,
+			aq::ecs::Entity CreateMarkerBox(const char* debugName, const char* kind, const aq::math::Vector3& position,
 			                                const aq::math::Vector3& size, const aq::math::Vector4& color)
 			{
 				aq::ecs::Entity entity = aq::ecs::EntityContext::Get().CreateEntity<aq::ecs::BoxStaticMeshComponent, T>();
@@ -157,7 +162,10 @@ namespace app
 				transform->position = position;
 				transform->scale    = size;
 
-				entity.GetComponent<aq::ecs::BoxStaticMeshComponent>()->SetColor(color);
+				auto* box = entity.GetComponent<aq::ecs::BoxStaticMeshComponent>();
+				box->SetColor(color);
+				box->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS);   // 最初の Update より前に呼ぶ(初期化時に効く)
+				aq::StartupMarkf("[md] marker: pbr=%d kind=%s", box->IsPBR() ? 1 : 0, kind);
 #ifdef AQ_DEBUG_IMGUI
 				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName(debugName);
 #else
@@ -170,7 +178,7 @@ namespace app
 			/**
 			 * ライト(02 §8.2): 弱い環境光 + 弱いディレクショナル(影用)+ 部屋ごとの天井の点光源。
 			 * 点光源はエンジンの上限(MaxPointLights)までで、超えた部屋には置かない。
-			 * 注: 床・壁(InstancedSimple)と印の箱(SimpleBox)はライトを受けないので、ライトが効くのは主人公だけ。
+			 * 床・壁(InstancedPBRLit)と印の箱(PBR)もライトと影を受ける(09 §3)。数値は V1b で合わせる。
 			 */
 			void SetupLights(const DungeonData& dungeon)
 			{
@@ -300,7 +308,12 @@ namespace app
 			// 床と壁(02 §3.3)。全マスを床か壁のインスタンス点にして、それぞれ 1 体にまとめる。
 			// 扉のマスは床にし、その上に扉の箱を別に置く(開いたら沈めるので、下に床が要る)。
 			{
-				aq::ecs::BoxStaticMeshComponent::RegisterInstancedMesh(BOX_MESH_NAME);
+				// 床と壁は別のメッシュにする(材質と影の設定はメッシュ単位。09 §3)。名前レジストリが持つので、2 回目以降は既存を返す
+				using ShaderType = aq::graphics::StaticMesh::ShaderType;
+				auto* floorMesh = aq::ecs::BoxStaticMeshComponent::RegisterInstancedMesh(FLOOR_MESH_NAME, ShaderType::InstancedPBRLit);
+				auto* wallMesh  = aq::ecs::BoxStaticMeshComponent::RegisterInstancedMesh(WALL_MESH_NAME,  ShaderType::InstancedPBRLit);
+				if (floorMesh != nullptr) { floorMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS); }
+				if (wallMesh  != nullptr) { wallMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS); }
 
 				std::vector<aq::ecs::InstancePoint> floorPoints;
 				std::vector<aq::ecs::InstancePoint> wallPoints;
@@ -320,8 +333,8 @@ namespace app
 						}
 					}
 				}
-				worldEntities_.push_back(CreateInstancedBoxes("MDFloor", std::move(floorPoints)));
-				worldEntities_.push_back(CreateInstancedBoxes("MDWalls", std::move(wallPoints)));
+				worldEntities_.push_back(CreateInstancedBoxes("MDFloor", FLOOR_MESH_NAME, std::move(floorPoints)));
+				worldEntities_.push_back(CreateInstancedBoxes("MDWalls", WALL_MESH_NAME,  std::move(wallPoints)));
 			}
 
 			// 宝箱と階段の印と扉。宝箱の中身は chests 配列の魔法 ID を魔法表の添字にして持たせる(開けるのは InteractSystem)。
@@ -340,7 +353,7 @@ namespace app
 
 						const aq::math::Vector3 position(data.TileCenterX(x), data.wallHeight * 0.5f, data.TileCenterZ(y));
 						const aq::math::Vector3 size(tileSize, data.wallHeight, tileSize);
-						auto  entity = CreateMarkerBox<ecs::DoorComponent>("MDDoor", position, size, DOOR_COLOR);
+						auto  entity = CreateMarkerBox<ecs::DoorComponent>("MDDoor", "door", position, size, DOOR_COLOR);
 						auto* door   = entity.GetComponent<ecs::DoorComponent>();
 						door->doorId    = tile;
 						door->roomIndex = roomIndex;
@@ -358,7 +371,7 @@ namespace app
 						}
 
 						const aq::math::Vector3 position(data.TileCenterX(x), CHEST_SIZE.y * 0.5f, data.TileCenterZ(y));
-						auto  entity = CreateMarkerBox<ecs::ChestComponent>("MDChest", position, CHEST_SIZE, CHEST_COLOR);
+						auto  entity = CreateMarkerBox<ecs::ChestComponent>("MDChest", "chest", position, CHEST_SIZE, CHEST_COLOR);
 						auto* chest  = entity.GetComponent<ecs::ChestComponent>();
 						chest->chestId    = tile;
 						chest->magicIndex = magicIndex;
@@ -367,7 +380,7 @@ namespace app
 					} else if (tile == 'G') {
 						const aq::math::Vector3 position(data.TileCenterX(x), STAIRS_HEIGHT * 0.5f, data.TileCenterZ(y));
 						const aq::math::Vector3 size(tileSize * STAIRS_SIZE_RATE, STAIRS_HEIGHT, tileSize * STAIRS_SIZE_RATE);
-						auto entity = CreateMarkerBox<ecs::StairsComponent>("MDStairs", position, size, STAIRS_COLOR);
+						auto entity = CreateMarkerBox<ecs::StairsComponent>("MDStairs", "stairs", position, size, STAIRS_COLOR);
 						worldEntities_.push_back(entity.GetHandle());
 					}
 				}
