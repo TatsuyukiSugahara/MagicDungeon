@@ -51,6 +51,15 @@ namespace app
 			static constexpr const char* FLOOR_MESH_NAME = "md_floor";
 			static constexpr const char* WALL_MESH_NAME  = "md_wall";
 
+			/** 天井の共有メッシュ(InstancedPBRLit。影を落とさない・透かさない。09 §3) */
+			static constexpr const char* CEILING_MESH_NAME = "md_ceiling";
+
+			/** 天井の板の厚み [m](下面を wallHeight に置く) */
+			static constexpr float CEILING_THICKNESS = 0.2f;
+
+			/** 天井の色(基本色) */
+			static const aq::math::Vector4 CEILING_COLOR = { 0.24f, 0.24f, 0.29f, 1.0f };
+
 			/** 床・壁・印の箱の材質(PBR。誘電体・粗い面) */
 			static constexpr float BOX_METALLIC  = 0.0f;
 			static constexpr float BOX_ROUGHNESS = 0.85f;
@@ -312,11 +321,20 @@ namespace app
 				using ShaderType = aq::graphics::StaticMesh::ShaderType;
 				auto* floorMesh = aq::ecs::BoxStaticMeshComponent::RegisterInstancedMesh(FLOOR_MESH_NAME, ShaderType::InstancedPBRLit);
 				auto* wallMesh  = aq::ecs::BoxStaticMeshComponent::RegisterInstancedMesh(WALL_MESH_NAME,  ShaderType::InstancedPBRLit);
+				auto* ceilingMesh = aq::ecs::BoxStaticMeshComponent::RegisterInstancedMesh(CEILING_MESH_NAME, ShaderType::InstancedPBRLit);
 				if (floorMesh != nullptr) { floorMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS); }
-				if (wallMesh  != nullptr) { wallMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS); }
+				if (wallMesh  != nullptr) {
+					wallMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS);
+					wallMesh->SetMaterialFlag(aq::graphics::PBRFlag_OccluderFade, true);   // 主人公とカメラの間なら透かす
+				}
+				if (ceilingMesh != nullptr) {
+					ceilingMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS);
+					ceilingMesh->SetCastShadow(false);   // 落とすと上からの光が全部遮られ、主人公の影も消える(09 §3)
+				}
 
 				std::vector<aq::ecs::InstancePoint> floorPoints;
 				std::vector<aq::ecs::InstancePoint> wallPoints;
+				std::vector<aq::ecs::InstancePoint> ceilingPoints;
 				for (int32_t y = 0; y < data.height; ++y) {
 					for (int32_t x = 0; x < data.width; ++x) {
 						aq::ecs::InstancePoint point;
@@ -330,11 +348,21 @@ namespace app
 							point.scale.Set(tileSize, FLOOR_THICKNESS, tileSize);
 							point.color = ((x + y) % 2 == 0) ? FLOOR_COLOR_A : FLOOR_COLOR_B;
 							floorPoints.push_back(point);
+
+							// 天井: 床のマス(扉のマスを含む)の真上に板を置く。下面が wallHeight
+							aq::ecs::InstancePoint ceiling;
+							ceiling.position.Set(data.TileCenterX(x), data.wallHeight + CEILING_THICKNESS * 0.5f, data.TileCenterZ(y));
+							ceiling.scale.Set(tileSize, CEILING_THICKNESS, tileSize);
+							ceiling.color = CEILING_COLOR;
+							ceilingPoints.push_back(ceiling);
 						}
 					}
 				}
-				worldEntities_.push_back(CreateInstancedBoxes("MDFloor", FLOOR_MESH_NAME, std::move(floorPoints)));
-				worldEntities_.push_back(CreateInstancedBoxes("MDWalls", WALL_MESH_NAME,  std::move(wallPoints)));
+				aq::StartupMarkf("[md] world: floor=%u ceiling=%u",
+				                 static_cast<uint32_t>(floorPoints.size()), static_cast<uint32_t>(ceilingPoints.size()));
+				worldEntities_.push_back(CreateInstancedBoxes("MDFloor",   FLOOR_MESH_NAME,   std::move(floorPoints)));
+				worldEntities_.push_back(CreateInstancedBoxes("MDWalls",   WALL_MESH_NAME,    std::move(wallPoints)));
+				worldEntities_.push_back(CreateInstancedBoxes("MDCeiling", CEILING_MESH_NAME, std::move(ceilingPoints)));
 			}
 
 			// 宝箱と階段の印と扉。宝箱の中身は chests 配列の魔法 ID を魔法表の添字にして持たせる(開けるのは InteractSystem)。
@@ -354,6 +382,8 @@ namespace app
 						const aq::math::Vector3 position(data.TileCenterX(x), data.wallHeight * 0.5f, data.TileCenterZ(y));
 						const aq::math::Vector3 size(tileSize, data.wallHeight, tileSize);
 						auto  entity = CreateMarkerBox<ecs::DoorComponent>("MDDoor", "door", position, size, DOOR_COLOR);
+						entity.GetComponent<aq::ecs::BoxStaticMeshComponent>()->SetOccluderFade(true);   // 壁と同じく透かす(09 §3)
+						aq::StartupMark("[md] door: occluderFade=1");
 						auto* door   = entity.GetComponent<ecs::DoorComponent>();
 						door->doorId    = tile;
 						door->roomIndex = roomIndex;
@@ -505,7 +535,10 @@ namespace app
 			// カメラ(スタート位置から追い始める)。最初のフレームから正しい位置で描くよう、ここでも 1 回書いておく。
 			{
 				auto entity = context.CreateEntity<ecs::DungeonCameraComponent>();
-				entity.GetComponent<ecs::DungeonCameraComponent>()->focus = startPosition;
+				auto* camera = entity.GetComponent<ecs::DungeonCameraComponent>();
+				camera->focus       = startPosition;
+				camera->pitchMaxDeg = ecs::DungeonCameraSystem::CalcPitchMaxDeg(data.wallHeight);   // 天井より下に収める(09 §3)
+				camera->pitchDeg    = std::fmin(camera->pitchDeg, camera->pitchMaxDeg);
 #ifdef AQ_DEBUG_IMGUI
 				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDCamera");
 #endif
@@ -570,6 +603,10 @@ namespace app
 
 			// 1. 一覧のハンドルの破棄を積む。System が途中で作った頭上の文字(FloatingTextComponent)・弾(ProjectileComponent)・
 			//    魔法の演出(EffectComponent)も、一覧に入っていないので同じく積む(02 §8.3)。
+			// 遮る物の透過の注目点を解除する(タイトルなどで古い注目点が残らないように。09 §3)
+			aq::graphics::LightManager::Get().ClearOccluderFocus();
+			aq::StartupMark("[md] occluder: clear");
+
 			auto& context = aq::ecs::EntityContext::Get();
 			for (const auto& handle : worldEntities_) {
 				if (context.IsValid(handle)) {

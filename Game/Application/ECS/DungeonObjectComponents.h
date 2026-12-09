@@ -105,6 +105,9 @@ namespace app
 				/** カメラの仰角 [度](注視点から見たカメラの高さの角度。0 で水平、大きいほど上から見下ろす) */
 				float pitchDeg = 18.0f;
 
+				/** 仰角の上限 [度]。天井の高さから、ワールドを作ったときに決める(DungeonCameraSystem::CalcPitchMaxDeg。09 §3) */
+				float pitchMaxDeg = 55.0f;
+
 
 			public:
 				/** 実行時だけに使うので永続フィールドは無い(02 §3) */

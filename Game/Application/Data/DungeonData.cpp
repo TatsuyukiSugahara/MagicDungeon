@@ -85,7 +85,8 @@ namespace app
 			}
 			if (root.Contains("wallHeight"))
 			{
-				if (!root["wallHeight"].IsNumber() || root["wallHeight"].AsFloat() <= 0.0f) { return Fail(path, "wallHeight", "0 より大きい数値ではありません", error); }
+				// 天井の高さを兼ねる。カメラの仰角の上限の式が成り立つ範囲(09 §3)
+				if (!root["wallHeight"].IsNumber() || root["wallHeight"].AsFloat() < 2.5f || root["wallHeight"].AsFloat() > 6.3f) { return Fail(path, "wallHeight", "2.5 以上 6.3 以下の数値ではありません", error); }
 				d.wallHeight = root["wallHeight"].AsFloat();
 			}
 
