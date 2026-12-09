@@ -323,14 +323,16 @@ def windcutter_area(magic, color):
     streak = {"type": "StretchedBillboard", "lengthScale": 3.5, "speedScale": 0.03}
     grad = gradient([(0.0, (1, 1, 1)), (1.0, color)], [(0.0, 1.0), (1.0, 0.0)])
     out = []
-    # 扇を渦巻く風の筋: 外へ走る S 字の曲線を 7 本。先端へ向かって順に光る
+    # 扇を渦巻く風の筋: 外へ走る S 字の曲線を 7 本。先端へ向かって順に光る。
+    # 筋の中心線を振れ幅ぶん内側に並べ、振れても扇の開き(angle)の外へ出ないようにする(07 E2 の範囲の確認)
+    wiggle = min(10.0, half * 0.5)
     for i in range(7):
         t = i / 6.0
-        base = math.radians(-half + 2.0 * half * t)
+        base = math.radians(-(half - wiggle) + 2.0 * (half - wiggle) * t)
         pts = []
         for k in range(9):
             u = k / 8.0
-            ang = base + math.sin(u * math.pi * 2.0 + i) * math.radians(10.0)
+            ang = base + math.sin(u * math.pi * 2.0 + i) * math.radians(wiggle)
             d = 0.3 + (r - 0.3) * u
             pts.append((d * math.sin(ang), d * math.cos(ang)))
         out += polyline("wind%d_" % i, pts, 0.09, 5, const(0.26), (0.8, 1.0, 0.85), streak, grad=grad, times=(0.0, 0.1),
