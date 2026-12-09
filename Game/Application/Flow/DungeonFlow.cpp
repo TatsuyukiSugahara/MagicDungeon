@@ -151,7 +151,7 @@ namespace app
 			aq::ecs::Entity CreateMarkerBox(const char* debugName, const aq::math::Vector3& position,
 			                                const aq::math::Vector3& size, const aq::math::Vector4& color)
 			{
-				auto entity = aq::ecs::EntityContext::Get().CreateEntity<aq::ecs::BoxStaticMeshComponent, T>();
+				aq::ecs::Entity entity = aq::ecs::EntityContext::Get().CreateEntity<aq::ecs::BoxStaticMeshComponent, T>();
 
 				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
 				transform->position = position;

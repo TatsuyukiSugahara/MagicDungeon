@@ -29,14 +29,14 @@ namespace app
 			{
 				if (!IsGameplayActive()) { return; }
 
-				const uint32_t idleHash = aqHash32(PLAYER_ANIM_IDLE);
-				const uint32_t walkHash = aqHash32(PLAYER_ANIM_WALK);
-				const uint32_t runHash  = aqHash32(PLAYER_ANIM_RUN);
+				static constexpr uint32_t idleHash = aqHash32(PLAYER_ANIM_IDLE);
+				static constexpr uint32_t walkHash = aqHash32(PLAYER_ANIM_WALK);
+				static constexpr uint32_t runHash  = aqHash32(PLAYER_ANIM_RUN);
 
 				// 止まっている間はクリップを切り替えない(エンジンの AnimationSystem も止まる。06 §4)
 				aq::ecs::ForeachActive<PlayerComponent, MoverComponent, aq::ecs::AnimationComponent>(
-					[idleHash, walkHash, runHash](const aq::ecs::Entity&, PlayerComponent* player, MoverComponent* mover,
-					                              aq::ecs::AnimationComponent* animation)
+					[](const aq::ecs::Entity&, PlayerComponent* player, MoverComponent* mover,
+					   aq::ecs::AnimationComponent* animation)
 					{
 						const float speed = std::sqrt(mover->velocity.x * mover->velocity.x + mover->velocity.z * mover->velocity.z);
 
