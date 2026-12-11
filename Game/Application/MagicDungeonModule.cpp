@@ -47,11 +47,12 @@ namespace app
 
 			/**
 			 * 輪郭線(09 §10)。トゥーンの物(主人公・宝箱・階段・扉)の外形と折り目だけに引く。
-			 * 色は紺に近い黒、太さは Retina の画面(撮影は 2560×1504 px)に合わせて 2 px
+			 * 色は紺に近い黒。太さ 1 px・折り目の閾値 0.5(髪の中の細かい線を減らす)は、デバッグ UI で見てユーザーが決めた(2026-12-11)
 			 */
 			static const aq::math::Vector3 OUTLINE_COLOR     = { 0.06f, 0.04f, 0.10f };
 			static constexpr float         OUTLINE_INTENSITY = 0.85f;
-			static constexpr int32_t       OUTLINE_THICKNESS = 2;
+			static constexpr float         OUTLINE_THRESHOLD = 0.5f;
+			static constexpr int32_t       OUTLINE_THICKNESS = 1;
 		}
 
 
@@ -94,6 +95,7 @@ namespace app
 					outline->SetToonOnly(true);
 					outline->SetColor(OUTLINE_COLOR);
 					outline->SetIntensity(OUTLINE_INTENSITY);
+					outline->SetThreshold(OUTLINE_THRESHOLD);
 					outline->SetThickness(OUTLINE_THICKNESS);
 					builder.InsertBefore<aq::rendering::UIPass>(std::move(outline));
 				}
