@@ -22,6 +22,7 @@
 #include "Core/AppHost.h"
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace app
 {
@@ -47,27 +48,42 @@ namespace app
 			/** ベイクのセルの 1 辺 [m](視錐台カリングの単位) */
 			static constexpr float BAKE_CELL_SIZE = 16.0f;
 
-			/** 床・壁の共有メッシュ(InstancedPBRLit。G-Buffer に書き、ライトと影を受ける。09 §3)。材質と影の設定はメッシュ単位 */
-			static constexpr const char* FLOOR_MESH_NAME = "md_floor";
-			static constexpr const char* WALL_MESH_NAME  = "md_wall";
+			/** 絵のアセットのフォルダ(09 §11。床・壁・天井の OBJ とテクスチャ。LoadingState が先に読んでおく) */
+			static constexpr const char* ART_DIR = "Assets/MagicDungeon/Art/";
+
+			/** 床・壁・天井の見た目の種類の数(マスごとに (x * 7 + y * 13) % 種類数 で選ぶ。09 §11.1) */
+			static constexpr int32_t TILE_VARIANT_COUNT = 3;
+
+			/**
+			 * 床・壁・天井の共有メッシュ(InstancedPBRLit。G-Buffer に書き、ライトと影を受ける。09 §3・§11)。材質と影の設定はメッシュ単位。
+			 * 床と壁は種類ごとに別メッシュ(md_floor_0..2 / md_wall_0..2)。名前は種類の添字を付けて作る
+			 */
+			static constexpr const char* FLOOR_MESH_NAMES[TILE_VARIANT_COUNT] = { "md_floor_0", "md_floor_1", "md_floor_2" };
+			/** 壁の種類: 普通の 3 種 + 崩れた 2 種(09 §11.9)。並びは WallKind の戻り値と同じ */
+			static constexpr int32_t     WALL_KIND_COUNT = TILE_VARIANT_COUNT + 2;
+			static constexpr const char* WALL_MESH_NAMES[WALL_KIND_COUNT] = {
+				"md_wall_0", "md_wall_1", "md_wall_2", "md_wall_broken_0", "md_wall_broken_1" };
+			static constexpr int32_t     BROKEN_WALL_PERIOD = 16;   // (x * 7 + y * 13) % 16 が 0 か 1 のマスを崩れた壁にする
 
 			/** 天井の共有メッシュ(InstancedPBRLit。影を落とさない・透かさない。09 §3) */
 			static constexpr const char* CEILING_MESH_NAME = "md_ceiling";
 
+			/** 床・壁・天井の OBJ(床は md_floor.obj、壁と天井は md_box_uv.obj。09 §11.1) */
+			static constexpr const char* FLOOR_OBJ_PATH = "Assets/MagicDungeon/Art/md_floor.obj";
+			static constexpr const char* BOX_OBJ_PATH   = "Assets/MagicDungeon/Art/md_box_uv.obj";
+
 			/** 天井の板の厚み [m](下面を wallHeight に置く) */
 			static constexpr float CEILING_THICKNESS = 0.2f;
 
-			/** 天井の色(基本色) */
-			static const aq::math::Vector4 CEILING_COLOR = { 0.24f, 0.24f, 0.29f, 1.0f };
-
-			/** 床・壁・印の箱の材質(PBR。誘電体・粗い面) */
+			/** 床・壁・印の箱の材質(PBR。誘電体・粗い面。床・壁・天井は metallic/roughness マップが読めるまでの定数) */
 			static constexpr float BOX_METALLIC  = 0.0f;
 			static constexpr float BOX_ROUGHNESS = 0.85f;
 
-			/** 床と壁の色(基本色。ライトと影は G-Buffer のライティングで付く) */
-			static const aq::math::Vector4 FLOOR_COLOR_A = { 0.46f, 0.43f, 0.38f, 1.0f };
-			static const aq::math::Vector4 FLOOR_COLOR_B = { 0.40f, 0.37f, 0.33f, 1.0f };   // 市松にして動きを見やすくする
-			static const aq::math::Vector4 WALL_COLOR    = { 0.28f, 0.30f, 0.38f, 1.0f };
+			/** 種類ごとの明るさの係数(インスタンス色 = 白 × 係数。タイルの繰り返しを目立たなくする。09 §11.1) */
+			static constexpr float TILE_VARIANT_BRIGHTNESS[TILE_VARIANT_COUNT] = { 1.00f, 0.95f, 1.05f };
+
+			/** 天井の色(基本色。テクスチャの色をそのまま出す) */
+			static const aq::math::Vector4 CEILING_COLOR = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 			/** 宝箱と階段の印(BoxStaticMeshComponent。PBR の単色。09 §3) */
 			static const aq::math::Vector4 CHEST_COLOR  = { 0.70f, 0.42f, 0.16f, 1.0f };
@@ -139,9 +155,47 @@ namespace app
 			}
 
 
+			/** マス (x, y) の見た目の種類(0..TILE_VARIANT_COUNT-1。09 §11.1) */
+			int32_t TileVariant(const int32_t x, const int32_t y)
+			{
+				return (x * 7 + y * 13) % TILE_VARIANT_COUNT;
+			}
+
+
+			/** 壁のマス (x, y) の種類(0..WALL_KIND_COUNT-1。3・4 が崩れた壁。09 §11.9) */
+			int32_t WallKind(const int32_t x, const int32_t y)
+			{
+				const int32_t h = (x * 7 + y * 13) % BROKEN_WALL_PERIOD;
+				if (h == 0) { return TILE_VARIANT_COUNT; }
+				if (h == 1) { return TILE_VARIANT_COUNT + 1; }
+				return TileVariant(x, y);
+			}
+
+
 			/**
-			 * 共有の箱をインスタンス点に並べたエンティティを作り、動かないのでベイクする(02 §3.3)。
-			 * 点はワールド座標で置く(エンティティは原点・無回転・等倍)。meshName は RegisterInstancedMesh で登録した名前。
+			 * 絵のアセットのメッシュを登録する(OBJ + 色 + 法線マップ + metallic/roughness マップ。09 §11.1)。
+			 * テクスチャは ART_DIR の baseName.png / baseName_n.png / baseName_mr.png。名前レジストリが持つので、2 回目以降は既存を返す
+			 */
+			aq::graphics::InstancedStaticMesh* RegisterArtMesh(const char* meshName, const char* objPath, const char* baseName)
+			{
+				const std::string basePath = std::string(ART_DIR) + baseName;
+				const std::string albedo   = basePath + ".png";
+				const std::string normal   = basePath + "_n.png";
+				const std::string mr       = basePath + "_mr.png";
+				auto* mesh = aq::graphics::InstancedStaticMesh::RegisterFromModel(
+					meshName, objPath, albedo.c_str(), aq::graphics::StaticMesh::ShaderType::InstancedPBRLit);
+				if (mesh != nullptr) {
+					mesh->SetNormalMap(normal.c_str());
+					mesh->SetMetallicRoughnessMap(mr.c_str());
+					mesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS);
+				}
+				return mesh;
+			}
+
+
+			/**
+			 * 共有のメッシュ(床・壁・天井の箱)をインスタンス点に並べたエンティティを作り、動かないのでベイクする(02 §3.3)。
+			 * 点はワールド座標で置く(エンティティは原点・無回転・等倍)。meshName は RegisterArtMesh で登録した名前。
 			 */
 			aq::ecs::EntityHandle CreateInstancedBoxes(const char* debugName, const char* meshName, std::vector<aq::ecs::InstancePoint>&& points)
 			{
@@ -153,7 +207,7 @@ namespace app
 				auto* pointList = entity.GetComponent<aq::ecs::InstancedPointListComponent>();
 				pointList->InstancePoints() = std::move(points);
 
-				// 共有の箱は ±0.5 の単位キューブ(BoxStaticMeshComponent::RegisterInstancedMesh)。
+				// 床・壁・天井のメッシュは ±0.5 の単位キューブ(md_floor.obj / md_box_uv.obj)。
 				const aq::math::AABB boxBounds(aq::math::Vector3(0.0f, 0.0f, 0.0f), aq::math::Vector3(0.5f, 0.5f, 0.5f));
 				pointList->BakeStatic(aq::math::Matrix4x4::Identity, boxBounds, BAKE_CELL_SIZE);
 #ifdef AQ_DEBUG_IMGUI
@@ -309,7 +363,8 @@ namespace app
 		                              const std::shared_ptr<const GrowthTable>&    growth,
 		                              const std::shared_ptr<const MagicTable>&     magicTable,
 		                              const std::shared_ptr<const AttributeTable>& attributeTable,
-		                              const std::vector<aq::res::RefParticleSystemResource>& fxResources)
+		                              const std::vector<aq::res::RefParticleSystemResource>& fxResources,
+		                              const std::vector<std::shared_ptr<aq::res::ResourceBase>>& artResources)
 		{
 			if (!dungeon || !enemyTable || !growth || !magicTable || !attributeTable) { return; }
 
@@ -321,40 +376,46 @@ namespace app
 			const DungeonData& data     = *dungeon;
 			const float        tileSize = data.tileSize;
 
-			// 床と壁(02 §3.3)。全マスを床か壁のインスタンス点にして、それぞれ 1 体にまとめる。
+			// 床と壁と天井(02 §3.3)。全マスを床か壁のインスタンス点にし、見た目の種類(09 §11.1)ごとに 1 体にまとめる。
 			// 扉のマスは床にし、その上に扉の箱を別に置く(開いたら沈めるので、下に床が要る)。
 			{
-				// 床と壁は別のメッシュにする(材質と影の設定はメッシュ単位。09 §3)。名前レジストリが持つので、2 回目以降は既存を返す
-				using ShaderType = aq::graphics::StaticMesh::ShaderType;
-				auto* floorMesh = aq::ecs::BoxStaticMeshComponent::RegisterInstancedMesh(FLOOR_MESH_NAME, ShaderType::InstancedPBRLit);
-				auto* wallMesh  = aq::ecs::BoxStaticMeshComponent::RegisterInstancedMesh(WALL_MESH_NAME,  ShaderType::InstancedPBRLit);
-				auto* ceilingMesh = aq::ecs::BoxStaticMeshComponent::RegisterInstancedMesh(CEILING_MESH_NAME, ShaderType::InstancedPBRLit);
-				if (floorMesh != nullptr) { floorMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS); }
-				if (wallMesh  != nullptr) {
-					wallMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS);
-					wallMesh->SetMaterialFlag(aq::graphics::PBRFlag_OccluderFade, true);   // 主人公とカメラの間なら透かす
+				// 床・壁・天井は別のメッシュにする(材質と影の設定はメッシュ単位。09 §3)。名前レジストリが持つので、2 回目以降は既存を返す。
+				// 絵のアセット(OBJ・PNG)は LoadingState が読み終えてから呼ぶ(09 §11.2)
+				for (int32_t v = 0; v < TILE_VARIANT_COUNT; ++v) {
+					const std::string floorBase = "md_floor_" + std::to_string(v);
+					RegisterArtMesh(FLOOR_MESH_NAMES[v], FLOOR_OBJ_PATH, floorBase.c_str());
 				}
+				for (int32_t k = 0; k < WALL_KIND_COUNT; ++k) {
+					// 絵の基底名はメッシュ名と同じ(md_wall_N / md_wall_broken_N)
+					auto* wallMesh = RegisterArtMesh(WALL_MESH_NAMES[k], BOX_OBJ_PATH, WALL_MESH_NAMES[k]);
+					if (wallMesh != nullptr) {
+						wallMesh->SetMaterialFlag(aq::graphics::PBRFlag_OccluderFade, true);   // 主人公とカメラの間なら透かす
+					}
+				}
+				auto* ceilingMesh = RegisterArtMesh(CEILING_MESH_NAME, BOX_OBJ_PATH, "md_ceiling");
 				if (ceilingMesh != nullptr) {
-					ceilingMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS);
 					ceilingMesh->SetCastShadow(false);   // 落とすと上からの光が全部遮られ、主人公の影も消える(09 §3)
 				}
 
-				std::vector<aq::ecs::InstancePoint> floorPoints;
-				std::vector<aq::ecs::InstancePoint> wallPoints;
+				std::vector<aq::ecs::InstancePoint> floorPoints[TILE_VARIANT_COUNT];
+				std::vector<aq::ecs::InstancePoint> wallPoints [WALL_KIND_COUNT];
 				std::vector<aq::ecs::InstancePoint> ceilingPoints;
+				uint32_t                            floorCount = 0;
 				for (int32_t y = 0; y < data.height; ++y) {
 					for (int32_t x = 0; x < data.width; ++x) {
+						const int32_t variant = TileVariant(x, y);
+						const float   bright  = TILE_VARIANT_BRIGHTNESS[variant];
 						aq::ecs::InstancePoint point;
+						point.color = aq::math::Vector4(bright, bright, bright, 1.0f);
 						if (IsWallTile(data.TileAt(x, y))) {
 							point.position.Set(data.TileCenterX(x), data.wallHeight * 0.5f, data.TileCenterZ(y));
 							point.scale.Set(tileSize, data.wallHeight, tileSize);
-							point.color = WALL_COLOR;
-							wallPoints.push_back(point);
+							wallPoints[WallKind(x, y)].push_back(point);
 						} else {
 							point.position.Set(data.TileCenterX(x), -FLOOR_THICKNESS * 0.5f, data.TileCenterZ(y));
 							point.scale.Set(tileSize, FLOOR_THICKNESS, tileSize);
-							point.color = ((x + y) % 2 == 0) ? FLOOR_COLOR_A : FLOOR_COLOR_B;
-							floorPoints.push_back(point);
+							floorPoints[variant].push_back(point);
+							++floorCount;
 
 							// 天井: 床のマス(扉のマスを含む)の真上に板を置く。下面が wallHeight
 							aq::ecs::InstancePoint ceiling;
@@ -365,11 +426,28 @@ namespace app
 						}
 					}
 				}
-				aq::StartupMarkf("[md] world: floor=%u ceiling=%u",
-				                 static_cast<uint32_t>(floorPoints.size()), static_cast<uint32_t>(ceilingPoints.size()));
-				worldEntities_.push_back(CreateInstancedBoxes("MDFloor",   FLOOR_MESH_NAME,   std::move(floorPoints)));
-				worldEntities_.push_back(CreateInstancedBoxes("MDWalls",   WALL_MESH_NAME,    std::move(wallPoints)));
-				worldEntities_.push_back(CreateInstancedBoxes("MDCeiling", CEILING_MESH_NAME, std::move(ceilingPoints)));
+				aq::StartupMarkf("[md] world: floor=%u ceiling=%u", floorCount, static_cast<uint32_t>(ceilingPoints.size()));
+				{
+					uint32_t wallCount = 0;
+					for (int32_t k = 0; k < WALL_KIND_COUNT; ++k) { wallCount += static_cast<uint32_t>(wallPoints[k].size()); }
+					const uint32_t brokenCount = static_cast<uint32_t>(wallPoints[TILE_VARIANT_COUNT].size() + wallPoints[TILE_VARIANT_COUNT + 1].size());
+					aq::StartupMarkf("[md] world: walls=%u broken=%u", wallCount, brokenCount);   // 自動確認用(09 §11.9)
+				}
+
+				// 点が 1 つも無い種類のエンティティは作らない
+				for (int32_t v = 0; v < TILE_VARIANT_COUNT; ++v) {
+					if (!floorPoints[v].empty()) {
+						worldEntities_.push_back(CreateInstancedBoxes("MDFloor", FLOOR_MESH_NAMES[v], std::move(floorPoints[v])));
+					}
+				}
+				for (int32_t k = 0; k < WALL_KIND_COUNT; ++k) {
+					if (!wallPoints[k].empty()) {
+						worldEntities_.push_back(CreateInstancedBoxes("MDWalls", WALL_MESH_NAMES[k], std::move(wallPoints[k])));
+					}
+				}
+				if (!ceilingPoints.empty()) {
+					worldEntities_.push_back(CreateInstancedBoxes("MDCeiling", CEILING_MESH_NAME, std::move(ceilingPoints)));
+				}
 			}
 
 			// 宝箱と階段の印と扉。宝箱の中身は chests 配列の魔法 ID を魔法表の添字にして持たせる(開けるのは InteractSystem)。
@@ -574,6 +652,7 @@ namespace app
 				session->magicTable     = magicTable;
 				session->attributeTable = attributeTable;
 				session->fxResources    = fxResources;
+				artResources_           = artResources;   // 絵のアセットはワールドの間だけ持つ(DestroyWorld で放す。09 §11.2)
 				session->playerHandle   = playerHandle;
 				BuildBlockedTiles(data, session->blockedTiles);
 
@@ -661,6 +740,9 @@ namespace app
 				aq::AppHost::Get().WaitForRenderIdle();
 			}
 			context.FlushPendingCommands();
+
+			// 絵のアセットの持ち物を放す(破棄が確定してから。メッシュ側の参照が無くなってから消える)
+			artResources_.clear();
 		}
 
 

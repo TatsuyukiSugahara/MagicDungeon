@@ -29,6 +29,56 @@ namespace app
 			/** 読む前にロード画面を見せるフレーム数(同期で読む間は画面が止まるので、先に 1 枚描かせる) */
 			static constexpr int32_t LOADING_WAIT_FRAME_COUNT = 5;
 
+			/** 先読みする絵のアセットの種類(09 §11.2) */
+			enum class ArtKind : uint8_t
+			{
+				Mesh,      // OBJ(MeshResource)
+				Texture,   // PNG(GPUResource)
+			};
+
+			struct ArtEntry
+			{
+				const char* path;
+				ArtKind     kind;
+			};
+
+			/**
+			 * ワールドを作る前に読んでおく絵のアセット(床・壁・天井。V3b で宝箱・扉・階段を足す)。
+			 * DungeonFlow::CreateWorld が登録するメッシュ(md_floor_N / md_wall_N / md_ceiling)のファイルと同じにすること
+			 */
+			static constexpr ArtEntry ART_TABLE[] = {
+				{ "Assets/MagicDungeon/Art/md_floor.obj",    ArtKind::Mesh },
+				{ "Assets/MagicDungeon/Art/md_box_uv.obj",   ArtKind::Mesh },
+				{ "Assets/MagicDungeon/Art/md_floor_0.png",    ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_floor_0_n.png",  ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_floor_0_mr.png", ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_floor_1.png",    ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_floor_1_n.png",  ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_floor_1_mr.png", ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_floor_2.png",    ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_floor_2_n.png",  ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_floor_2_mr.png", ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_0.png",     ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_0_n.png",   ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_0_mr.png",  ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_1.png",     ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_1_n.png",   ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_1_mr.png",  ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_2.png",     ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_2_n.png",   ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_2_mr.png",  ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_broken_0.png",    ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_broken_0_n.png",  ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_broken_0_mr.png", ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_broken_1.png",    ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_broken_1_n.png",  ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_wall_broken_1_mr.png", ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_ceiling.png",    ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_ceiling_n.png",  ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_ceiling_mr.png", ArtKind::Texture },
+			};
+			static constexpr uint32_t ART_COUNT = static_cast<uint32_t>(sizeof(ART_TABLE) / sizeof(ART_TABLE[0]));
+
 			/** どのダンジョンを読むか(03 §1) */
 			static const char* DUNGEON_LIST_PATH = "Assets/MagicDungeon/Dungeons/DungeonList.json";
 
@@ -285,6 +335,7 @@ namespace app
 			attributeTable_.reset();
 			fxResources_.clear();
 			fxFiles_.clear();
+			artResources_.clear();
 		}
 
 
@@ -294,7 +345,7 @@ namespace app
 
 			auto& screens = aq::ui::UIContext::Get().Screens();
 
-			// 魔法のエフェクトの .particle の読み込みを待っている(07 D-9)。1 つでも失敗したらエラーでタイトルへ戻す。
+			// 魔法のエフェクトの .particle(07 D-9)と絵のアセット(09 §11.2)の読み込みを待っている。1 つでも失敗したらエラーでタイトルへ戻す。
 			if (waitingFx_) {
 				bool allCompleted = true;
 				for (uint32_t i = 0; i < fxResources_.size(); ++i) {
@@ -307,10 +358,24 @@ namespace app
 					}
 					if (!fxResources_[i]->IsCompleted()) { allCompleted = false; }
 				}
+
+				// 絵のアセット(床・壁・天井の OBJ・PNG。09 §11.2)。fx と同じく、1 つでも失敗したらエラーでタイトルへ戻す
+				for (uint32_t i = 0; i < artResources_.size(); ++i) {
+					if (!artResources_[i] || artResources_[i]->IsFailed()) {
+						aq::StartupMarkf("[md] dungeon load error: %s: art: 読み込めません", ART_TABLE[i].path);
+						waitingFx_ = false;
+						artResources_.clear();
+						screens.Replace(SCREEN_TITLE);
+						flow.ChangeState(std::make_unique<TitleState>());
+						return;
+					}
+					if (!artResources_[i]->IsCompleted()) { allCompleted = false; }
+				}
 				if (!allCompleted) { return; }
 
 				waitingFx_ = false;
-				flow.CreateWorld(dungeon_, enemyTable_, growth_, magicTable_, attributeTable_, fxResources_);
+				aq::StartupMarkf("[md] art: loaded=%d", static_cast<int32_t>(artResources_.size()));
+				flow.CreateWorld(dungeon_, enemyTable_, growth_, magicTable_, attributeTable_, fxResources_, artResources_);
 				screens.Replace(SCREEN_HUD);
 				flow.ChangeState(std::make_unique<InGameState>());
 				return;
@@ -403,20 +468,23 @@ namespace app
 				for (const FxDef* fx : { &enemy.fx.hit, &enemy.fx.guard, &enemy.fx.defeat, &enemy.fx.windup, &enemy.fx.attack }) { preloadFx(*fx); }
 			}
 			preloadFx(growth->melee.fx.swing);
-			if (!fxResources_.empty()) {
-				dungeon_        = dungeon;
-				enemyTable_     = enemyTable;
-				growth_         = growth;
-				magicTable_     = magicTable;
-				attributeTable_ = attributeTable;
-				waitingFx_      = true;
-				return;
+			// 絵のアセット(床・壁・天井。09 §11.2)の読み込みも同時に始める。ファイルが無い・読めないときは、待っている間の確認でエラーにする。
+			artResources_.clear();
+			for (uint32_t i = 0; i < ART_COUNT; ++i) {
+				if (ART_TABLE[i].kind == ArtKind::Mesh) {
+					artResources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::MeshResource>(ART_TABLE[i].path));
+				} else {
+					artResources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::GPUResource>(ART_TABLE[i].path));
+				}
 			}
 
-			flow.CreateWorld(dungeon, enemyTable, growth, magicTable, attributeTable, fxResources_);
-
-			screens.Replace(SCREEN_HUD);
-			flow.ChangeState(std::make_unique<InGameState>());
+			// fx と絵のアセットが全部読み終わるまで待ってから CreateWorld する(絵は表に必ず 1 つ以上あるので、毎回待つ)
+			dungeon_        = dungeon;
+			enemyTable_     = enemyTable;
+			growth_         = growth;
+			magicTable_     = magicTable;
+			attributeTable_ = attributeTable;
+			waitingFx_      = true;
 		}
 
 

@@ -46,7 +46,7 @@ namespace app
 			/** 待ったフレーム数 */
 			int32_t frameCount_ = 0;
 
-			/** JSON を読み終え、魔法のエフェクトの .particle の読み込みを待っている間の持ち物(07 D-9) */
+			/** JSON を読み終え、魔法のエフェクトの .particle と絵のアセットの読み込みを待っている間の持ち物(07 D-9。09 §11.2) */
 			bool                                            waitingFx_ = false;
 			std::shared_ptr<DungeonData>                    dungeon_;
 			std::shared_ptr<EnemyTable>                     enemyTable_;
@@ -55,6 +55,9 @@ namespace app
 			std::shared_ptr<AttributeTable>                 attributeTable_;
 			std::vector<aq::res::RefParticleSystemResource> fxResources_;
 			std::vector<std::string>                        fxFiles_;
+
+			/** 床・壁・天井の絵のアセット(OBJ・PNG)。fx と一緒に読み込みを始め、全部読み終わるまで待つ(09 §11.2。並びは ART_TABLE と同じ) */
+			std::vector<std::shared_ptr<aq::res::ResourceBase>> artResources_;
 
 
 		public:
