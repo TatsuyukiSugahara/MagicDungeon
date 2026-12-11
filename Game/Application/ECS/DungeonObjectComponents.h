@@ -87,6 +87,36 @@ namespace app
 
 
 			/**
+			 * 壁に付けた松明(09 §11.9)。本体のエンティティ(StaticMeshComponent)に載せる。炎のパーティクルは別のエンティティ。
+			 * 作るときに DungeonFlow が書き、TorchLightSystem が読んで、主人公に近いものだけ点光源にする(書かない)。
+			 */
+			class TorchComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::TorchComponent);
+
+			public:
+				/** 点光源の位置(ワールド。炎の少し前) */
+				aq::math::Vector3 lightPosition;
+
+				/** 点光源の色・基準の強さ・届く距離 [m] */
+				aq::math::Vector3 lightColor = aq::math::Vector3(1.0f, 1.0f, 1.0f);
+				float             lightIntensity = 1.0f;
+				float             lightRange     = 1.0f;
+
+				/** 通し番号(地図を y → x、壁のマスごとに向き 0〜3 の順に調べた順。距離が同じときの順と揺れの位相に使う) */
+				int32_t serialIndex = 0;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/**
 			 * ダンジョンのカメラの状態。カメラ用のエンティティ 1 体に載せ、DungeonCameraSystem だけが書く。
 			 * ワールドと一緒に作り直すので、作り直したときは作成時の値(スタート位置)から追い始める。
 			 */

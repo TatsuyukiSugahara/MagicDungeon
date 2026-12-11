@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ダンジョンの床・壁・天井(V3a)を生成する(見た目の改装設計 §11)。
+ダンジョンの床・壁・天井(V3a)と松明を生成する(見た目の改装設計 §11・§11.9)。
 
   uv run --with pillow python Game/Tools/GenerateDungeonArt.py
   uv run --with pillow python Game/Tools/GenerateDungeonArt.py --check
   uv run --with pillow python Game/Tools/GenerateDungeonArt.py --out Game/Tools/_tmp_art
 
 入力: DungeonArt/Source/ の PNG と Assets/MagicDungeon/Dungeons/ 直下の JSON。
-出力: RGB のアルベド・法線・metallic/roughness PNG と単位キューブ OBJ。
+出力: RGB のアルベド・法線・metallic/roughness PNG、箱・松明 OBJ、炎の particle。
+松明は torch.png(256×256)が必要。粗さマップは出力しない。
 既定の出力先は Game/Assets/MagicDungeon/Art/。--out は実行時の作業場所からのパス。
-OBJ は UTF-8・BOM なし・LF。乱数を使わず、順序と丸めを固定して生成する。
---check は書き出さず、PNG の画素・OBJ の文字列と数値条件を確かめる。
-生成物は TEXTURES / MESHES に列挙する。V3b の生成物は今後この表に追加する。
+OBJ・particle は UTF-8・BOM なし・LF。乱数を使わず、順序と丸めを固定して生成する。
+particle の小数は小数点以下 4 桁に丸める。
+--check は書き出さず、PNG の画素・OBJ の数値条件・テキストの文字列を確かめる。
+生成物は TEXTURES / MESHES / TORCH_MESH / PARTICLES に列挙する(既存29 + 松明4)。
 依存は Pillow だけ(Windows では pip install pillow でも導入できる)。
 """
 import argparse
@@ -27,11 +29,13 @@ HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "DungeonArt" / "Source"
 DUNGEONS = HERE.parent / "Assets" / "MagicDungeon" / "Dungeons"
 OUT = HERE.parent / "Assets" / "MagicDungeon" / "Art"
-NORMAL_STRENGTH = 10.0   # 高さの傾きの倍率(大きいほど凹凸が強い。2026-12-11 ユーザー確認で 4.0 から上げた)
+NORMAL_STRENGTH = 20.0   # 高さの傾きの倍率(大きいほど凹凸が強い。2026-12-11 ユーザー確認で 4.0 → 10.0 → 20.0)
 GROOVE_RADIUS = 1.5      # 溝の芯のぼかし [px]
 BEVEL_RADIUS = 5.0       # 溝の縁のなだらかさ [px](石の角が丸く盛り上がって見える)
 BEVEL_WEIGHT = 0.5       # 高さのうち、なだらかな縁が占める割合
 SURFACE_DETAIL = 0.6     # 石の面の細かい凹凸(明るい所を高くする)の強さ
+STONE_ROUGHNESS_MIN = 0.65   # 石の面の粗さの下限(下げるほど角に小さなハイライトが出る。2026-12-11 ユーザー確認で 0.75 → 0.55 → 0.65)
+STONE_ROUGHNESS_MAX = 0.80   # 石の面の粗さの上限(同じく 0.85 → 0.70 → 0.80)
 CAVITY = 0.45            # 溝の陰: アルベドの溝(m)をこの割合だけ暗くする(09 §11.9。環境光の下でも凹凸が見える)
 
 # 素材名・出力の基底名・必要な大きさ・壁の比の検証・粗さマップの有無。
@@ -45,9 +49,13 @@ TEXTURES = [
     ("wall_broken_0.png", "md_wall_broken_0", (256, 640), True, True),
     ("wall_broken_1.png", "md_wall_broken_1", (256, 640), True, True),
     ("ceiling.png", "md_ceiling", (256, 256), False, True),
+    ("torch.png", "md_torch", (256, 256), False, False),
 ]
 # ファイル名・側面で使う OBJ の v の下限(上限は 1)。
 MESHES = [("md_box_uv.obj", 0.0), ("md_floor.obj", 0.9)]
+# 松明のモデル名・面ごとに分離した頂点数と、炎のパーティクル名。
+TORCH_MESH = ("md_torch.obj", 48)
+PARTICLES = ["md_torch_flame.particle"]
 
 
 def clamp(value):
@@ -135,7 +143,7 @@ def surface_maps(albedo):
             normals.append((byte(nx / length * 0.5 + 0.5),
                             byte(ny / length * 0.5 + 0.5), byte(0.5 / length + 0.5)))
             # 局所平均からの絶対偏差が 0〜0.15 の範囲で石を 0.75〜0.85 にする。
-            stone = 0.75 + 0.10 * clamp(abs(luminance[index] - local[index]) / 0.15)
+            stone = STONE_ROUGHNESS_MIN + (STONE_ROUGHNESS_MAX - STONE_ROUGHNESS_MIN) * clamp(abs(luminance[index] - local[index]) / 0.15)
             m = grooves[index]
             roughness.append((0, byte(0.95 * m + stone * (1.0 - m)), 0))
     normal = Image.new("RGB", albedo.size)
@@ -180,7 +188,106 @@ def cube_obj(side_v_min):
     return "\n".join(lines) + "\n"
 
 
-def validate_obj(text):
+def torch_obj():
+    """単位箱の面構成を使い、壁の取付位置を原点とする金具と棒を作る。"""
+    length = math.hypot(0.46, 0.10)
+    cosine, sine = 0.46 / length, 0.10 / length
+    # 箱の寸法・中心・傾斜・UV の下限。棒は指定された両端の中心を優先する。
+    boxes = [((0.12, 0.16, 0.02), (0.0, 0.0, 0.01), 1.0, 0.0, 0.0),
+             ((0.05, length, 0.05), (0.0, 0.17, 0.07), cosine, sine, 0.5)]
+    lines = ["# 自動生成: 松明。単位はメートル。原点は壁の取付位置、+Y は上、+Z は壁の外。",
+             "# 金具は画像の下半分、棒は上半分。棒の上端中心 (0, 0.40, 0.12) が炎の位置。"]
+    for box_index, (scale, center, c, s, v_min) in enumerate(boxes):
+        for line in cube_obj(0.0).splitlines():
+            fields = line.split()
+            kind = fields[0]
+            if kind in ("v", "vn"):
+                x, y, z = map(float, fields[1:])
+                if kind == "v":
+                    x, y, z = x * scale[0], y * scale[1], z * scale[2]
+                position = (x, c * y - s * z, s * y + c * z)
+                if kind == "v":
+                    position = tuple(position[i] + center[i] for i in range(3))
+                lines.append(kind + " %.6f %.6f %.6f" % position)
+            elif kind == "vt":
+                u, v = map(float, fields[1:])
+                lines.append("vt %.6f %.6f" % (u, v_min + v * 0.5))
+            elif kind == "f":
+                corners = []
+                for field in fields[1:]:
+                    vertex, uv, normal = map(int, field.split("/"))
+                    corners.append("%d/%d/%d" % (vertex + box_index * 24,
+                                               uv + box_index * 24, normal + box_index * 6))
+                lines.append("f " + " ".join(corners))
+    return "\n".join(lines) + "\n"
+
+
+def torch_particle():
+    """仕様 v1 の項目だけで炎を作る。原点はゲームが棒の上端に置く。"""
+    def constant(value):
+        return {"mode": "Constant", "constant": value}
+
+    def between(low, high):
+        return {"mode": "TwoConstants", "min": low, "max": high}
+
+    emitters = []
+    for core in (True, False):
+        emitter = {
+            "name": "炎の芯" if core else "光のにじみ",
+            "localPosition": [0.0, 0.0, 0.0],
+            "duration": 1.0,
+            "looping": True,
+            "maxParticles": 32 if core else 8,
+            "simulationSpace": "World",
+            "initial": {
+                "lifetime": between(0.35, 0.55) if core else constant(0.6),
+                # 球の放射方向の初速はゼロ。上昇だけを寿命中の速度で与える。
+                "speed": constant(0.0),
+                "size": between(0.10, 0.16) if core else constant(0.45),
+                "color": ({"mode": "TwoConstants", "min": [1.0, 0.3, 0.03, 0.9],
+                           "max": [1.0, 0.85, 0.15, 1.0]} if core else
+                          {"mode": "Constant", "color": [1.0, 0.55, 0.2, 0.12]}),
+            },
+            "emission": {"enabled": True, "rateOverTime": constant(28.0 if core else 6.0)},
+            "shape": {"enabled": core, "type": "Sphere", "radius": 0.03,
+                      "radiusThickness": 1.0},
+            "velocityOverLifetime": {
+                "enabled": core, "linearX": constant(0.0),
+                "linearY": between(0.35, 0.55) if core else constant(0.0),
+                "linearZ": constant(0.0), "space": "World",
+            },
+            "colorOverLifetime": {
+                "enabled": True,
+                "gradient": {"alphaKeys": [{"time": 0.0, "alpha": 1.0},
+                                           {"time": 1.0, "alpha": 0.0}]},
+            },
+            "sizeOverLifetime": {
+                "enabled": core,
+                "size": {"mode": "Curve", "multiplier": 1.0, "curve": {"keys": [
+                    {"time": 0.0, "value": 1.0, "inTangent": -1.0, "outTangent": -1.0},
+                    {"time": 1.0, "value": 0.0, "inTangent": -1.0, "outTangent": -1.0},
+                ]}},
+            },
+            "renderer": {"type": "Billboard", "texture": "", "blendMode": "Additive",
+                         "sortMode": "None"},
+        }
+        emitters.append(emitter)
+
+    def rounded(value):
+        # 辞書の挿入順を保ち、小数だけを丸める。日時・乱数は出力に含めない。
+        if isinstance(value, float):
+            return round(value, 4)
+        if isinstance(value, dict):
+            return {key: rounded(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [rounded(item) for item in value]
+        return value
+
+    data = {"version": 1, "name": "松明の炎", "emitters": emitters}
+    return json.dumps(rounded(data), ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+
+
+def validate_obj(text, vertex_count=24):
     """書き出された OBJ 自体を数値で検証する。失敗理由の一覧を返す。"""
     vertices, uvs, normals, triangles = [], [], [], []
     try:
@@ -200,8 +307,9 @@ def validate_obj(text):
                 if len(triangle) != 3 or any(len(corner) != 3 for corner in triangle):
                     raise ValueError("面は v/vt/vn の三角形である必要があります")
                 triangles.append(triangle)
-        if (len(vertices), len(uvs), len(normals), len(triangles)) != (24, 24, 6, 12):
-            raise ValueError("頂点・UV・法線・三角形の数が 24・24・6・12 ではありません")
+        counts = (vertex_count, vertex_count, vertex_count // 4, vertex_count // 2)
+        if (len(vertices), len(uvs), len(normals), len(triangles)) != counts:
+            raise ValueError("頂点・UV・法線・三角形の数が %d・%d・%d・%d ではありません" % counts)
         if any(abs(v) > 0.5 for p in vertices for v in p):
             raise ValueError("頂点が ±0.5 の範囲外です")
         if any(v < 0.0 or v > 1.0 for uv in uvs for v in uv):
@@ -228,6 +336,9 @@ def render_all():
     tile_size, wall_height = dungeon_dimensions()
     sources = []
     for source_name, name, size, wall, mr in TEXTURES:
+        if not (SOURCE / source_name).is_file():
+            raise ValueError("素材がありません: %s (必要な PNG: %d×%d。生成前に配置してください)" %
+                             (SOURCE / source_name, size[0], size[1]))
         with Image.open(SOURCE / source_name) as image:
             if image.size != size:
                 raise ValueError("素材の大きさが違います: %s (必要: %s、実際: %s)" %
@@ -249,6 +360,13 @@ def render_all():
         if errors:
             raise ValueError("%s: %s" % (name, "、".join(errors)))
         files[name] = text
+    name, vertex_count = TORCH_MESH
+    text = torch_obj()
+    errors = validate_obj(text, vertex_count)
+    if errors:
+        raise ValueError("%s: %s" % (name, "、".join(errors)))
+    files[name] = text
+    files[PARTICLES[0]] = torch_particle()
     return files
 
 
@@ -263,7 +381,9 @@ def check(files, output):
             if isinstance(expected, str):
                 with path.open(encoding="utf-8", newline="") as stream:
                     actual = stream.read()
-                errors.extend(name + ": " + error for error in validate_obj(actual))
+                if path.suffix == ".obj":
+                    count = TORCH_MESH[1] if name == TORCH_MESH[0] else 24
+                    errors.extend(name + ": " + error for error in validate_obj(actual, count))
                 if actual != expected:
                     errors.append("生成物が古い、または変更されています: " + name)
             else:

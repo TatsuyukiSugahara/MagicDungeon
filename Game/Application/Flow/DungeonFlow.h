@@ -86,7 +86,7 @@ namespace app
 			 * ダンジョンの敵の種類と宝箱の中身の魔法は、呼ぶ前に敵表・魔法表にあることを確かめておくこと
 			 * (無い敵は作らない。無い魔法の宝箱は中身なしになる)。敵と魔法の属性の文字列も、呼ぶ前に ParseAttribute で
 			 * 解けることを確かめておくこと(解けなければ None として作る)。
-			 * artResources は床・壁・天井の絵のアセット。呼ぶ前に全部読み終えておくこと(読み終えてからメッシュを登録する)。
+			 * artResources は床・壁・天井・松明の絵のアセット。呼ぶ前に全部読み終えておくこと(読み終えてからメッシュを登録する)。
 			 * 呼び出し側が先に読み、ここでワールドの間だけ持つ(DestroyWorld で放す)。
 			 */
 			void CreateWorld(const std::shared_ptr<const DungeonData>&    dungeon,

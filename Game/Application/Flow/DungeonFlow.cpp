@@ -12,6 +12,7 @@
 #include "ECS/PlayerAnimationSystem.h"
 #include "ECS/MagicComponents.h"
 #include "ECS/PlayerComponents.h"
+#include "ECS/TorchLightSystem.h"
 #include "Flow/DungeonStates.h"
 #include "Rules/Growth.h"
 #include "Types.h"
@@ -19,6 +20,7 @@
 #include "Component/AnimationComponentSystem.h"
 #include "Component/InstancedPointListComponentSystem.h"
 #include "Component/InstancedStaticMeshComponentSystem.h"
+#include "Component/ParticleComponentSystem.h"
 #include "Core/AppHost.h"
 #include <algorithm>
 #include <cmath>
@@ -79,6 +81,9 @@ namespace app
 			static constexpr float BOX_METALLIC  = 0.0f;
 			static constexpr float BOX_ROUGHNESS = 0.85f;
 
+			/** 壁の鏡面反射の強さ(F0 の倍率。既定 0.5)。粗さのマップを下げて凹凸を立てたぶん、壁が光りすぎないよう抑える(2026-12-11 ユーザー確認) */
+			static constexpr float WALL_SPECULAR = 0.10f;
+
 			/** 種類ごとの明るさの係数(インスタンス色 = 白 × 係数。タイルの繰り返しを目立たなくする。09 §11.1) */
 			static constexpr float TILE_VARIANT_BRIGHTNESS[TILE_VARIANT_COUNT] = { 1.00f, 0.95f, 1.05f };
 
@@ -95,20 +100,51 @@ namespace app
 			/** 扉の 1 マス(BoxStaticMeshComponent。壁より少し違う、木の扉のような茶色。高さは wallHeight、1 マス分) */
 			static const aq::math::Vector4 DOOR_COLOR = { 0.45f, 0.29f, 0.15f, 1.0f };
 
-			/** 環境光(弱め) */
+			/** 環境光(弱め。一様な光を減らして、松明の陰影と法線の凹凸を見せる。初めの値。ユーザー確認で決める。09 §11.9.2) */
 			static const aq::math::Vector3 AMBIENT_COLOR     = { 0.30f, 0.30f, 0.36f };
-			static constexpr float         AMBIENT_INTENSITY = 1.0f;
+			static constexpr float         AMBIENT_INTENSITY = 0.35f;
 
-			/** ディレクショナルライト(弱め。主人公の影を落とすのと、部屋の外で主人公が暗くなりすぎないため) */
+			/** ディレクショナルライト(弱め。主人公の影を落とすのと、部屋の外で主人公が暗くなりすぎないため。初めの値。09 §11.9.2) */
 			static const aq::math::Vector3 DIRECTIONAL_DIRECTION = { 0.3f, -1.0f, 0.4f };
 			static const aq::math::Vector3 DIRECTIONAL_COLOR     = { 1.0f, 0.95f, 0.9f };
-			static constexpr float         DIRECTIONAL_INTENSITY = 0.5f;
+			static constexpr float         DIRECTIONAL_INTENSITY = 0.2f;
 
-			/** 部屋ごとの天井の点光源(02 §8.2) */
-			static const aq::math::Vector3 ROOM_LIGHT_COLOR      = { 1.0f, 0.85f, 0.6f };
-			static constexpr float         ROOM_LIGHT_INTENSITY  = 2.0f;
-			static constexpr float         ROOM_LIGHT_RANGE_RATE = 0.75f;   // 部屋の対角線に対する届く距離
-			static constexpr float         ROOM_LIGHT_DROP       = 0.2f;    // 天井からの下げ幅 [m]
+			/**
+			 * 松明の点光源(09 §11.9.2)。どれを点けるかと揺れ・fade は TorchLightSystem が決める。
+			 * 位置は炎の位置から面の外向きに TORCH_LIGHT_FORWARD だけ前
+			 */
+			static const aq::math::Vector3 TORCH_LIGHT_COLOR     = { 1.0f, 0.62f, 0.30f };
+			static constexpr float         TORCH_LIGHT_INTENSITY = 4.0f;
+			static constexpr float         TORCH_LIGHT_RANGE     = 7.0f;
+			static constexpr float         TORCH_LIGHT_FORWARD   = 0.10f;
+
+			/** 松明の取り付け点の高さ [m](床の上面から。09 §11.9.3) */
+			static constexpr float TORCH_HEIGHT = 2.2f;
+
+			/** 松明の取り付け点を壁の面から浮かせる量 [m](面と重なってちらつかないように) */
+			static constexpr float TORCH_WALL_GAP = 0.002f;
+
+			/** 炎の位置(松明のモデルの空間。棒の上端の中心。+Y が上、+Z が壁の外。md_torch.obj と合わせる) */
+			static const aq::math::Vector3 TORCH_FLAME_OFFSET = { 0.0f, 0.40f, 0.12f };
+
+			/** 松明を付ける間隔(壁の面の (x * 5 + y * 3 + d) をこれで割った余りが 0 の面に付ける。部屋の中と通路。09 §11.9.3) */
+			static constexpr int32_t TORCH_ROOM_PERIOD     = 4;
+			static constexpr int32_t TORCH_CORRIDOR_PERIOD = 6;
+
+			/** 松明の材質(PBR。トゥーンにしない。09 §11.9.2) */
+			static constexpr float TORCH_METALLIC  = 0.0f;
+			static constexpr float TORCH_ROUGHNESS = 0.8f;
+
+			/** 松明の絵のアセット(LoadingState が先に読んでおく。09 §11.9) */
+			static constexpr const char* TORCH_OBJ_PATH      = "Assets/MagicDungeon/Art/md_torch.obj";
+			static constexpr const char* TORCH_TEXTURE_PATH  = "Assets/MagicDungeon/Art/md_torch.png";
+			static constexpr const char* TORCH_NORMAL_PATH   = "Assets/MagicDungeon/Art/md_torch_n.png";
+			static constexpr const char* TORCH_PARTICLE_PATH = "Assets/MagicDungeon/Art/md_torch_flame.particle";
+
+			/** 向きの番号 d = 0..3 の隣のマスへのずれ(09 §11.9.3。0 = (x + 1, y)、1 = (x - 1, y)、2 = (x, y + 1)、3 = (x, y - 1)) */
+			static constexpr int32_t DIRECTION_COUNT = 4;
+			static constexpr int32_t DIRECTION_DX[DIRECTION_COUNT] = { 1, -1, 0,  0 };
+			static constexpr int32_t DIRECTION_DY[DIRECTION_COUNT] = { 0,  0, 1, -1 };
 
 			/** トゥーンの陰の段(09 §10。エンジンのトゥーン設計)。境目の N·L・境目のぼかし・陰の側に残す光の割合 */
 			static constexpr float TOON_THRESHOLD   = 0.3f;
@@ -245,11 +281,11 @@ namespace app
 
 
 			/**
-			 * ライト(02 §8.2): 弱い環境光 + 弱いディレクショナル(影用)+ 部屋ごとの天井の点光源。
-			 * 点光源はエンジンの上限(MaxPointLights)までで、超えた部屋には置かない。
-			 * 床・壁(InstancedPBRLit)と印の箱(PBR)もライトと影を受ける(09 §3)。数値は V1b で合わせる。
+			 * ライト(02 §8.2): 弱い環境光 + 弱いディレクショナル(影用)。点光源はここでは空にするだけで、
+			 * 松明の灯りは TorchLightSystem が毎フレーム入れ直す(09 §11.9.2)。
+			 * 床・壁(InstancedPBRLit)と印の箱(PBR)もライトと影を受ける(09 §3)。
 			 */
-			void SetupLights(const DungeonData& dungeon)
+			void SetupLights()
 			{
 				auto& lights = aq::graphics::LightManager::Get();
 				lights.SetAmbientColor(AMBIENT_COLOR);
@@ -262,18 +298,129 @@ namespace app
 				lights.SetDirectionalLight(0, direction, DIRECTIONAL_COLOR, DIRECTIONAL_INTENSITY);
 
 				lights.ClearPointLights();
+			}
+
+
+			/** マス (x, y) がどれかの部屋の矩形(両端を含む)に入るか(09 §11.9.3) */
+			bool IsInRoom(const DungeonData& dungeon, const int32_t x, const int32_t y)
+			{
 				for (const auto& room : dungeon.rooms) {
-					if (lights.GetPointLightCount() >= aq::graphics::MaxPointLights) { break; }
-
-					const float centerX = (dungeon.TileCenterX(room.x0) + dungeon.TileCenterX(room.x1)) * 0.5f;
-					const float centerZ = (dungeon.TileCenterZ(room.y0) + dungeon.TileCenterZ(room.y1)) * 0.5f;
-					const float sizeX   = static_cast<float>(room.x1 - room.x0 + 1) * dungeon.tileSize;
-					const float sizeZ   = static_cast<float>(room.y1 - room.y0 + 1) * dungeon.tileSize;
-					const float range   = std::sqrt(sizeX * sizeX + sizeZ * sizeZ) * ROOM_LIGHT_RANGE_RATE;
-
-					lights.AddPointLight(aq::math::Vector3(centerX, dungeon.wallHeight - ROOM_LIGHT_DROP, centerZ),
-					                     ROOM_LIGHT_COLOR, ROOM_LIGHT_INTENSITY, range);
+					if (x >= room.x0 && x <= room.x1 && y >= room.y0 && y <= room.y1) { return true; }
 				}
+				return false;
+			}
+
+
+			/** 隣に松明を付けないマス(開始・階段・宝箱)か(09 §11.9.3) */
+			bool IsTorchExcludedTile(const DungeonData& dungeon, const int32_t x, const int32_t y)
+			{
+				if (x == dungeon.startX && y == dungeon.startY) { return true; }
+				const char tile = dungeon.TileAt(x, y);
+				return tile == 'G' || (tile >= 'a' && tile <= 'z');
+			}
+
+
+			/**
+			 * 松明を 1 本作る(09 §11.9)。本体(StaticMeshComponent + TorchComponent)と炎(ParticleEmitterComponent)の 2 体。
+			 * mountPosition は壁の面の取り付け点、outward は面の外向きの単位ベクトル(XZ)。作ったハンドルは outEntities に積む
+			 */
+			void CreateTorch(const aq::math::Vector3& mountPosition, const aq::math::Vector3& outward, const int32_t serialIndex,
+			                 std::vector<aq::ecs::EntityHandle>& outEntities)
+			{
+				auto& context = aq::ecs::EntityContext::Get();
+
+				// モデルの +Z を面の外向きにする。Y 軸回りに +θ 回すと (0, 0, 1) は (sinθ, 0, cosθ) へ向く
+				const float yaw = std::atan2(outward.x, outward.z);
+
+				// 炎の位置 = 取り付け点 + 回したオフセット(Y 軸回りの回転なので、高さはそのまま・前は外向きへ)
+				const aq::math::Vector3 flamePosition(mountPosition.x + outward.x * TORCH_FLAME_OFFSET.z,
+				                                      mountPosition.y + TORCH_FLAME_OFFSET.y,
+				                                      mountPosition.z + outward.z * TORCH_FLAME_OFFSET.z);
+
+				// 本体。PBR で描き、トゥーンにしない(背景の一部。09 §11.9.2)。SetShaderType・材質・法線マップは SetModelPath より前に呼ぶ
+				{
+					auto entity = context.CreateEntity<aq::ecs::StaticMeshComponent, ecs::TorchComponent>();
+
+					auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+					transform->position = mountPosition;
+					transform->rotation.SetRotation(aq::math::Vector3::Up, yaw);
+
+					auto* mesh = entity.GetComponent<aq::ecs::StaticMeshComponent>();
+					mesh->SetShaderType(aq::graphics::StaticMesh::ShaderType::PBRLit);
+					mesh->SetModelLocalMatrix(aq::math::Matrix4x4::Identity);   // OBJ はメートル・+Y 上(既定の Z-up 補正をかけない)
+					mesh->GetStaticMesh()->SetMetallic(TORCH_METALLIC);
+					mesh->GetStaticMesh()->SetRoughness(TORCH_ROUGHNESS);
+					mesh->SetNormalMapPath(TORCH_NORMAL_PATH);
+					mesh->SetModelPath(TORCH_OBJ_PATH, TORCH_TEXTURE_PATH);
+
+					auto* torch = entity.GetComponent<ecs::TorchComponent>();
+					torch->lightPosition  = aq::math::Vector3(flamePosition.x + outward.x * TORCH_LIGHT_FORWARD,
+					                                          flamePosition.y,
+					                                          flamePosition.z + outward.z * TORCH_LIGHT_FORWARD);
+					torch->lightColor     = TORCH_LIGHT_COLOR;
+					torch->lightIntensity = TORCH_LIGHT_INTENSITY;
+					torch->lightRange     = TORCH_LIGHT_RANGE;
+					torch->serialIndex    = serialIndex;
+#ifdef AQ_DEBUG_IMGUI
+					entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDTorch");
+#endif
+					outEntities.push_back(entity.GetHandle());
+				}
+
+				// 炎(ループするパーティクル。止めるのは EffectSystem)
+				{
+					auto entity = context.CreateEntity<aq::ecs::ParticleEmitterComponent>();
+
+					auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+					transform->position = flamePosition;
+					transform->rotation.SetRotation(aq::math::Vector3::Up, yaw);
+					entity.GetComponent<aq::ecs::ParticleEmitterComponent>()->SetAsset(TORCH_PARTICLE_PATH);
+#ifdef AQ_DEBUG_IMGUI
+					entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDTorchFlame");
+#endif
+					outEntities.push_back(entity.GetHandle());
+				}
+			}
+
+
+			/**
+			 * 壁の面に松明を置く(09 §11.9.3。地図から決定的に決める)。地図を y → x の順に走査し、壁のマスごとに向き d = 0〜3 の順で調べ、
+			 * 隣が床(扉を除く)で、開始・階段・宝箱でなく、(x * 5 + y * 3 + d) が部屋の中なら 4・通路なら 6 で割り切れる面に付ける。
+			 * 付けた順が通し番号。作ったハンドルは outEntities に積む
+			 * @return 置いた松明の数
+			 */
+			uint32_t PlaceTorches(const DungeonData& dungeon, std::vector<aq::ecs::EntityHandle>& outEntities)
+			{
+				uint32_t torchCount = 0;
+				for (int32_t y = 0; y < dungeon.height; ++y) {
+					for (int32_t x = 0; x < dungeon.width; ++x) {
+						if (!IsWallTile(dungeon.TileAt(x, y))) { continue; }
+
+						for (int32_t d = 0; d < DIRECTION_COUNT; ++d) {
+							const int32_t nx       = x + DIRECTION_DX[d];
+							const int32_t ny       = y + DIRECTION_DY[d];
+							const char    neighbor = dungeon.TileAt(nx, ny);   // 範囲外は '#'
+							if (IsWallTile(neighbor) || IsDoorTile(neighbor)) { continue; }
+							if (IsTorchExcludedTile(dungeon, nx, ny)) { continue; }
+
+							const int32_t period = IsInRoom(dungeon, nx, ny) ? TORCH_ROOM_PERIOD : TORCH_CORRIDOR_PERIOD;
+							if ((x * 5 + y * 3 + d) % period != 0) { continue; }
+
+							// 面の外向き = 隣のマスの中心 - 壁のマスの中心(Z の向きは TileCenterZ に任せる)
+							aq::math::Vector3 outward(dungeon.TileCenterX(nx) - dungeon.TileCenterX(x), 0.0f,
+							                          dungeon.TileCenterZ(ny) - dungeon.TileCenterZ(y));
+							outward.Normalize();
+
+							const float             faceDistance = dungeon.tileSize * 0.5f + TORCH_WALL_GAP;
+							const aq::math::Vector3 mountPosition(dungeon.TileCenterX(x) + outward.x * faceDistance,
+							                                      TORCH_HEIGHT,
+							                                      dungeon.TileCenterZ(y) + outward.z * faceDistance);
+							CreateTorch(mountPosition, outward, static_cast<int32_t>(torchCount), outEntities);
+							++torchCount;
+						}
+					}
+				}
+				return torchCount;
 			}
 		}
 
@@ -366,9 +513,20 @@ namespace app
 		                              const std::vector<aq::res::RefParticleSystemResource>& fxResources,
 		                              const std::vector<std::shared_ptr<aq::res::ResourceBase>>& artResources)
 		{
+			auto& context = aq::ecs::EntityContext::Get();
+
+			// 自動確認用(前のワールドの松明が残っていないこと。何も作る前に数える)。書式は固定(09 §11.9.5)
+			{
+				int32_t staleTorchCount = 0;
+				aq::ecs::Foreach<ecs::TorchComponent>([&staleTorchCount](const aq::ecs::Entity&, ecs::TorchComponent*)
+					{
+						++staleTorchCount;
+					});
+				aq::StartupMarkf("[md] world: stale torches=%d", staleTorchCount);
+			}
+
 			if (!dungeon || !enemyTable || !growth || !magicTable || !attributeTable) { return; }
 
-			auto& context = aq::ecs::EntityContext::Get();
 			auto* session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_);
 			auto* result  = context.GetComponent<ecs::DungeonResultComponent>(sessionHandle_);
 			if (session == nullptr || result == nullptr) { return; }
@@ -390,6 +548,7 @@ namespace app
 					auto* wallMesh = RegisterArtMesh(WALL_MESH_NAMES[k], BOX_OBJ_PATH, WALL_MESH_NAMES[k]);
 					if (wallMesh != nullptr) {
 						wallMesh->SetMaterialFlag(aq::graphics::PBRFlag_OccluderFade, true);   // 主人公とカメラの間なら透かす
+						wallMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS, WALL_SPECULAR);   // 粗さはマップが持つ。鏡面の強さだけ抑える
 					}
 				}
 				auto* ceilingMesh = RegisterArtMesh(CEILING_MESH_NAME, BOX_OBJ_PATH, "md_ceiling");
@@ -448,6 +607,12 @@ namespace app
 				if (!ceilingPoints.empty()) {
 					worldEntities_.push_back(CreateInstancedBoxes("MDCeiling", CEILING_MESH_NAME, std::move(ceilingPoints)));
 				}
+			}
+
+			// 壁の松明(09 §11.9.3)。本体と炎をどちらも一覧に入れ、ほかのワールドの物と同じ経路で壊す。
+			{
+				const uint32_t torchCount = PlaceTorches(data, worldEntities_);
+				aq::StartupMarkf("[md] world: torches=%u", torchCount);   // 自動確認用(09 §11.9.5)
 			}
 
 			// 宝箱と階段の印と扉。宝箱の中身は chests 配列の魔法 ID を魔法表の添字にして持たせる(開けるのは InteractSystem)。
@@ -637,7 +802,12 @@ namespace app
 				}
 			}
 
-			SetupLights(data);
+			// ライト。点光源は空にし、松明の灯りの枠も空ける(どの松明を点けるかは TorchLightSystem が毎フレーム決める。09 §11.9.2)。
+			// ここはメインスレッドの System の外(EntityContext::Update の後)なので、System を直接触ってよい
+			SetupLights();
+			if (auto* torchLightSystem = context.GetSystem<ecs::TorchLightSystem>()) {
+				torchLightSystem->ResetSlots();
+			}
 
 			// セッションを書き、結果を初期値に戻す(02 §8.2)。
 			// CreateEntity でチャンクが動いていることがあるので、ポインタは取り直す。

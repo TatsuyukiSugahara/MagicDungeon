@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "name": "松明の炎",
+  "emitters": [
+    {
+      "name": "炎の芯",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "duration": 1.0,
+      "looping": true,
+      "maxParticles": 32,
+      "simulationSpace": "World",
+      "initial": {
+        "lifetime": {
+          "mode": "TwoConstants",
+          "min": 0.35,
+          "max": 0.55
+        },
+        "speed": {
+          "mode": "Constant",
+          "constant": 0.0
+        },
+        "size": {
+          "mode": "TwoConstants",
+          "min": 0.1,
+          "max": 0.16
+        },
+        "color": {
+          "mode": "TwoConstants",
+          "min": [
+            1.0,
+            0.3,
+            0.03,
+            0.9
+          ],
+          "max": [
+            1.0,
+            0.85,
+            0.15,
+            1.0
+          ]
+        }
+      },
+      "emission": {
+        "enabled": true,
+        "rateOverTime": {
+          "mode": "Constant",
+          "constant": 28.0
+        }
+      },
+      "shape": {
+        "enabled": true,
+        "type": "Sphere",
+        "radius": 0.03,
+        "radiusThickness": 1.0
+      },
+      "velocityOverLifetime": {
+        "enabled": true,
+        "linearX": {
+          "mode": "Constant",
+          "constant": 0.0
+        },
+        "linearY": {
+          "mode": "TwoConstants",
+          "min": 0.35,
+          "max": 0.55
+        },
+        "linearZ": {
+          "mode": "Constant",
+          "constant": 0.0
+        },
+        "space": "World"
+      },
+      "colorOverLifetime": {
+        "enabled": true,
+        "gradient": {
+          "alphaKeys": [
+            {
+              "time": 0.0,
+              "alpha": 1.0
+            },
+            {
+              "time": 1.0,
+              "alpha": 0.0
+            }
+          ]
+        }
+      },
+      "sizeOverLifetime": {
+        "enabled": true,
+        "size": {
+          "mode": "Curve",
+          "multiplier": 1.0,
+          "curve": {
+            "keys": [
+              {
+                "time": 0.0,
+                "value": 1.0,
+                "inTangent": -1.0,
+                "outTangent": -1.0
+              },
+              {
+                "time": 1.0,
+                "value": 0.0,
+                "inTangent": -1.0,
+                "outTangent": -1.0
+              }
+            ]
+          }
+        }
+      },
+      "renderer": {
+        "type": "Billboard",
+        "texture": "",
+        "blendMode": "Additive",
+        "sortMode": "None"
+      }
+    },
+    {
+      "name": "光のにじみ",
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "duration": 1.0,
+      "looping": true,
+      "maxParticles": 8,
+      "simulationSpace": "World",
+      "initial": {
+        "lifetime": {
+          "mode": "Constant",
+          "constant": 0.6
+        },
+        "speed": {
+          "mode": "Constant",
+          "constant": 0.0
+        },
+        "size": {
+          "mode": "Constant",
+          "constant": 0.45
+        },
+        "color": {
+          "mode": "Constant",
+          "color": [
+            1.0,
+            0.55,
+            0.2,
+            0.12
+          ]
+        }
+      },
+      "emission": {
+        "enabled": true,
+        "rateOverTime": {
+          "mode": "Constant",
+          "constant": 6.0
+        }
+      },
+      "shape": {
+        "enabled": false,
+        "type": "Sphere",
+        "radius": 0.03,
+        "radiusThickness": 1.0
+      },
+      "velocityOverLifetime": {
+        "enabled": false,
+        "linearX": {
+          "mode": "Constant",
+          "constant": 0.0
+        },
+        "linearY": {
+          "mode": "Constant",
+          "constant": 0.0
+        },
+        "linearZ": {
+          "mode": "Constant",
+          "constant": 0.0
+        },
+        "space": "World"
+      },
+      "colorOverLifetime": {
+        "enabled": true,
+        "gradient": {
+          "alphaKeys": [
+            {
+              "time": 0.0,
+              "alpha": 1.0
+            },
+            {
+              "time": 1.0,
+              "alpha": 0.0
+            }
+          ]
+        }
+      },
+      "sizeOverLifetime": {
+        "enabled": false,
+        "size": {
+          "mode": "Curve",
+          "multiplier": 1.0,
+          "curve": {
+            "keys": [
+              {
+                "time": 0.0,
+                "value": 1.0,
+                "inTangent": -1.0,
+                "outTangent": -1.0
+              },
+              {
+                "time": 1.0,
+                "value": 0.0,
+                "inTangent": -1.0,
+                "outTangent": -1.0
+              }
+            ]
+          }
+        }
+      },
+      "renderer": {
+        "type": "Billboard",
+        "texture": "",
+        "blendMode": "Additive",
+        "sortMode": "None"
+      }
+    }
+  ]
+}

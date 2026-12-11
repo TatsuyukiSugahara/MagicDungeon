@@ -34,6 +34,7 @@ namespace app
 			{
 				Mesh,      // OBJ(MeshResource)
 				Texture,   // PNG(GPUResource)
+				Particle,  // .particle(ParticleSystemData。松明の炎。09 §11.9)
 			};
 
 			struct ArtEntry
@@ -43,8 +44,8 @@ namespace app
 			};
 
 			/**
-			 * ワールドを作る前に読んでおく絵のアセット(床・壁・天井。V3b で宝箱・扉・階段を足す)。
-			 * DungeonFlow::CreateWorld が登録するメッシュ(md_floor_N / md_wall_N / md_ceiling)のファイルと同じにすること
+			 * ワールドを作る前に読んでおく絵のアセット(床・壁・天井・松明。V3b で宝箱・扉・階段を足す)。
+			 * DungeonFlow::CreateWorld が登録するメッシュ(md_floor_N / md_wall_N / md_ceiling)と松明(09 §11.9)のファイルと同じにすること
 			 */
 			static constexpr ArtEntry ART_TABLE[] = {
 				{ "Assets/MagicDungeon/Art/md_floor.obj",    ArtKind::Mesh },
@@ -76,6 +77,10 @@ namespace app
 				{ "Assets/MagicDungeon/Art/md_ceiling.png",    ArtKind::Texture },
 				{ "Assets/MagicDungeon/Art/md_ceiling_n.png",  ArtKind::Texture },
 				{ "Assets/MagicDungeon/Art/md_ceiling_mr.png", ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_torch.obj",            ArtKind::Mesh },
+				{ "Assets/MagicDungeon/Art/md_torch.png",            ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_torch_n.png",          ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_torch_flame.particle", ArtKind::Particle },
 			};
 			static constexpr uint32_t ART_COUNT = static_cast<uint32_t>(sizeof(ART_TABLE) / sizeof(ART_TABLE[0]));
 
@@ -468,13 +473,19 @@ namespace app
 				for (const FxDef* fx : { &enemy.fx.hit, &enemy.fx.guard, &enemy.fx.defeat, &enemy.fx.windup, &enemy.fx.attack }) { preloadFx(*fx); }
 			}
 			preloadFx(growth->melee.fx.swing);
-			// 絵のアセット(床・壁・天井。09 §11.2)の読み込みも同時に始める。ファイルが無い・読めないときは、待っている間の確認でエラーにする。
+			// 絵のアセット(床・壁・天井・松明。09 §11.2・§11.9)の読み込みも同時に始める。ファイルが無い・読めないときは、待っている間の確認でエラーにする。
 			artResources_.clear();
 			for (uint32_t i = 0; i < ART_COUNT; ++i) {
-				if (ART_TABLE[i].kind == ArtKind::Mesh) {
+				switch (ART_TABLE[i].kind) {
+				case ArtKind::Mesh:
 					artResources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::MeshResource>(ART_TABLE[i].path));
-				} else {
+					break;
+				case ArtKind::Texture:
 					artResources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::GPUResource>(ART_TABLE[i].path));
+					break;
+				case ArtKind::Particle:
+					artResources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::ParticleSystemData>(ART_TABLE[i].path));
+					break;
 				}
 			}
 

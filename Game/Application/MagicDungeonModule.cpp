@@ -15,6 +15,7 @@
 #include "ECS/PlayerInputSystem.h"
 #include "ECS/ProjectileSystem.h"
 #include "ECS/StairsSystem.h"
+#include "ECS/TorchLightSystem.h"
 #include "Flow/DungeonFlow.h"
 #include "Types.h"
 #include "Component/AnimationComponentSystem.h"
@@ -168,6 +169,10 @@ namespace app
 			context.AddSystem<ecs::EffectSystem,          ecs::FloatingTextSystem>();
 			context.AddSystem<ecs::TelegraphSystem,       ecs::EffectSystem>();
 
+			// 松明の灯り(09 §11.9.2)。LightManager を書く DungeonCameraSystem(遮る物の透過の注目点)の後に動かす。
+			context.AddSystem<ecs::TorchLightSystem>();
+			context.AddDependency<ecs::TorchLightSystem, ecs::DungeonCameraSystem>();
+
 			// エンジンの System との順: 動かした Transform をワールド変換へ、切り替えたアニメをその
 			// フレームのアニメ更新へ、動かしたカメラをそのフレームの描画へ載せる。
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::MovementSystem>();
@@ -181,7 +186,8 @@ namespace app
 			// 自動確認用(AquaDash の System が混ざっていないこと。02 §9)。
 			aq::StartupMark("[md] 登録した System: PlayerInputSystem -> PlayerControlSystem -> EnemyAISystem -> MovementSystem"
 			                " -> ProjectileSystem -> CombatSystem -> PlayerHealthSystem -> InteractSystem -> StairsSystem"
-			                " -> DoorSystem -> DungeonCameraSystem -> PlayerAnimationSystem -> FloatingTextSystem -> EffectSystem -> TelegraphSystem(+ エンジン標準)");
+			                " -> DoorSystem -> DungeonCameraSystem -> PlayerAnimationSystem -> FloatingTextSystem -> EffectSystem -> TelegraphSystem"
+			                ", DungeonCameraSystem -> TorchLightSystem(+ エンジン標準)");
 		}
 	}
 }
