@@ -20,6 +20,8 @@
 #include "Component/AnimationComponentSystem.h"
 #include "Component/ParticleComponentSystem.h"
 #include "UI/Font/FontAssetCache.h"
+#include "Rendering/Pipeline/Passes/OutlinePass.h"
+#include "Rendering/Pipeline/Passes/UIPass.h"
 
 namespace app
 {
@@ -42,6 +44,14 @@ namespace app
 			/** 影のライトの近平面・遠平面 [m](ライトは範囲の中心から遠平面の半分だけ離れた位置に置かれる) */
 			static constexpr float SHADOW_NEAR = 1.0f;
 			static constexpr float SHADOW_FAR  = 60.0f;
+
+			/**
+			 * 輪郭線(09 §10)。トゥーンの物(主人公・宝箱・階段・扉)の外形と折り目だけに引く。
+			 * 色は紺に近い黒、太さは Retina の画面(撮影は 2560×1504 px)に合わせて 2 px
+			 */
+			static const aq::math::Vector3 OUTLINE_COLOR     = { 0.06f, 0.04f, 0.10f };
+			static constexpr float         OUTLINE_INTENSITY = 0.85f;
+			static constexpr int32_t       OUTLINE_THICKNESS = 2;
 		}
 
 
@@ -77,6 +87,16 @@ namespace app
 				preset.shadow.farPlane    = SHADOW_FAR;
 
 				auto builder = host.BuildStandardPipeline(preset);
+
+				// トゥーンの物だけに輪郭線を引く(09 §10。エンジンのトゥーン設計)。UI の前に挿す
+				{
+					auto outline = std::make_unique<aq::rendering::OutlinePass>();
+					outline->SetToonOnly(true);
+					outline->SetColor(OUTLINE_COLOR);
+					outline->SetIntensity(OUTLINE_INTENSITY);
+					outline->SetThickness(OUTLINE_THICKNESS);
+					builder.InsertBefore<aq::rendering::UIPass>(std::move(outline));
+				}
 
 				// Build 失敗(nullptr)は黙って続けると全描画が消えるので、初期化失敗として返す。
 				if (!host.SetRenderPipeline(builder.Build(aq::Engine::Get().GetRenderWidth(),
