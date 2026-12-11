@@ -94,6 +94,11 @@ namespace app
 			static constexpr float         ROOM_LIGHT_RANGE_RATE = 0.75f;   // 部屋の対角線に対する届く距離
 			static constexpr float         ROOM_LIGHT_DROP       = 0.2f;    // 天井からの下げ幅 [m]
 
+			/** トゥーンの陰の段(09 §10。エンジンのトゥーン設計)。境目の N·L・境目のぼかし・陰の側に残す光の割合 */
+			static constexpr float TOON_THRESHOLD   = 0.3f;
+			static constexpr float TOON_SOFTNESS    = 0.04f;
+			static constexpr float TOON_SHADOW_TONE = 0.35f;
+
 
 			/** 地図の文字が静的な壁のマスか。扉('1'〜'9')は床として作り、閉じている間の通れなさは扉の表が持つ(02 §4) */
 			bool IsWallTile(const char tile)
@@ -160,7 +165,7 @@ namespace app
 			}
 
 
-			/** 1 つずつ置く印の箱(宝箱・階段・扉)を作る。Component T を一緒に付ける。PBR で描く(ライトと影を受ける。09 §3) */
+			/** 1 つずつ置く印の箱(宝箱・階段・扉)を作る。Component T を一緒に付ける。PBR で描き(ライトと影を受ける。09 §3)、トゥーンにする(09 §10) */
 			template <typename T>
 			aq::ecs::Entity CreateMarkerBox(const char* debugName, const char* kind, const aq::math::Vector3& position,
 			                                const aq::math::Vector3& size, const aq::math::Vector4& color)
@@ -174,7 +179,8 @@ namespace app
 				auto* box = entity.GetComponent<aq::ecs::BoxStaticMeshComponent>();
 				box->SetColor(color);
 				box->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS);   // 最初の Update より前に呼ぶ(初期化時に効く)
-				aq::StartupMarkf("[md] marker: pbr=%d kind=%s", box->IsPBR() ? 1 : 0, kind);
+				box->SetToon(true);
+				aq::StartupMarkf("[md] marker: pbr=%d toon=%d kind=%s", box->IsPBR() ? 1 : 0, 1, kind);
 #ifdef AQ_DEBUG_IMGUI
 				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName(debugName);
 #else
@@ -194,6 +200,7 @@ namespace app
 				auto& lights = aq::graphics::LightManager::Get();
 				lights.SetAmbientColor(AMBIENT_COLOR);
 				lights.SetAmbientIntensity(AMBIENT_INTENSITY);
+				lights.SetToonParams(TOON_THRESHOLD, TOON_SOFTNESS, TOON_SHADOW_TONE);   // トゥーンの物(主人公・宝箱・階段・扉)の陰(09 §10)
 
 				aq::math::Vector3 direction = DIRECTIONAL_DIRECTION;
 				direction.Normalize();
@@ -498,6 +505,7 @@ namespace app
 				skeletalMesh->GetSkeletalMesh()->SetCastShadow(true);
 				skeletalMesh->GetSkeletalMesh()->SetReceiveShadow(true);
 				skeletalMesh->GetSkeletalMesh()->SetReceivesDecal(false);
+				skeletalMesh->GetSkeletalMesh()->SetMaterialFlag(aq::graphics::MatFlag_Toon, true);   // 陰を段に分ける(09 §10)
 
 				// 切り替えは PlayerAnimationSystem。ここでは候補を登録して待機から始める。
 				auto* animation = entity.GetComponent<aq::ecs::AnimationComponent>();
