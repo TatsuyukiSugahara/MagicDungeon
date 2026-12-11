@@ -17,7 +17,7 @@ namespace app
 				/** 注視点からカメラまでの距離 [m] */
 				static constexpr float CAMERA_DISTANCE = 4.5f;
 
-				/** 壁との間に空ける余白 [m] */
+				/** カメラの周りに空ける余白(壁の面までの最短距離)[m]。近平面が壁の面を切らないようにする(09 §3) */
 				static constexpr float CAMERA_WALL_MARGIN = 0.3f;
 
 				/** 壁の判定で線を進める刻み [m](09 §3。カメラが壁のマスに入らないよう細かく調べる) */
@@ -53,6 +53,32 @@ namespace app
 
 				/** 追従の速さ(指数平滑の係数 [1/秒])。大きいほど遅れが小さい */
 				static constexpr float CAMERA_FOLLOW_RATE = 14.0f;
+
+
+				/**
+				 * 点 (x, z) の周りの半径 radius の円が、通れないマスに重ならないか
+				 * @return 重ならなければ true
+				 */
+				bool IsCircleClear(const rules::GridMap& grid, const float x, const float z, const float radius)
+				{
+					const int32_t minX = static_cast<int32_t>(std::floor((x - radius) / grid.tileSize));
+					const int32_t maxX = static_cast<int32_t>(std::floor((x + radius) / grid.tileSize));
+					const int32_t minZ = static_cast<int32_t>(std::floor((z - radius) / grid.tileSize));
+					const int32_t maxZ = static_cast<int32_t>(std::floor((z + radius) / grid.tileSize));
+					const float   radiusSq = radius * radius;
+					for (int32_t cz = minZ; cz <= maxZ; ++cz) {
+						for (int32_t cx = minX; cx <= maxX; ++cx) {
+							if (!grid.IsBlocked(cx, cz)) { continue; }
+							// マスの中で円の中心に一番近い点までの距離で調べる
+							const float nearX = std::fmax(cx * grid.tileSize, std::fmin(x, (cx + 1) * grid.tileSize));
+							const float nearZ = std::fmax(cz * grid.tileSize, std::fmin(z, (cz + 1) * grid.tileSize));
+							const float dx    = x - nearX;
+							const float dz    = z - nearZ;
+							if (dx * dx + dz * dz < radiusSq) { return false; }
+						}
+					}
+					return true;
+				}
 			}
 
 
@@ -90,11 +116,10 @@ namespace app
 						camera->pitchDeg -= CAMERA_PITCH_SPEED_DEG * look.y * dt;
 						camera->pitchDeg  = std::fmax(CAMERA_PITCH_MIN_DEG, std::fmin(camera->pitchMaxDeg, camera->pitchDeg));
 
-						// 注視点は指数平滑で追う。角を回るときの近道で壁のマスに入ったら、主人公の位置に合わせる(09 §3 の (1))
+						// 注視点は指数平滑で追う。角を回るときの近道で壁に余白より近づいたら、主人公の位置に合わせる(09 §3 の (1))。
+						// 主人公は壁から半径(0.4 m)以上離れているので、合わせた注視点は必ず余白を満たす
 						camera->focus += (target - camera->focus) * blend;
-						const int32_t focusCellX = static_cast<int32_t>(std::floor(camera->focus.x / grid.tileSize));
-						const int32_t focusCellZ = static_cast<int32_t>(std::floor(camera->focus.z / grid.tileSize));
-						if (grid.blocked != nullptr && grid.IsBlocked(focusCellX, focusCellZ)) {
+						if (grid.blocked != nullptr && !IsCircleClear(grid, camera->focus.x, camera->focus.z, CAMERA_WALL_MARGIN)) {
 							camera->focus = target;
 						}
 
@@ -157,25 +182,18 @@ namespace app
 				const float backZ =  -std::cos(yaw) * std::cos(pitch);
 				const float backY =   std::sin(pitch);
 
-				// 壁のマスに入らないよう、注視点からカメラへの線を刻みで進め、注視点から途切れずに壁でない最後の点 e を求める。
-				// 距離 = max(0, e - 余白)。カメラは常に「壁でない点の列」の上にある(09 §3 の (2)。最短距離の制限は無い)
+				// 壁にめり込まないよう、注視点からカメラへの線を刻みで進め、周りの半径「余白」の円が壁に重ならない点が
+				// 注視点から途切れずに続く最後の点までを距離にする。カメラは常に壁の面から余白以上離れる
+				// (斜めに見ても近平面が壁の面を切らない。09 §3 の (2)。最短距離の制限は無い)
 				float distance = CAMERA_DISTANCE;
 				if (grid != nullptr && grid->blocked != nullptr) {
 					float lastFree = 0.0f;
-					bool  hitWall  = false;
-					for (float d = 0.0f; d <= CAMERA_DISTANCE + CAMERA_WALL_MARGIN; d += CAMERA_PROBE_STEP) {
-						const float px = lookAt.x + backX * d;
-						const float pz = lookAt.z + backZ * d;
-						const int32_t cx = static_cast<int32_t>(std::floor(px / grid->tileSize));
-						const int32_t cz = static_cast<int32_t>(std::floor(pz / grid->tileSize));
-						if (grid->IsBlocked(cx, cz)) {
-							hitWall = true;
+					for (float d = 0.0f; d <= CAMERA_DISTANCE; d += CAMERA_PROBE_STEP) {
+						if (!IsCircleClear(*grid, lookAt.x + backX * d, lookAt.z + backZ * d, CAMERA_WALL_MARGIN)) {
+							distance = lastFree;
 							break;
 						}
 						lastFree = d;
-					}
-					if (hitWall) {
-						distance = std::fmin(CAMERA_DISTANCE, std::fmax(0.0f, lastFree - CAMERA_WALL_MARGIN));
 					}
 				}
 
