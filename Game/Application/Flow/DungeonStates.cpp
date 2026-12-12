@@ -81,6 +81,12 @@ namespace app
 				{ "Assets/MagicDungeon/Art/md_torch.png",            ArtKind::Texture },
 				{ "Assets/MagicDungeon/Art/md_torch_n.png",          ArtKind::Texture },
 				{ "Assets/MagicDungeon/Art/md_torch_flame.particle", ArtKind::Particle },
+				{ "Assets/MagicDungeon/Art/md_rubble_0.obj",         ArtKind::Mesh },
+				{ "Assets/MagicDungeon/Art/md_rubble_1.obj",         ArtKind::Mesh },
+				{ "Assets/MagicDungeon/Art/md_rubble_2.obj",         ArtKind::Mesh },
+				{ "Assets/MagicDungeon/Art/md_rubble.png",           ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_rubble_n.png",         ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_rubble_mr.png",        ArtKind::Texture },
 			};
 			static constexpr uint32_t ART_COUNT = static_cast<uint32_t>(sizeof(ART_TABLE) / sizeof(ART_TABLE[0]));
 

@@ -141,6 +141,39 @@ namespace app
 			static constexpr const char* TORCH_NORMAL_PATH   = "Assets/MagicDungeon/Art/md_torch_n.png";
 			static constexpr const char* TORCH_PARTICLE_PATH = "Assets/MagicDungeon/Art/md_torch_flame.particle";
 
+			/**
+			 * がれき(09 §11.9.3)。種類ごとに別のメッシュ(md_rubble_N.obj。原点は底面の中心・+Y が上・メートル)で、絵は md_rubble.png を共有する。
+			 * 当たりは持たない(見た目だけ)。並びは種類の番号 ((x * 5 + y * 3) % 9) / 3 と同じ
+			 */
+			static constexpr int32_t     RUBBLE_KIND_COUNT  = 3;
+			static constexpr int32_t     RUBBLE_KIND_PERIOD = RUBBLE_KIND_COUNT * 3;
+			static constexpr const char* RUBBLE_MESH_NAMES[RUBBLE_KIND_COUNT] = { "md_rubble_0", "md_rubble_1", "md_rubble_2" };
+			static constexpr const char* RUBBLE_OBJ_PATHS [RUBBLE_KIND_COUNT] = {
+				"Assets/MagicDungeon/Art/md_rubble_0.obj", "Assets/MagicDungeon/Art/md_rubble_1.obj", "Assets/MagicDungeon/Art/md_rubble_2.obj" };
+			static constexpr const char* RUBBLE_ART_BASE_NAME = "md_rubble";
+
+			/** がれきを置くマスの間引き((x * 11 + y * 17) をこれで割った余りが 0 でないマスに置く) */
+			static constexpr int32_t RUBBLE_SKIP_PERIOD = 3;
+
+			/**
+			 * がれきのモデルの床の上の半幅 [m](md_rubble_N.obj は |x|・|z| ≤ 0.175)。置く点は、壁の面からこの半幅 × 倍率だけ内側
+			 * (大きいものほど中心寄り。45° 回したときの角は壁に少し埋まるが、壁に隠れる)
+			 */
+			static constexpr float RUBBLE_HALF_WIDTH = 0.175f;
+
+			/** がれきの Y 軸の回転の刻み(45° = π/4 [rad])と段の数 */
+			static constexpr float   RUBBLE_YAW_STEP  = 0.785398163f;
+			static constexpr int32_t RUBBLE_YAW_COUNT = 8;
+
+			/**
+			 * がれきの大きさの倍率: RUBBLE_SCALE_BASE + RUBBLE_SCALE_STEP × (((x * 2 + y * 13) % RUBBLE_SCALE_PERIOD) / 3)(1.0〜3.0)。
+			 * 大きさをばらつかせる(2026-12-12 ユーザー確認で 0.8〜1.2 から変えた。小さすぎて見えなかった)
+			 */
+			static constexpr float   RUBBLE_SCALE_BASE   = 1.0f;
+			static constexpr float   RUBBLE_SCALE_STEP   = 0.5f;
+			static constexpr int32_t RUBBLE_SCALE_COUNT  = 5;
+			static constexpr int32_t RUBBLE_SCALE_PERIOD = RUBBLE_SCALE_COUNT * 3;   // 隅の座標は規則的なので、% 5 より大きな周期で割って段を散らす
+
 			/** 向きの番号 d = 0..3 の隣のマスへのずれ(09 §11.9.3。0 = (x + 1, y)、1 = (x - 1, y)、2 = (x, y + 1)、3 = (x, y - 1)) */
 			static constexpr int32_t DIRECTION_COUNT = 4;
 			static constexpr int32_t DIRECTION_DX[DIRECTION_COUNT] = { 1, -1, 0,  0 };
@@ -422,6 +455,77 @@ namespace app
 				}
 				return torchCount;
 			}
+
+
+			/** マス (x, y) が扉のマスに 4 近傍で接するか(がれきを置かないマス。09 §11.9.3) */
+			bool IsNextToDoor(const DungeonData& dungeon, const int32_t x, const int32_t y)
+			{
+				for (int32_t d = 0; d < DIRECTION_COUNT; ++d) {
+					if (IsDoorTile(dungeon.TileAt(x + DIRECTION_DX[d], y + DIRECTION_DY[d]))) { return true; }
+				}
+				return false;
+			}
+
+
+			/** がれきを置かないマス(開始・階段・宝箱・敵の初期位置)か(09 §11.9.3) */
+			bool IsRubbleExcludedTile(const DungeonData& dungeon, const int32_t x, const int32_t y)
+			{
+				if (IsTorchExcludedTile(dungeon, x, y)) { return true; }
+				for (const auto& enemy : dungeon.enemies) {
+					if (enemy.x == x && enemy.y == y) { return true; }
+				}
+				return false;
+			}
+
+
+			/**
+			 * 部屋の隅のマスにがれきを置く(09 §11.9.3。地図から決定的に決める)。床のマス(扉を除く)で、横(向き 0・1)と縦(向き 2・3)の
+			 * 両方に壁が接し、除くマスでも扉の隣でもなく、(x * 11 + y * 17) % 3 != 0 のマスに 1 個。横・縦それぞれ番号の小さい向きの間の隅へ、大きさに合わせて寄せる。
+			 * 点は種類ごとに outPoints に積む
+			 * @return 置いたがれきの数
+			 */
+			uint32_t PlaceRubble(const DungeonData& dungeon, std::vector<aq::ecs::InstancePoint> (&outPoints)[RUBBLE_KIND_COUNT])
+			{
+				uint32_t rubbleCount = 0;
+				for (int32_t y = 0; y < dungeon.height; ++y) {
+					for (int32_t x = 0; x < dungeon.width; ++x) {
+						const char tile = dungeon.TileAt(x, y);
+						if (IsWallTile(tile) || IsDoorTile(tile)) { continue; }
+						if (IsRubbleExcludedTile(dungeon, x, y) || IsNextToDoor(dungeon, x, y)) { continue; }
+						if ((x * 11 + y * 17) % RUBBLE_SKIP_PERIOD == 0) { continue; }
+
+						// 横と縦で、壁が接する番号の小さい向き(無ければ -1)。向かい合う 2 面だけ(まっすぐな通路)は隅ではない
+						int32_t sideDirection     = -1;
+						int32_t verticalDirection = -1;
+						for (int32_t d = DIRECTION_COUNT - 1; d >= 0; --d) {
+							if (!IsWallTile(dungeon.TileAt(x + DIRECTION_DX[d], y + DIRECTION_DY[d]))) { continue; }
+							if (DIRECTION_DY[d] == 0) { sideDirection = d; } else { verticalDirection = d; }
+						}
+						if (sideDirection < 0 || verticalDirection < 0) { continue; }
+
+						const float scale = RUBBLE_SCALE_BASE + RUBBLE_SCALE_STEP * static_cast<float>(((x * 2 + y * 13) % RUBBLE_SCALE_PERIOD) / 3);
+
+						// 隅へ寄せる: 各向きの隣のマスの中心へ向かう向きに、壁の面から半幅 × 倍率だけ内側まで(Z の向きは TileCenterZ に任せる)
+						const float centerX = dungeon.TileCenterX(x);
+						const float centerZ = dungeon.TileCenterZ(y);
+						const float shift   = dungeon.tileSize * 0.5f - RUBBLE_HALF_WIDTH * scale;
+						const float shiftX  = (dungeon.TileCenterX(x + DIRECTION_DX[sideDirection]) > centerX) ? shift : -shift;
+						const float shiftZ  = (dungeon.TileCenterZ(y + DIRECTION_DY[verticalDirection]) > centerZ) ? shift : -shift;
+
+						// 種類は間引きの式と独立に選ぶ((x + y) % 3 だと、間引きの (x * 11 + y * 17) % 3 = 2(x + y) % 3 と重なり、種類 0 が出ない)
+						const int32_t kind  = ((x * 5 + y * 3) % RUBBLE_KIND_PERIOD) / RUBBLE_KIND_COUNT;
+						const float   yaw   = static_cast<float>((x * 13 + y * 7) % RUBBLE_YAW_COUNT) * RUBBLE_YAW_STEP;
+
+						aq::ecs::InstancePoint point;
+						point.position.Set(centerX + shiftX, 0.0f, centerZ + shiftZ);   // 底面を床の上面(Y = 0)に置く
+						point.rotation.SetRotation(aq::math::Vector3::Up, yaw);
+						point.scale.Set(scale, scale, scale);
+						outPoints[kind].push_back(point);
+						++rubbleCount;
+					}
+				}
+				return rubbleCount;
+			}
 		}
 
 
@@ -613,6 +717,22 @@ namespace app
 			{
 				const uint32_t torchCount = PlaceTorches(data, worldEntities_);
 				aq::StartupMarkf("[md] world: torches=%u", torchCount);   // 自動確認用(09 §11.9.5)
+			}
+
+			// 部屋の隅のがれき(09 §11.9.3)。種類ごとに 1 体のインスタンス描画で、床・壁と同じくベイクする。当たりは持たない。
+			{
+				for (int32_t k = 0; k < RUBBLE_KIND_COUNT; ++k) {
+					RegisterArtMesh(RUBBLE_MESH_NAMES[k], RUBBLE_OBJ_PATHS[k], RUBBLE_ART_BASE_NAME);
+				}
+				std::vector<aq::ecs::InstancePoint> rubblePoints[RUBBLE_KIND_COUNT];
+				const uint32_t rubbleCount = PlaceRubble(data, rubblePoints);
+				aq::StartupMarkf("[md] world: rubble=%u", rubbleCount);   // 自動確認用(09 §11.9.5)
+				for (int32_t k = 0; k < RUBBLE_KIND_COUNT; ++k) {
+					if (!rubblePoints[k].empty()) {
+						// モデルは ±0.5 の中に収まる(md_rubble_N.obj)ので、床・壁と同じ境界の箱でよい
+						worldEntities_.push_back(CreateInstancedBoxes("MDRubble", RUBBLE_MESH_NAMES[k], std::move(rubblePoints[k])));
+					}
+				}
 			}
 
 			// 宝箱と階段の印と扉。宝箱の中身は chests 配列の魔法 ID を魔法表の添字にして持たせる(開けるのは InteractSystem)。

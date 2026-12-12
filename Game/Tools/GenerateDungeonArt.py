@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ダンジョンの床・壁・天井(V3a)と松明を生成する(見た目の改装設計 §11・§11.9)。
+ダンジョンの床・壁・天井(V3a)・松明・がれきを生成する(見た目の改装設計 §11・§11.9)。
 
   uv run --with pillow python Game/Tools/GenerateDungeonArt.py
   uv run --with pillow python Game/Tools/GenerateDungeonArt.py --check
   uv run --with pillow python Game/Tools/GenerateDungeonArt.py --out Game/Tools/_tmp_art
 
 入力: DungeonArt/Source/ の PNG と Assets/MagicDungeon/Dungeons/ 直下の JSON。
-出力: RGB のアルベド・法線・metallic/roughness PNG、箱・松明 OBJ、炎の particle。
+出力: RGB のアルベド・法線・metallic/roughness PNG、箱・松明・がれき OBJ、炎の particle。
 松明は torch.png(256×256)が必要。粗さマップは出力しない。
+がれきは rubble.png(256×256、2×2 区画の石の面)が必要。粗さマップも出力する。
 既定の出力先は Game/Assets/MagicDungeon/Art/。--out は実行時の作業場所からのパス。
 OBJ・particle は UTF-8・BOM なし・LF。乱数を使わず、順序と丸めを固定して生成する。
 particle の小数は小数点以下 4 桁に丸める。
 --check は書き出さず、PNG の画素・OBJ の数値条件・テキストの文字列を確かめる。
-生成物は TEXTURES / MESHES / TORCH_MESH / PARTICLES に列挙する(既存29 + 松明4)。
+生成物は TEXTURES / MESHES / TORCH_MESH / RUBBLE_MESHES / PARTICLES に列挙する。
+合計39ファイル(既存29 + 松明4 + がれき6(PNG 3・OBJ 3))。
 依存は Pillow だけ(Windows では pip install pillow でも導入できる)。
 """
 import argparse
@@ -50,11 +52,44 @@ TEXTURES = [
     ("wall_broken_1.png", "md_wall_broken_1", (256, 640), True, True),
     ("ceiling.png", "md_ceiling", (256, 256), False, True),
     ("torch.png", "md_torch", (256, 256), False, False),
+    ("rubble.png", "md_rubble", (256, 256), False, True),
 ]
 # ファイル名・側面で使う OBJ の v の下限(上限は 1)。
 MESHES = [("md_box_uv.obj", 0.0), ("md_floor.obj", 0.9)]
 # 松明のモデル名・面ごとに分離した頂点数と、炎のパーティクル名。
 TORCH_MESH = ("md_torch.obj", 48)
+# がれきのモデル名・種類名・石の表(w, h, d, cx, cy, cz, yaw, tilt)。単位は m・度。
+RUBBLE_MESHES = [
+    ("md_rubble_0.obj", "石の山", [
+        (0.20, 0.10, 0.16, -0.04, 0.050, 0.03, 15, 0),
+        (0.16, 0.09, 0.14, 0.07, 0.045, -0.05, -25, 0),
+        (0.14, 0.08, 0.12, 0.01, 0.125, 0.00, 40, 10),
+        (0.08, 0.06, 0.07, -0.10, 0.030, -0.09, 30, 0),
+        (0.07, 0.05, 0.06, 0.00, 0.195, 0.01, 5, 0),
+    ]),
+    ("md_rubble_1.obj", "崩れた石の塊", [
+        (0.24, 0.13, 0.17, -0.02, 0.065, 0.03, 10, 0),
+        (0.19, 0.11, 0.11, 0.02, 0.170, -0.03, -20, 12),
+        (0.08, 0.06, 0.07, 0.10, 0.030, 0.10, 35, 0),
+    ]),
+    ("md_rubble_2.obj", "小石の散らばり", [
+        (0.07, 0.04, 0.06, -0.10, 0.020, -0.08, 20, 0),
+        (0.06, 0.03, 0.05, 0.05, 0.015, -0.11, -35, 0),
+        (0.09, 0.05, 0.07, 0.00, 0.025, 0.02, 50, 0),
+        (0.05, 0.03, 0.04, 0.11, 0.015, 0.05, 10, 0),
+        (0.06, 0.04, 0.05, -0.09, 0.020, 0.09, -15, 0),
+        (0.05, 0.03, 0.05, 0.08, 0.015, 0.12, 70, 0),
+        (0.04, 0.03, 0.04, -0.12, 0.015, 0.02, 25, 0),
+    ]),
+]
+RUBBLE_UV_INSET = 24   # がれきの UV を区画(128 px)の縁から離す量 [px]
+DEFAULT_VERTEX_BOUNDS = ((-0.5, 0.5),) * 3
+RUBBLE_VERTEX_BOUNDS = ((-0.175, 0.175), (0.0, 0.25), (-0.175, 0.175))
+# 生成時と --check で共用する、モデル名ごとの頂点数・XYZ の範囲。
+OBJ_CONDITIONS = {name: (24, DEFAULT_VERTEX_BOUNDS) for name, _ in MESHES}
+OBJ_CONDITIONS[TORCH_MESH[0]] = (TORCH_MESH[1], DEFAULT_VERTEX_BOUNDS)
+OBJ_CONDITIONS.update({name: (24 * len(stones), RUBBLE_VERTEX_BOUNDS)
+                       for name, _, stones in RUBBLE_MESHES})
 PARTICLES = ["md_torch_flame.particle"]
 
 
@@ -222,6 +257,42 @@ def torch_obj():
     return "\n".join(lines) + "\n"
 
 
+def rubble_obj(kind_name, stones):
+    """単位箱を拡大し、X・Y の順に回して移動する。石ごとに画像の区画を変える。"""
+    lines = ["# 自動生成: がれき(%s)。単位はメートル。原点は底面の中心、+Y は上。" % kind_name]
+    for stone_index, (w, h, d, cx, cy, cz, yaw, tilt) in enumerate(stones):
+        theta, phi = math.radians(yaw), math.radians(tilt)
+        ct, st, cp, sp = math.cos(theta), math.sin(theta), math.cos(phi), math.sin(phi)
+        col, row = stone_index % 4 % 2, stone_index % 4 // 2
+        # 区画の境目の黒い線が、縮小したテクスチャ(遠く)で面の縁ににじまないよう、内側へ RUBBLE_UV_INSET px 寄せる
+        u_min, u_max = col * 0.5 + RUBBLE_UV_INSET / 256, col * 0.5 + (128 - RUBBLE_UV_INSET) / 256
+        v_min, v_max = 1 - (row * 128 + 128 - RUBBLE_UV_INSET) / 256, 1 - (row * 128 + RUBBLE_UV_INSET) / 256
+        for line in cube_obj(0.0).splitlines():
+            fields = line.split()
+            kind = fields[0]
+            if kind in ("v", "vn"):
+                x, y, z = map(float, fields[1:])
+                if kind == "v":
+                    x, y, z = x * w, y * h, z * d
+                y, z = y * cp - z * sp, y * sp + z * cp
+                x, z = x * ct + z * st, -x * st + z * ct
+                if kind == "v":
+                    x, y, z = x + cx, y + cy, z + cz
+                lines.append(kind + " %.6f %.6f %.6f" % (x, y, z))
+            elif kind == "vt":
+                u, v = map(float, fields[1:])
+                lines.append("vt %.6f %.6f" % (u_min + (u_max - u_min) * u,
+                                               v_min + (v_max - v_min) * v))
+            elif kind == "f":
+                corners = []
+                for field in fields[1:]:
+                    vertex, uv, normal = map(int, field.split("/"))
+                    corners.append("%d/%d/%d" % (vertex + stone_index * 24,
+                                               uv + stone_index * 24, normal + stone_index * 6))
+                lines.append("f " + " ".join(corners))
+    return "\n".join(lines) + "\n"
+
+
 def torch_particle():
     """仕様 v1 の項目だけで炎を作る。原点はゲームが棒の上端に置く。"""
     def constant(value):
@@ -287,7 +358,7 @@ def torch_particle():
     return json.dumps(rounded(data), ensure_ascii=False, indent=2, allow_nan=False) + "\n"
 
 
-def validate_obj(text, vertex_count=24):
+def validate_obj(text, vertex_count=24, vertex_bounds=DEFAULT_VERTEX_BOUNDS):
     """書き出された OBJ 自体を数値で検証する。失敗理由の一覧を返す。"""
     vertices, uvs, normals, triangles = [], [], [], []
     try:
@@ -310,8 +381,9 @@ def validate_obj(text, vertex_count=24):
         counts = (vertex_count, vertex_count, vertex_count // 4, vertex_count // 2)
         if (len(vertices), len(uvs), len(normals), len(triangles)) != counts:
             raise ValueError("頂点・UV・法線・三角形の数が %d・%d・%d・%d ではありません" % counts)
-        if any(abs(v) > 0.5 for p in vertices for v in p):
-            raise ValueError("頂点が ±0.5 の範囲外です")
+        if any(v < low - 1e-6 or v > high + 1e-6
+               for p in vertices for v, (low, high) in zip(p, vertex_bounds)):
+            raise ValueError("頂点が指定の XYZ の範囲外です: %s" % (vertex_bounds,))
         if any(v < 0.0 or v > 1.0 for uv in uvs for v in uv):
             raise ValueError("UV が 0〜1 の範囲外です")
         for triangle in triangles:
@@ -366,6 +438,12 @@ def render_all():
     if errors:
         raise ValueError("%s: %s" % (name, "、".join(errors)))
     files[name] = text
+    for name, kind_name, stones in RUBBLE_MESHES:
+        text = rubble_obj(kind_name, stones)
+        errors = validate_obj(text, *OBJ_CONDITIONS[name])
+        if errors:
+            raise ValueError("%s: %s" % (name, "、".join(errors)))
+        files[name] = text
     files[PARTICLES[0]] = torch_particle()
     return files
 
@@ -382,8 +460,8 @@ def check(files, output):
                 with path.open(encoding="utf-8", newline="") as stream:
                     actual = stream.read()
                 if path.suffix == ".obj":
-                    count = TORCH_MESH[1] if name == TORCH_MESH[0] else 24
-                    errors.extend(name + ": " + error for error in validate_obj(actual, count))
+                    errors.extend(name + ": " + error
+                                  for error in validate_obj(actual, *OBJ_CONDITIONS[name]))
                 if actual != expected:
                     errors.append("生成物が古い、または変更されています: " + name)
             else:
