@@ -106,6 +106,7 @@ namespace app
 			static constexpr const char* CHEST_LID_OBJ_PATH  = "Assets/MagicDungeon/Art/md_chest_lid.obj";
 			static constexpr const char* CHEST_TEXTURE_PATH  = "Assets/MagicDungeon/Art/md_chest.png";
 			static constexpr const char* CHEST_NORMAL_PATH   = "Assets/MagicDungeon/Art/md_chest_n.png";
+			static constexpr const char* CHEST_MR_PATH       = "Assets/MagicDungeon/Art/md_chest_mr.png";   // 金具だけ metallic 1(09 §11.10)
 			static constexpr const char* STAIRS_OBJ_PATH     = "Assets/MagicDungeon/Art/md_stairs.obj";
 			static constexpr const char* STAIRS_TEXTURE_PATH = "Assets/MagicDungeon/Art/md_stairs.png";
 			static constexpr const char* STAIRS_NORMAL_PATH  = "Assets/MagicDungeon/Art/md_stairs_n.png";
@@ -190,6 +191,17 @@ namespace app
 			static constexpr int32_t DIRECTION_COUNT = 4;
 			static constexpr int32_t DIRECTION_DX[DIRECTION_COUNT] = { 1, -1, 0,  0 };
 			static constexpr int32_t DIRECTION_DY[DIRECTION_COUNT] = { 0,  0, 1, -1 };
+
+			/**
+			 * トゥーンの金属のハイライトと法線の凹凸(09 §11.10。エンジンのトゥーン設計 §8)。全体で 1 組。
+			 * 凹凸は法線マップをかけた N·L を段に混ぜる割合。ハイライトは段の閾値・ぼかし・強さ・白に寄せる割合。
+			 * 値は 2026-12-12 のユーザー確認で決めた(デバッグ UI で合わせた値を丸めた。初めの値は 0.3・0.5・0.05・1.5・0.5)
+			 */
+			static constexpr float TOON_DETAIL_MIX   = 0.5f;
+			static constexpr float TOON_HL_THRESHOLD = 0.5f;
+			static constexpr float TOON_HL_SOFTNESS  = 0.05f;
+			static constexpr float TOON_HL_INTENSITY = 10.0f;
+			static constexpr float TOON_HL_WHITE_MIX = 0.7f;
 
 			/** トゥーンの陰の段(09 §10。エンジンのトゥーン設計)。境目の N·L・境目のぼかし・陰の側に残す光の割合 */
 			static constexpr float TOON_THRESHOLD   = 0.3f;
@@ -303,12 +315,13 @@ namespace app
 			/**
 			 * 1 つずつ置く印のモデル(宝箱の本体とふた・階段・扉)を作る。Component T を一緒に付ける。
 			 * PBR で描き(ライトと影を受ける。09 §3)、トゥーンにする(09 §10)。OBJ はメートル・+Y 上なので既定の Z-up 補正をかけない(09 §11.2)。
-			 * 粗さのマップは渡さない(トゥーンは直接光に粗さを使わない。09 §11.4)
+			 * metallic/roughness のマップは、金属のハイライトを付ける物(宝箱)だけ渡す(トゥーンは金属のハイライトにだけ使う。
+			 * エンジンのトゥーン設計 §8・09 §11.10)。nullptr なら材質の定数のまま
 			 */
 			template <typename T>
 			aq::ecs::Entity CreateMarkerModel(const char* debugName, const char* kind, const aq::math::Vector3& position,
 			                                  const aq::math::Vector3& size, const char* modelPath, const char* texturePath,
-			                                  const char* normalPath)
+			                                  const char* normalPath, const char* metallicRoughnessPath = nullptr)
 			{
 				aq::ecs::Entity entity = aq::ecs::EntityContext::Get().CreateEntity<aq::ecs::StaticMeshComponent, T>();
 
@@ -323,6 +336,7 @@ namespace app
 				mesh->GetStaticMesh()->SetMetallic(BOX_METALLIC);
 				mesh->GetStaticMesh()->SetRoughness(BOX_ROUGHNESS);
 				mesh->GetStaticMesh()->SetMaterialFlag(aq::graphics::MatFlag_Toon, true);
+				if (metallicRoughnessPath != nullptr) { mesh->SetMetallicRoughnessPath(metallicRoughnessPath); }
 				mesh->SetNormalMapPath(normalPath);
 				mesh->SetModelPath(modelPath, texturePath);
 				aq::StartupMarkf("[md] marker: pbr=1 toon=1 kind=%s model=%s", kind, modelPath);
@@ -346,6 +360,8 @@ namespace app
 				lights.SetAmbientColor(AMBIENT_COLOR);
 				lights.SetAmbientIntensity(AMBIENT_INTENSITY);
 				lights.SetToonParams(TOON_THRESHOLD, TOON_SOFTNESS, TOON_SHADOW_TONE);   // トゥーンの物(主人公・宝箱・階段・扉)の陰(09 §10)
+				lights.SetToonDetail(TOON_DETAIL_MIX);                                  // 法線の凹凸(09 §11.10)
+				lights.SetToonHighlight(TOON_HL_THRESHOLD, TOON_HL_SOFTNESS, TOON_HL_INTENSITY, TOON_HL_WHITE_MIX);   // 金具のハイライト(09 §11.10)
 
 				aq::math::Vector3 direction = DIRECTIONAL_DIRECTION;
 				direction.Normalize();
@@ -803,13 +819,13 @@ namespace app
 
 						const aq::math::Vector3 position(data.TileCenterX(x), CHEST_SIZE.y * 0.5f, data.TileCenterZ(y));
 						auto  entity = CreateMarkerModel<ecs::ChestComponent>("MDChest", "chest", position, CHEST_MODEL_SCALE,
-						                                                      CHEST_BODY_OBJ_PATH, CHEST_TEXTURE_PATH, CHEST_NORMAL_PATH);
+						                                                      CHEST_BODY_OBJ_PATH, CHEST_TEXTURE_PATH, CHEST_NORMAL_PATH, CHEST_MR_PATH);
 
 						// ふたは別のエンティティ(原点は蝶番 = 本体の後ろの上の辺)。開くと ChestLidSystem が X 軸まわりに回す(09 §11.2)。
 						// 本体と同じく一覧に入れ、同じ経路で壊す。
 						const aq::math::Vector3 hingePosition(position.x, position.y + CHEST_SIZE.y * 0.5f, position.z - CHEST_SIZE.z * 0.5f);
 						auto  lid = CreateMarkerModel<ecs::ChestLidComponent>("MDChestLid", "chest", hingePosition, CHEST_MODEL_SCALE,
-						                                                      CHEST_LID_OBJ_PATH, CHEST_TEXTURE_PATH, CHEST_NORMAL_PATH);
+						                                                      CHEST_LID_OBJ_PATH, CHEST_TEXTURE_PATH, CHEST_NORMAL_PATH, CHEST_MR_PATH);
 						lid.GetComponent<ecs::ChestLidComponent>()->chestId = tile;
 						worldEntities_.push_back(lid.GetHandle());
 

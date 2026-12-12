@@ -19,12 +19,14 @@ particle の小数は小数点以下 4 桁に丸める。
 chest_lid_front.png・chest_inside.png(各512×512)が必要。
 宝箱の OBJ はメートルの実寸(scale=1)。本体は 1.0×0.5×0.7 m、
 ふたは後ろの蝶番を原点とする高さ 0.25 m の半楕円アーチ(縁 0.07 m + アーチ 0.18 m)。
-扉は door.png(256×640)、階段は stairs.png(512×512)が必要。宝箱・扉・階段は粗さマップを出力しない。
-生成物は TEXTURES / MESHES / CHEST_MESHES / TORCH_MESH / RUBBLE_MESHES / PARTICLES に列挙する。
-合計48ファイル(既存39 + 宝箱4 + 扉2 + 階段3)。
+宝箱は素材の金色から metallic/roughness マップも出力する(§11.10)。
+扉は door.png(256×640)、階段は stairs.png(512×512)が必要。扉・階段は粗さマップを出力しない。
+生成物は TEXTURES / MESHES / CHEST_MESHES / CHEST_MR / TORCH_MESH / RUBBLE_MESHES / PARTICLES に列挙する。
+合計49ファイル(既存39 + 宝箱5 + 扉2 + 階段3)。
 依存は Pillow だけ(Windows では pip install pillow でも導入できる)。
 """
 import argparse
+import colorsys
 import json
 import math
 from pathlib import Path
@@ -69,6 +71,7 @@ LID_SEGMENTS = 10
 CHEST_SOURCES = ["chest_body_front.png", "chest_body_side.png", "chest_lid_top.png",
                  "chest_lid_front.png", "chest_inside.png"]
 CHEST_MESHES = [("md_chest_body.obj", False), ("md_chest_lid.obj", True)]
+CHEST_MR = "md_chest_mr.png"
 # 松明のモデル名・面ごとに分離した頂点数と、炎のパーティクル名。
 TORCH_MESH = ("md_torch.obj", 48)
 # がれきのモデル名・種類名・石の表(w, h, d, cx, cy, cz, yaw, tilt)。単位は m・度。
@@ -260,6 +263,24 @@ def chest_atlas():
     for index, image in enumerate(images + [images[-1]]):
         atlas.paste(image, (index % 2 * 512, index // 2 * 512))
     return atlas
+
+
+def chest_metal_mask(atlas):
+    """溝の陰を付ける前の素材の HSV から、金具を 1、それ以外を 0 にする。"""
+    pixels = iter(atlas.tobytes())
+    mask = []
+    for r, g, b in zip(pixels, pixels, pixels):
+        hue, saturation, value = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+        mask.append(int(30.0 <= hue * 360.0 <= 60.0 and saturation >= 0.45 and value >= 0.5))
+    return mask
+
+
+def chest_mr(atlas):
+    """金具の判定を標準偏差 1 px でぼかし、R=金属度・G=粗さ・B=0 を作る。"""
+    metallic = blur(chest_metal_mask(atlas), *atlas.size, 1.0)
+    image = Image.new("RGB", atlas.size)
+    image.putdata([(byte(m), byte(0.80 + (0.30 - 0.80) * m), 0) for m in metallic])
+    return image
 
 
 def chest_uv(tile, face_width, face_height, align, u, v):
@@ -574,8 +595,9 @@ def render_all():
                                          rel_tol=1e-9, abs_tol=0.0):
                 raise ValueError("壁の絵の縦横比と tileSize : wallHeight が違います: %s" % source_name)
             sources.append((name, image.convert("RGB"), mr))
-    sources.append(("md_chest", chest_atlas(), False))
-    files = {}
+    atlas = chest_atlas()
+    sources.append(("md_chest", atlas, False))
+    files = {CHEST_MR: chest_mr(atlas)}
     for name, albedo, use_mr in sources:
         shaded, normal, mr = surface_maps(albedo)
         files[name + ".png"] = shaded

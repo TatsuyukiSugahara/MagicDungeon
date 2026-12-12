@@ -91,6 +91,7 @@ namespace app
 				{ "Assets/MagicDungeon/Art/md_chest_lid.obj",        ArtKind::Mesh },
 				{ "Assets/MagicDungeon/Art/md_chest.png",            ArtKind::Texture },
 				{ "Assets/MagicDungeon/Art/md_chest_n.png",          ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_chest_mr.png",         ArtKind::Texture },
 				{ "Assets/MagicDungeon/Art/md_stairs.obj",           ArtKind::Mesh },
 				{ "Assets/MagicDungeon/Art/md_stairs.png",           ArtKind::Texture },
 				{ "Assets/MagicDungeon/Art/md_stairs_n.png",         ArtKind::Texture },
