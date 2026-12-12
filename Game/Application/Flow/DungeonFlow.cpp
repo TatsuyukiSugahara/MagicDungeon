@@ -90,15 +90,27 @@ namespace app
 			/** 天井の色(基本色。テクスチャの色をそのまま出す) */
 			static const aq::math::Vector4 CEILING_COLOR = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-			/** 宝箱と階段の印(BoxStaticMeshComponent。PBR の単色。09 §3) */
-			static const aq::math::Vector4 CHEST_COLOR  = { 0.70f, 0.42f, 0.16f, 1.0f };
-			static const aq::math::Vector4 STAIRS_COLOR = { 0.95f, 0.85f, 0.25f, 1.0f };
-			static const aq::math::Vector3 CHEST_SIZE   = { 1.0f, 0.7f, 0.7f };
+			/**
+			 * 宝箱・階段・扉(StaticMeshComponent。OBJ + 絵 + 法線マップ。PBR で描き、トゥーンにする。09 §11.2)。
+			 * 宝箱の大きさは本体の実寸(md_chest_body.obj はメートルで、エンティティの scale は 1。ふたは md_chest_lid.obj の
+			 * かまぼこ形で高さ 0.25 m。曲面の法線を崩さないよう伸ばさない。2026-12-12 ユーザー確認で上面を曲面にした)。
+			 * ふたの原点(蝶番)は本体の後ろの上の辺 = 本体の中心 + (0, CHEST_SIZE.y / 2, −CHEST_SIZE.z / 2)
+			 */
+			static const aq::math::Vector3 CHEST_SIZE       = { 1.0f, 0.5f, 0.7f };
+			static const aq::math::Vector3 CHEST_MODEL_SCALE = { 1.0f, 1.0f, 1.0f };   // OBJ が実寸なので伸ばさない
 			static constexpr float         STAIRS_SIZE_RATE = 0.8f;    // マスに対する大きさ
 			static constexpr float         STAIRS_HEIGHT    = 0.2f;
 
-			/** 扉の 1 マス(BoxStaticMeshComponent。壁より少し違う、木の扉のような茶色。高さは wallHeight、1 マス分) */
-			static const aq::math::Vector4 DOOR_COLOR = { 0.45f, 0.29f, 0.15f, 1.0f };
+			/** 宝箱・階段・扉の絵のアセット(LoadingState が先に読んでおく。09 §11.3)。扉の形は床・壁と同じ md_box_uv.obj */
+			static constexpr const char* CHEST_BODY_OBJ_PATH = "Assets/MagicDungeon/Art/md_chest_body.obj";
+			static constexpr const char* CHEST_LID_OBJ_PATH  = "Assets/MagicDungeon/Art/md_chest_lid.obj";
+			static constexpr const char* CHEST_TEXTURE_PATH  = "Assets/MagicDungeon/Art/md_chest.png";
+			static constexpr const char* CHEST_NORMAL_PATH   = "Assets/MagicDungeon/Art/md_chest_n.png";
+			static constexpr const char* STAIRS_OBJ_PATH     = "Assets/MagicDungeon/Art/md_stairs.obj";
+			static constexpr const char* STAIRS_TEXTURE_PATH = "Assets/MagicDungeon/Art/md_stairs.png";
+			static constexpr const char* STAIRS_NORMAL_PATH  = "Assets/MagicDungeon/Art/md_stairs_n.png";
+			static constexpr const char* DOOR_TEXTURE_PATH   = "Assets/MagicDungeon/Art/md_door.png";
+			static constexpr const char* DOOR_NORMAL_PATH    = "Assets/MagicDungeon/Art/md_door_n.png";
 
 			/** 環境光(弱め。一様な光を減らして、松明の陰影と法線の凹凸を見せる。初めの値。ユーザー確認で決める。09 §11.9.2) */
 			static const aq::math::Vector3 AMBIENT_COLOR     = { 0.30f, 0.30f, 0.36f };
@@ -288,22 +300,32 @@ namespace app
 			}
 
 
-			/** 1 つずつ置く印の箱(宝箱・階段・扉)を作る。Component T を一緒に付ける。PBR で描き(ライトと影を受ける。09 §3)、トゥーンにする(09 §10) */
+			/**
+			 * 1 つずつ置く印のモデル(宝箱の本体とふた・階段・扉)を作る。Component T を一緒に付ける。
+			 * PBR で描き(ライトと影を受ける。09 §3)、トゥーンにする(09 §10)。OBJ はメートル・+Y 上なので既定の Z-up 補正をかけない(09 §11.2)。
+			 * 粗さのマップは渡さない(トゥーンは直接光に粗さを使わない。09 §11.4)
+			 */
 			template <typename T>
-			aq::ecs::Entity CreateMarkerBox(const char* debugName, const char* kind, const aq::math::Vector3& position,
-			                                const aq::math::Vector3& size, const aq::math::Vector4& color)
+			aq::ecs::Entity CreateMarkerModel(const char* debugName, const char* kind, const aq::math::Vector3& position,
+			                                  const aq::math::Vector3& size, const char* modelPath, const char* texturePath,
+			                                  const char* normalPath)
 			{
-				aq::ecs::Entity entity = aq::ecs::EntityContext::Get().CreateEntity<aq::ecs::BoxStaticMeshComponent, T>();
+				aq::ecs::Entity entity = aq::ecs::EntityContext::Get().CreateEntity<aq::ecs::StaticMeshComponent, T>();
 
 				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
 				transform->position = position;
 				transform->scale    = size;
 
-				auto* box = entity.GetComponent<aq::ecs::BoxStaticMeshComponent>();
-				box->SetColor(color);
-				box->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS);   // 最初の Update より前に呼ぶ(初期化時に効く)
-				box->SetToon(true);
-				aq::StartupMarkf("[md] marker: pbr=%d toon=%d kind=%s", box->IsPBR() ? 1 : 0, 1, kind);
+				// SetShaderType・材質・フラグ・法線マップは SetModelPath より前に呼ぶ(読み込みの完了時に効く)
+				auto* mesh = entity.GetComponent<aq::ecs::StaticMeshComponent>();
+				mesh->SetShaderType(aq::graphics::StaticMesh::ShaderType::PBRLit);
+				mesh->SetModelLocalMatrix(aq::math::Matrix4x4::Identity);
+				mesh->GetStaticMesh()->SetMetallic(BOX_METALLIC);
+				mesh->GetStaticMesh()->SetRoughness(BOX_ROUGHNESS);
+				mesh->GetStaticMesh()->SetMaterialFlag(aq::graphics::MatFlag_Toon, true);
+				mesh->SetNormalMapPath(normalPath);
+				mesh->SetModelPath(modelPath, texturePath);
+				aq::StartupMarkf("[md] marker: pbr=1 toon=1 kind=%s model=%s", kind, modelPath);
 #ifdef AQ_DEBUG_IMGUI
 				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName(debugName);
 #else
@@ -619,7 +641,7 @@ namespace app
 		{
 			auto& context = aq::ecs::EntityContext::Get();
 
-			// 自動確認用(前のワールドの松明が残っていないこと。何も作る前に数える)。書式は固定(09 §11.9.5)
+			// 自動確認用(前のワールドの松明と宝箱のふたが残っていないこと。何も作る前に数える)。書式は固定(09 §11.9.5・§11.5)
 			{
 				int32_t staleTorchCount = 0;
 				aq::ecs::Foreach<ecs::TorchComponent>([&staleTorchCount](const aq::ecs::Entity&, ecs::TorchComponent*)
@@ -627,6 +649,13 @@ namespace app
 						++staleTorchCount;
 					});
 				aq::StartupMarkf("[md] world: stale torches=%d", staleTorchCount);
+
+				int32_t staleLidCount = 0;
+				aq::ecs::Foreach<ecs::ChestLidComponent>([&staleLidCount](const aq::ecs::Entity&, ecs::ChestLidComponent*)
+					{
+						++staleLidCount;
+					});
+				aq::StartupMarkf("[md] world: stale lids=%d", staleLidCount);   // 09 §11.5 V3b
 			}
 
 			if (!dungeon || !enemyTable || !growth || !magicTable || !attributeTable) { return; }
@@ -751,8 +780,10 @@ namespace app
 
 						const aq::math::Vector3 position(data.TileCenterX(x), data.wallHeight * 0.5f, data.TileCenterZ(y));
 						const aq::math::Vector3 size(tileSize, data.wallHeight, tileSize);
-						auto  entity = CreateMarkerBox<ecs::DoorComponent>("MDDoor", "door", position, size, DOOR_COLOR);
-						entity.GetComponent<aq::ecs::BoxStaticMeshComponent>()->SetOccluderFade(true);   // 壁と同じく透かす(09 §3)
+						auto  entity = CreateMarkerModel<ecs::DoorComponent>("MDDoor", "door", position, size,
+						                                                     BOX_OBJ_PATH, DOOR_TEXTURE_PATH, DOOR_NORMAL_PATH);
+						entity.GetComponent<aq::ecs::StaticMeshComponent>()->GetStaticMesh()->SetMaterialFlag(
+							aq::graphics::MatFlag_OccluderFade, true);   // 壁と同じく透かす(09 §3)
 						aq::StartupMark("[md] door: occluderFade=1");
 						auto* door   = entity.GetComponent<ecs::DoorComponent>();
 						door->doorId    = tile;
@@ -771,16 +802,28 @@ namespace app
 						}
 
 						const aq::math::Vector3 position(data.TileCenterX(x), CHEST_SIZE.y * 0.5f, data.TileCenterZ(y));
-						auto  entity = CreateMarkerBox<ecs::ChestComponent>("MDChest", "chest", position, CHEST_SIZE, CHEST_COLOR);
+						auto  entity = CreateMarkerModel<ecs::ChestComponent>("MDChest", "chest", position, CHEST_MODEL_SCALE,
+						                                                      CHEST_BODY_OBJ_PATH, CHEST_TEXTURE_PATH, CHEST_NORMAL_PATH);
+
+						// ふたは別のエンティティ(原点は蝶番 = 本体の後ろの上の辺)。開くと ChestLidSystem が X 軸まわりに回す(09 §11.2)。
+						// 本体と同じく一覧に入れ、同じ経路で壊す。
+						const aq::math::Vector3 hingePosition(position.x, position.y + CHEST_SIZE.y * 0.5f, position.z - CHEST_SIZE.z * 0.5f);
+						auto  lid = CreateMarkerModel<ecs::ChestLidComponent>("MDChestLid", "chest", hingePosition, CHEST_MODEL_SCALE,
+						                                                      CHEST_LID_OBJ_PATH, CHEST_TEXTURE_PATH, CHEST_NORMAL_PATH);
+						lid.GetComponent<ecs::ChestLidComponent>()->chestId = tile;
+						worldEntities_.push_back(lid.GetHandle());
+
 						auto* chest  = entity.GetComponent<ecs::ChestComponent>();
 						chest->chestId    = tile;
 						chest->magicIndex = magicIndex;
 						chest->opened     = false;
+						chest->lidHandle  = lid.GetHandle();
 						worldEntities_.push_back(entity.GetHandle());
 					} else if (tile == 'G') {
 						const aq::math::Vector3 position(data.TileCenterX(x), STAIRS_HEIGHT * 0.5f, data.TileCenterZ(y));
 						const aq::math::Vector3 size(tileSize * STAIRS_SIZE_RATE, STAIRS_HEIGHT, tileSize * STAIRS_SIZE_RATE);
-						auto entity = CreateMarkerBox<ecs::StairsComponent>("MDStairs", "stairs", position, size, STAIRS_COLOR);
+						auto entity = CreateMarkerModel<ecs::StairsComponent>("MDStairs", "stairs", position, size,
+						                                                      STAIRS_OBJ_PATH, STAIRS_TEXTURE_PATH, STAIRS_NORMAL_PATH);
 						worldEntities_.push_back(entity.GetHandle());
 					}
 				}

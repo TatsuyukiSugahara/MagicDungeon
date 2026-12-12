@@ -109,6 +109,9 @@
     <ClCompile Include="Application\ECS\TorchLightSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
+    <ClCompile Include="Application\ECS\ChestLidSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
     <ClCompile Include="Application\ECS\MagicFxHelper.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
@@ -197,6 +200,9 @@
       <Filter>ECS</Filter>
     </ClInclude>
     <ClInclude Include="Application\ECS\TorchLightSystem.h">
+      <Filter>ECS</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\ECS\ChestLidSystem.h">
       <Filter>ECS</Filter>
     </ClInclude>
     <ClInclude Include="Application\ECS\MagicFxHelper.h">

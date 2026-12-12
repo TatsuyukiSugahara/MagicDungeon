@@ -39,6 +39,7 @@
     <ClCompile Include="Application\ECS\EffectSystem.cpp" />
     <ClCompile Include="Application\ECS\TelegraphSystem.cpp" />
     <ClCompile Include="Application\ECS\TorchLightSystem.cpp" />
+    <ClCompile Include="Application\ECS\ChestLidSystem.cpp" />
     <ClCompile Include="Application\ECS\MagicFxHelper.cpp" />
     <ClCompile Include="Application\Data\AttributeTable.cpp" />
     <ClCompile Include="Application\Rules\Attribute.cpp" />
@@ -75,6 +76,7 @@
     <ClInclude Include="Application\ECS\EffectSystem.h" />
     <ClInclude Include="Application\ECS\TelegraphSystem.h" />
     <ClInclude Include="Application\ECS\TorchLightSystem.h" />
+    <ClInclude Include="Application\ECS\ChestLidSystem.h" />
     <ClInclude Include="Application\ECS\MagicFxHelper.h" />
     <ClInclude Include="Application\ECS\PlayerComponents.h" />
     <ClInclude Include="Application\Rules\GridCollision.h" />

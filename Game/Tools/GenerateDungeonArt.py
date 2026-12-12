@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ダンジョンの床・壁・天井(V3a)・松明・がれきを生成する(見た目の改装設計 §11・§11.9)。
+ダンジョンの床・壁・天井(V3a)・宝箱・扉・階段(V3b)・松明・がれきを生成する(見た目の改装設計 §11・§11.9)。
 
   uv run --with pillow python Game/Tools/GenerateDungeonArt.py
   uv run --with pillow python Game/Tools/GenerateDungeonArt.py --check
   uv run --with pillow python Game/Tools/GenerateDungeonArt.py --out Game/Tools/_tmp_art
 
 入力: DungeonArt/Source/ の PNG と Assets/MagicDungeon/Dungeons/ 直下の JSON。
-出力: RGB のアルベド・法線・metallic/roughness PNG、箱・松明・がれき OBJ、炎の particle。
+出力: RGB のアルベド・法線・metallic/roughness PNG、箱・宝箱・階段・松明・がれき OBJ、炎の particle。
 松明は torch.png(256×256)が必要。粗さマップは出力しない。
 がれきは rubble.png(256×256、2×2 区画の石の面)が必要。粗さマップも出力する。
 既定の出力先は Game/Assets/MagicDungeon/Art/。--out は実行時の作業場所からのパス。
 OBJ・particle は UTF-8・BOM なし・LF。乱数を使わず、順序と丸めを固定して生成する。
 particle の小数は小数点以下 4 桁に丸める。
 --check は書き出さず、PNG の画素・OBJ の数値条件・テキストの文字列を確かめる。
-生成物は TEXTURES / MESHES / TORCH_MESH / RUBBLE_MESHES / PARTICLES に列挙する。
-合計39ファイル(既存29 + 松明4 + がれき6(PNG 3・OBJ 3))。
+宝箱は chest_body_front.png・chest_body_side.png・chest_lid_top.png・
+chest_lid_front.png・chest_inside.png(各512×512)が必要。
+宝箱の OBJ はメートルの実寸(scale=1)。本体は 1.0×0.5×0.7 m、
+ふたは後ろの蝶番を原点とする高さ 0.25 m の半楕円アーチ(縁 0.07 m + アーチ 0.18 m)。
+扉は door.png(256×640)、階段は stairs.png(512×512)が必要。宝箱・扉・階段は粗さマップを出力しない。
+生成物は TEXTURES / MESHES / CHEST_MESHES / TORCH_MESH / RUBBLE_MESHES / PARTICLES に列挙する。
+合計48ファイル(既存39 + 宝箱4 + 扉2 + 階段3)。
 依存は Pillow だけ(Windows では pip install pillow でも導入できる)。
 """
 import argparse
@@ -53,9 +58,17 @@ TEXTURES = [
     ("ceiling.png", "md_ceiling", (256, 256), False, True),
     ("torch.png", "md_torch", (256, 256), False, False),
     ("rubble.png", "md_rubble", (256, 256), False, True),
+    ("door.png", "md_door", (256, 640), True, False),
+    ("stairs.png", "md_stairs", (512, 512), False, False),
 ]
 # ファイル名・側面で使う OBJ の v の下限(上限は 1)。
-MESHES = [("md_box_uv.obj", 0.0), ("md_floor.obj", 0.9)]
+MESHES = [("md_box_uv.obj", 0.0), ("md_floor.obj", 0.9), ("md_stairs.obj", 0.9)]
+# 宝箱の実寸と、アトラスの区画順(最後の空き区画にも内側を貼る)。
+CHEST_SIZE = (1.0, 0.5, 0.7)
+LID_SEGMENTS = 10
+CHEST_SOURCES = ["chest_body_front.png", "chest_body_side.png", "chest_lid_top.png",
+                 "chest_lid_front.png", "chest_inside.png"]
+CHEST_MESHES = [("md_chest_body.obj", False), ("md_chest_lid.obj", True)]
 # 松明のモデル名・面ごとに分離した頂点数と、炎のパーティクル名。
 TORCH_MESH = ("md_torch.obj", 48)
 # がれきのモデル名・種類名・石の表(w, h, d, cx, cy, cz, yaw, tilt)。単位は m・度。
@@ -85,11 +98,18 @@ RUBBLE_MESHES = [
 RUBBLE_UV_INSET = 24   # がれきの UV を区画(128 px)の縁から離す量 [px]
 DEFAULT_VERTEX_BOUNDS = ((-0.5, 0.5),) * 3
 RUBBLE_VERTEX_BOUNDS = ((-0.175, 0.175), (0.0, 0.25), (-0.175, 0.175))
-# 生成時と --check で共用する、モデル名ごとの頂点数・XYZ の範囲。
-OBJ_CONDITIONS = {name: (24, DEFAULT_VERTEX_BOUNDS) for name, _ in MESHES}
-OBJ_CONDITIONS[TORCH_MESH[0]] = (TORCH_MESH[1], DEFAULT_VERTEX_BOUNDS)
-OBJ_CONDITIONS.update({name: (24 * len(stones), RUBBLE_VERTEX_BOUNDS)
+# 生成時と --check で共用する、(頂点・UV・法線・三角形)数・XYZ の範囲・任意の必須頂点。
+OBJ_CONDITIONS = {name: ((24, 24, 6, 12), DEFAULT_VERTEX_BOUNDS) for name, _ in MESHES}
+OBJ_CONDITIONS[TORCH_MESH[0]] = ((TORCH_MESH[1], TORCH_MESH[1],
+                                  TORCH_MESH[1] // 4, TORCH_MESH[1] // 2), DEFAULT_VERTEX_BOUNDS)
+OBJ_CONDITIONS.update({name: ((24 * len(stones), 24 * len(stones),
+                               6 * len(stones), 12 * len(stones)), RUBBLE_VERTEX_BOUNDS)
                        for name, _, stones in RUBBLE_MESHES})
+OBJ_CONDITIONS["md_chest_body.obj"] = ((24, 24, 6, 12), DEFAULT_VERTEX_BOUNDS)
+OBJ_CONDITIONS["md_chest_lid.obj"] = (
+    (4 * LID_SEGMENTS + 20,) * 3 + (4 * LID_SEGMENTS + 8,),
+    ((-0.5, 0.5), (0.0, 0.5), (0.0, 1.0)),
+    ((-0.5, 0.0, 0.0), (0.5, 0.0, 0.0)))
 PARTICLES = ["md_torch_flame.particle"]
 
 
@@ -220,6 +240,138 @@ def cube_obj(side_v_min):
         for offsets in ((0, 1, 2), (0, 2, 3)):
             lines.append("f " + " ".join("%d/%d/%d" % (start + i, start + i, face_index + 1)
                                           for i in offsets))
+    return "\n".join(lines) + "\n"
+
+
+def chest_atlas():
+    """5 枚の寸法を検証し、左上から 2 列 3 段の RGB アトラスを作る。"""
+    images = []
+    size = (512, 512)
+    for source_name in CHEST_SOURCES:
+        if not (SOURCE / source_name).is_file():
+            raise ValueError("素材がありません: %s (必要な PNG: %d×%d。生成前に配置してください)" %
+                             (SOURCE / source_name, size[0], size[1]))
+        with Image.open(SOURCE / source_name) as image:
+            if image.size != size:
+                raise ValueError("素材の大きさが違います: %s (必要: %s、実際: %s)" %
+                                 (source_name, size, image.size))
+            images.append(image.convert("RGB"))
+    atlas = Image.new("RGB", (1024, 1536))
+    for index, image in enumerate(images + [images[-1]]):
+        atlas.paste(image, (index % 2 * 512, index // 2 * 512))
+    return atlas
+
+
+def chest_uv(tile, face_width, face_height, align, u, v):
+    """実寸比の帯を 504 px の内側へ配置する。UV と区画内への収まりも検証する。"""
+    ratio = face_height / face_width
+    band_width = 504.0 if ratio <= 1.0 else 504.0 / ratio
+    band_height = 504.0 * ratio if ratio <= 1.0 else 504.0
+    left = tile % 2 * 512 + 4 + (504 - band_width) * 0.5
+    offset = {"top": 0.0, "center": (504 - band_height) * 0.5,
+              "bottom": 504 - band_height}[align]
+    top = tile // 2 * 512 + 4 + offset
+    px, py = left + u * band_width, top + (1 - v) * band_height
+    if not (0 <= u <= 1 and 0 <= v <= 1
+            and tile % 2 * 512 + 4 <= px <= tile % 2 * 512 + 508
+            and tile // 2 * 512 + 4 <= py <= tile // 2 * 512 + 508):
+        raise ValueError("宝箱の UV が帯または区画の範囲外です")
+    return px / 1024, 1 - py / 1536
+
+
+def chest_obj(lid=False):
+    """メートルの実寸で、本体の箱または蝶番を原点とするアーチ形のふたを作る。"""
+    if lid:
+        return chest_lid_obj()
+    width, height, depth = CHEST_SIZE
+    # cube_obj と同じ面順(+X、-X、+Z、-Z、+Y、-Y)。帯の配置は従来どおり。
+    faces = [(1, depth, height, "center"), (1, depth, height, "center"),
+             (0, width, height, "top"), (1, width, height, "center"),
+             (4, width, depth, "center"), (1, width, depth, "center")]
+    lines = ["# 自動生成: 宝箱の本体。単位はメートル、原点は本体の中心、+Y は上、+Z は前。",
+             "# 本体は 1.0×0.5×0.7 m。高さ 0.25 m のふたを上面の後ろの辺に置く。scale=1。"]
+    uv_index = 0
+    for line in cube_obj(0.0).splitlines():
+        fields = line.split()
+        kind = fields[0]
+        if kind == "v":
+            position = tuple(float(fields[i + 1]) * CHEST_SIZE[i] for i in range(3))
+            lines.append("v %.6f %.6f %.6f" % position)
+        elif kind == "vt":
+            lines.append("vt %.6f %.6f" % chest_uv(*faces[uv_index // 4],
+                                                   *map(float, fields[1:])))
+            uv_index += 1
+        elif kind in ("vn", "f"):
+            lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def chest_lid_obj():
+    """縁と半楕円アーチの断面を幅方向に伸ばす。曲面と平面の頂点は分離する。"""
+    width, _, depth = CHEST_SIZE
+    radius_z, radius_y, rim = depth / 2, 0.18, 0.07
+    height = rim + radius_y
+    angles = [math.pi * i / LID_SEGMENTS for i in range(LID_SEGMENTS + 1)]
+    profile = [(radius_z - radius_z * math.cos(t), rim + radius_y * math.sin(t))
+               for t in angles]
+    # 半楕円の弧長を各区間で Simpson 積分する(偶数の 100 分割)。
+    lengths = [0.0]
+    for start, end in zip(angles, angles[1:]):
+        step = (end - start) / 100
+        speeds = [math.hypot(radius_z * math.sin(start + i * step),
+                             radius_y * math.cos(start + i * step)) for i in range(101)]
+        length = step / 3 * (speeds[0] + speeds[-1]
+                             + 4 * sum(speeds[1:-1:2]) + 2 * sum(speeds[2:-1:2]))
+        lengths.append(lengths[-1] + length)
+    lines = ["# 自動生成: 宝箱のふた。単位はメートル、原点は本体の後ろの上の辺の中心(蝶番)、+Z は前、高さ 0.25 m。",
+             "# +Y は上。縁 0.07 m + 半楕円アーチ 0.18 m。scale=1。"]
+    vertex_count = 0
+
+    def surface(points, normals, uvs, triangles, band):
+        nonlocal vertex_count
+        for point, normal, uv in zip(points, normals, uvs):
+            lines.append("v %.6f %.6f %.6f" % point)
+            lines.append("vt %.6f %.6f" % chest_uv(*band, *uv))
+            lines.append("vn %.6f %.6f %.6f" % normal)
+        for triangle in triangles:
+            lines.append("f " + " ".join("%d/%d/%d" % ((vertex_count + i + 1,) * 3)
+                                          for i in triangle))
+        vertex_count += len(points)
+
+    points, normals, uvs = [], [], []
+    for i, (t, (z, y)) in enumerate(zip(angles, profile)):
+        ny, nz = radius_z * math.sin(t), -radius_y * math.cos(t)
+        length = math.hypot(ny, nz)
+        for u in (0, 1):
+            points.append(((u - 0.5) * width, y, z))
+            normals.append((0.0, ny / length, nz / length))
+            # 画像の右は +X、上は後ろ。右×上が外向きになり、鏡写しを防ぐ。
+            uvs.append((u, 1 - lengths[i] / lengths[-1]))
+    triangles = [(2 * i, 2 * i + 2, 2 * i + 3) for i in range(LID_SEGMENTS)]
+    triangles += [(2 * i, 2 * i + 3, 2 * i + 1) for i in range(LID_SEGMENTS)]
+    surface(points, normals, uvs, triangles, (2, width, lengths[-1], "center"))
+
+    quad = [(0, 1, 2), (0, 2, 3)]
+    for z, normal, right, align in ((depth, (0, 0, 1), 1, "bottom"),
+                                     (0.0, (0, 0, -1), -1, "top")):
+        uvs = [(0, 0), (1, 0), (1, 1), (0, 1)]
+        points = [((u - 0.5) * width * right, v * rim, z) for u, v in uvs]
+        surface(points, [normal] * 4, uvs, quad, (3, width, rim, align))
+
+    # 断面は凸多角形。後ろ下の頂点から扇状に埋め、左右で巻き順と画像の右を反転する。
+    outline = [(0.0, 0.0), (depth, 0.0)] + list(reversed(profile))
+    for side in (1, -1):
+        points = [(side * width / 2, y, z) for z, y in outline]
+        uvs = [(1 - z / depth if side == 1 else z / depth, y / height)
+               for z, y in outline]
+        triangles = [(0, i + 1, i) if side == 1 else (0, i, i + 1)
+                     for i in range(1, len(outline) - 1)]
+        surface(points, [(side, 0, 0)] * len(points), uvs, triangles,
+                (3, depth, height, "top"))
+
+    uvs = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    points = [((u - 0.5) * width, 0.0, v * depth) for u, v in uvs]
+    surface(points, [(0, -1, 0)] * 4, uvs, quad, (4, width, depth, "center"))
     return "\n".join(lines) + "\n"
 
 
@@ -358,7 +510,7 @@ def torch_particle():
     return json.dumps(rounded(data), ensure_ascii=False, indent=2, allow_nan=False) + "\n"
 
 
-def validate_obj(text, vertex_count=24, vertex_bounds=DEFAULT_VERTEX_BOUNDS):
+def validate_obj(text, counts=(24, 24, 6, 12), vertex_bounds=DEFAULT_VERTEX_BOUNDS, required_vertices=()):
     """書き出された OBJ 自体を数値で検証する。失敗理由の一覧を返す。"""
     vertices, uvs, normals, triangles = [], [], [], []
     try:
@@ -378,12 +530,15 @@ def validate_obj(text, vertex_count=24, vertex_bounds=DEFAULT_VERTEX_BOUNDS):
                 if len(triangle) != 3 or any(len(corner) != 3 for corner in triangle):
                     raise ValueError("面は v/vt/vn の三角形である必要があります")
                 triangles.append(triangle)
-        counts = (vertex_count, vertex_count, vertex_count // 4, vertex_count // 2)
         if (len(vertices), len(uvs), len(normals), len(triangles)) != counts:
             raise ValueError("頂点・UV・法線・三角形の数が %d・%d・%d・%d ではありません" % counts)
         if any(v < low - 1e-6 or v > high + 1e-6
                for p in vertices for v, (low, high) in zip(p, vertex_bounds)):
             raise ValueError("頂点が指定の XYZ の範囲外です: %s" % (vertex_bounds,))
+        for required in required_vertices:
+            if not any(all(abs(a - b) <= 1e-6 for a, b in zip(vertex, required))
+                       for vertex in vertices):
+                raise ValueError("必須の頂点(宝箱の蝶番の端)がありません: %s" % (required,))
         if any(v < 0.0 or v > 1.0 for uv in uvs for v in uv):
             raise ValueError("UV が 0〜1 の範囲外です")
         for triangle in triangles:
@@ -419,6 +574,7 @@ def render_all():
                                          rel_tol=1e-9, abs_tol=0.0):
                 raise ValueError("壁の絵の縦横比と tileSize : wallHeight が違います: %s" % source_name)
             sources.append((name, image.convert("RGB"), mr))
+    sources.append(("md_chest", chest_atlas(), False))
     files = {}
     for name, albedo, use_mr in sources:
         shaded, normal, mr = surface_maps(albedo)
@@ -428,18 +584,24 @@ def render_all():
             files[name + "_mr.png"] = mr
     for name, side_v_min in MESHES:
         text = cube_obj(side_v_min)
-        errors = validate_obj(text)
+        errors = validate_obj(text, *OBJ_CONDITIONS[name])
         if errors:
             raise ValueError("%s: %s" % (name, "、".join(errors)))
         files[name] = text
     name, vertex_count = TORCH_MESH
     text = torch_obj()
-    errors = validate_obj(text, vertex_count)
+    errors = validate_obj(text, *OBJ_CONDITIONS[name])
     if errors:
         raise ValueError("%s: %s" % (name, "、".join(errors)))
     files[name] = text
     for name, kind_name, stones in RUBBLE_MESHES:
         text = rubble_obj(kind_name, stones)
+        errors = validate_obj(text, *OBJ_CONDITIONS[name])
+        if errors:
+            raise ValueError("%s: %s" % (name, "、".join(errors)))
+        files[name] = text
+    for name, lid in CHEST_MESHES:
+        text = chest_obj(lid)
         errors = validate_obj(text, *OBJ_CONDITIONS[name])
         if errors:
             raise ValueError("%s: %s" % (name, "、".join(errors)))

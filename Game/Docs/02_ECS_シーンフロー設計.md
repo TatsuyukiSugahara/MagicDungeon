@@ -194,6 +194,7 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 | 14 | `EffectSystem` | 演出(`EffectComponent`。魔法・敵・物理攻撃)の残り時間を減らし、0 になったら破棄の遅延コマンドを積む(魔法メニュー中だけ寿命を止める)。持ち主のある演出(予備動作・予測円)は、持ち主が予備動作でなくなったら破棄を積む([08](08_戦闘の手応え設計.md) §2.3)。ゲームが動いていない間はすべてのエミッタを `SetPlaying(false)` にする。自動確認用のログ(`fx: alive` / `fx: count`)を出す([07](07_魔法エフェクト設計.md) D-10) | EffectComponent、ParticleEmitter(再生の状態) |
 | 15 | `TelegraphSystem` | 攻撃予測円の塗りを予備動作の経過に合わせて広げる(ゲームが動いている間だけ進める)。ログ `telegraph: count`([08](08_戦闘の手応え設計.md) §2.5)。描画項目を集める `RenderSystem` より先に動く | BoxStaticMesh(予測円の板) |
 | 16 | `TorchLightSystem` | 主人公に近い松明を 8 本まで選び、0.3 秒で点け・消し、揺らして、毎フレーム `LightManager` の点光源を入れ直す(`ClearPointLights` → `AddPointLight`)。揺れの時刻はゲームが動いている間だけ進める。`DungeonCameraSystem` のあと。ワールドを作るたびに `DungeonFlow` が `ResetSlots` で枠を空ける([09](09_見た目の改装設計.md) §11.9) | LightManager の点光源 |
+| 17 | `ChestLidSystem` | 開いた宝箱のふた(別のエンティティ。原点は蝶番)を X 軸まわりに 0 → −110° を 0.4 秒で回す(smoothstep)。ログ `chest: lid mid` / `chest: lid opened`。`InteractSystem` のあと、`HierarcicalTransformSystem` の前。一時停止中は止まる([09](09_見た目の改装設計.md) §11.2) | Chest(ふたの経過)、Transform(ふた) |
 | — | エンジンの `HierarcicalTransformSystem` / `AnimationSystem` / `RenderSystem` | 既存 | — |
 
 - 依存は `EntityContext::AddSystem<T, 先に動く System...>` と `AddDependency` で、この表の順に一列につなぐ
@@ -252,15 +253,15 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
     注視点の周りの円が壁に重なったら主人公の位置に合わせる。
     向きは yaw と仰角から作る(距離 0 でも壊れない)。主人公とカメラの間の壁・扉はエンジンの遮る物の透過で透かす。天井あり。
     詳しくは [09](09_見た目の改装設計.md) §3(2026-12-09)。マウス視点は未対応。
-  - 床と壁はエンジンの `InstancedPBRLit`、印の箱(宝箱・階段・扉)は PBR の箱で描き、G-Buffer に書いて**ライトと影を受ける**
+  - 床と壁はエンジンの `InstancedPBRLit`、印(宝箱・階段・扉)は PBR のモデル(`StaticMeshComponent`。OBJ + 絵 + 法線マップ。2026-12-12 に箱から変えた)で描き、G-Buffer に書いて**ライトと影を受ける**
     (2026-12-09。[09](09_見た目の改装設計.md) §3。ライトの数値は 09 の V1b で合わせる)。
-  - 床・壁・天井の絵: 床 3 種・壁 3 種 + 崩れた壁 2 種・天井 1 種を、マスごとに地図の座標の式で選ぶ。絵は Codex の画像生成の素材から `Tools/GenerateDungeonArt.py` が作り(法線と粗さのマップ・溝の陰も)、`LoadingState` が先に全部読んでからワールドを作る(2026-12-11。[09](09_見た目の改装設計.md) §11)。
+  - 床・壁・天井の絵: 床 3 種・壁 3 種 + 崩れた壁 2 種・天井 1 種を、マスごとに地図の座標の式で選ぶ。壁の松明・部屋の隅のがれき、宝箱(ふたが開く)・扉・階段も同じ仕組みの絵とモデル。絵は Codex の画像生成の素材から `Tools/GenerateDungeonArt.py` が作り(法線と粗さのマップ・溝の陰も)、`LoadingState` が先に全部読んでからワールドを作る(2026-12-11。[09](09_見た目の改装設計.md) §11)。
   - トゥーン: 主人公と印の箱(宝箱・階段・扉)はエンジンのトゥーン(陰を 2 段に分ける)。値は threshold 0.3・softness 0.04・shadowTone 0.35(`DungeonFlow.cpp` の `SetupLights`)。
     輪郭線は `OutlinePass` のトゥーンだけの形で、色 (0.06, 0.04, 0.10)・濃さ 0.85・太さ 1 px・閾値 0.5(`MagicDungeonModule.cpp`)。床・壁・天井と敵はトゥーンにしない
     (2026-12-11。[09](09_見た目の改装設計.md) §10)。
   - 床は厚さ 0.2m(上面が Y=0)の 2 色の市松模様。壁は高さ `wallHeight`。床と壁は登録名 `md_floor` / `md_wall` の別のメッシュ
     (材質と影の設定はメッシュ単位)で、
-    セル 16m で `BakeStatic` する。宝箱は 1.0 × 0.7 × 0.7 の茶色、階段はマスの 0.8 倍・高さ 0.2 の黄色。
+    セル 16m で `BakeStatic` する。宝箱は本体 1.0 × 0.5 × 0.7 + ふた(高さ 0.175)、前は +Z。階段はマスの 0.8 倍・高さ 0.2(上の面に下りる段と穴の絵)。
   - 主人公: `Assets/modelData/unityChan.tkm`(+ `.tks`、テクスチャ `utc_*.dds`)を 0.25 倍(エンジン既定の補正 0.05 倍に
     重ねて約 1.5m)。半径は `Growth.json` の `radius`(P2 から)、移動 5.0m/秒は定数(P3 で `Growth.json` から取る)。アニメは 0.1m/秒未満で待機、3.0m/秒未満で
     歩き、それ以上で走り(0.15 秒のクロスフェード)。

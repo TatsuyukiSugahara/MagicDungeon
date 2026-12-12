@@ -18,10 +18,6 @@ namespace app
 		{
 			namespace
 			{
-				/** 開いた宝箱の色(開く前の茶色を暗くしたもの。DungeonFlow の CHEST_COLOR) */
-				static const aq::math::Vector4 CHEST_OPENED_COLOR = { 0.22f, 0.14f, 0.08f, 1.0f };
-
-
 				/** ログに出す結果の名前(書式は固定。05) */
 				const char* GetAcquireResultName(const rules::AcquireResult result)
 				{
@@ -45,11 +41,8 @@ namespace app
 					auto* chest   = context.GetComponent<ChestComponent>(chestHandle);
 					if (chest == nullptr || chest->opened) { return; }
 
-					// 開いた宝箱は暗くし、もう開けられない(01 §7)。
+					// 開いた宝箱はもう開けられない(01 §7)。ふたは ChestLidSystem が開く(09 §11.2)。
 					chest->opened = true;
-					if (auto* mesh = context.GetComponent<aq::ecs::BoxStaticMeshComponent>(chestHandle)) {
-						mesh->SetColor(CHEST_OPENED_COLOR);
-					}
 
 					// 中身は読み込みで魔法表にあることを確かめてある(LoadingState)。無ければ開くだけ。
 					const int32_t magicIndex = chest->magicIndex;

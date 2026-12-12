@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "MagicDungeonModule.h"
+#include "ECS/ChestLidSystem.h"
 #include "ECS/CombatSystem.h"
 #include "ECS/DoorSystem.h"
 #include "ECS/DungeonCameraSystem.h"
@@ -173,11 +174,16 @@ namespace app
 			context.AddSystem<ecs::TorchLightSystem>();
 			context.AddDependency<ecs::TorchLightSystem, ecs::DungeonCameraSystem>();
 
+			// 宝箱のふた(09 §11.2)。InteractSystem が開けた宝箱のふたを回し、そのフレームのワールド変換へ載せる。
+			context.AddSystem<ecs::ChestLidSystem>();
+			context.AddDependency<ecs::ChestLidSystem, ecs::InteractSystem>();
+
 			// エンジンの System との順: 動かした Transform をワールド変換へ、切り替えたアニメをその
 			// フレームのアニメ更新へ、動かしたカメラをそのフレームの描画へ載せる。
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::MovementSystem>();
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::ProjectileSystem>();
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::DoorSystem>();
+			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::ChestLidSystem>();
 			context.AddDependency<aq::ecs::ParticleSystem,             ecs::EffectSystem>();   // 07 D-10: エミッタの停止を先に決める
 			context.AddDependency<aq::ecs::AnimationSystem,            ecs::PlayerAnimationSystem>();
 			context.AddDependency<aq::ecs::RenderSystem,               ecs::TelegraphSystem>();   // 08 §2.5: 予測円の fill を書いてから描画項目を集める
@@ -187,7 +193,7 @@ namespace app
 			aq::StartupMark("[md] 登録した System: PlayerInputSystem -> PlayerControlSystem -> EnemyAISystem -> MovementSystem"
 			                " -> ProjectileSystem -> CombatSystem -> PlayerHealthSystem -> InteractSystem -> StairsSystem"
 			                " -> DoorSystem -> DungeonCameraSystem -> PlayerAnimationSystem -> FloatingTextSystem -> EffectSystem -> TelegraphSystem"
-			                ", DungeonCameraSystem -> TorchLightSystem(+ エンジン標準)");
+			                ", DungeonCameraSystem -> TorchLightSystem, InteractSystem -> ChestLidSystem(+ エンジン標準)");
 		}
 	}
 }

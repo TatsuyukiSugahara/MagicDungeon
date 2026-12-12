@@ -9,7 +9,7 @@ namespace app
 		namespace ecs
 		{
 			/**
-			 * 階段の印(02 §3.3)。見た目は同じエンティティの BoxStaticMeshComponent
+			 * 階段の印(02 §3.3)。見た目は同じエンティティの StaticMeshComponent(md_stairs.obj。09 §11)
 			 */
 			class StairsComponent : public aq::ecs::IComponent
 			{
@@ -26,7 +26,8 @@ namespace app
 
 			/**
 			 * 宝箱(02 §3.3)。InteractSystem が開け、中身の魔法を rules::AcquireMagic で渡す。
-			 * 見た目は同じエンティティの BoxStaticMeshComponent(開いたら暗い色にする)
+			 * 見た目は同じエンティティの StaticMeshComponent(本体。md_chest_body.obj)と、別のエンティティのふた(ChestLidComponent)。
+			 * 開いたら ChestLidSystem がふたを回す(09 §11.2)
 			 */
 			class ChestComponent : public aq::ecs::IComponent
 			{
@@ -42,6 +43,38 @@ namespace app
 				/** 開いたか。開いた宝箱はもう開けられない(01 §7) */
 				bool opened = false;
 
+				/** ふたのエンティティ(作るときに DungeonFlow が書く。ChestLidSystem は IsValid で確かめてから触る) */
+				aq::ecs::EntityHandle lidHandle;
+
+				/** ふたが開き始めてからの秒(ChestLidSystem だけが書く) */
+				float lidOpenTime = 0.0f;
+
+				/** 自動確認用のログを出したか(開いている途中・開き切ったとき。ChestLidSystem だけが書く) */
+				bool lidMidLogged    = false;
+				bool lidOpenedLogged = false;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/**
+			 * 宝箱のふたの印(09 §11.2)。ふたのエンティティ(StaticMeshComponent。原点は蝶番)に載せる。
+			 * 前のワールドのふたが残っていないかを数えるのに使う(DungeonFlow::CreateWorld の `stale lids`)
+			 */
+			class ChestLidComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::ChestLidComponent);
+
+			public:
+				/** 宝箱 ID(地図の文字 'a'〜'z') */
+				char chestId = 0;
+
 
 			public:
 				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
@@ -54,7 +87,7 @@ namespace app
 
 			/**
 			 * 扉の 1 マス(02 §3.3)。扉は地図の '1'〜'9' のマスごとに 1 エンティティで、同じ扉 ID のエンティティが複数ある
-			 * (1 つの扉が複数マスにまたがる)。見た目は同じエンティティの BoxStaticMeshComponent(木の扉のような茶色の箱)。
+			 * (1 つの扉が複数マスにまたがる)。見た目は同じエンティティの StaticMeshComponent(md_box_uv.obj + 扉の絵。09 §11)。
 			 * DoorSystem だけが書く: 条件の部屋の敵(倒れた印の無いもの)が 0 になったら開き、箱を床の下へ沈め、
 			 * DoorGridComponent のこのマスを通れるようにする。
 			 */

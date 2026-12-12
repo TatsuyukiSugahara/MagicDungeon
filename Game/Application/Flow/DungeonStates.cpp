@@ -44,7 +44,7 @@ namespace app
 			};
 
 			/**
-			 * ワールドを作る前に読んでおく絵のアセット(床・壁・天井・松明。V3b で宝箱・扉・階段を足す)。
+			 * ワールドを作る前に読んでおく絵のアセット(床・壁・天井・松明・がれき・宝箱・扉・階段)。
 			 * DungeonFlow::CreateWorld が登録するメッシュ(md_floor_N / md_wall_N / md_ceiling)と松明(09 §11.9)のファイルと同じにすること
 			 */
 			static constexpr ArtEntry ART_TABLE[] = {
@@ -87,6 +87,15 @@ namespace app
 				{ "Assets/MagicDungeon/Art/md_rubble.png",           ArtKind::Texture },
 				{ "Assets/MagicDungeon/Art/md_rubble_n.png",         ArtKind::Texture },
 				{ "Assets/MagicDungeon/Art/md_rubble_mr.png",        ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_chest_body.obj",       ArtKind::Mesh },
+				{ "Assets/MagicDungeon/Art/md_chest_lid.obj",        ArtKind::Mesh },
+				{ "Assets/MagicDungeon/Art/md_chest.png",            ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_chest_n.png",          ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_stairs.obj",           ArtKind::Mesh },
+				{ "Assets/MagicDungeon/Art/md_stairs.png",           ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_stairs_n.png",         ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_door.png",             ArtKind::Texture },
+				{ "Assets/MagicDungeon/Art/md_door_n.png",           ArtKind::Texture },
 			};
 			static constexpr uint32_t ART_COUNT = static_cast<uint32_t>(sizeof(ART_TABLE) / sizeof(ART_TABLE[0]));
 
@@ -479,7 +488,7 @@ namespace app
 				for (const FxDef* fx : { &enemy.fx.hit, &enemy.fx.guard, &enemy.fx.defeat, &enemy.fx.windup, &enemy.fx.attack }) { preloadFx(*fx); }
 			}
 			preloadFx(growth->melee.fx.swing);
-			// 絵のアセット(床・壁・天井・松明。09 §11.2・§11.9)の読み込みも同時に始める。ファイルが無い・読めないときは、待っている間の確認でエラーにする。
+			// 絵のアセット(床・壁・天井・松明・がれき・宝箱・扉・階段。09 §11.2・§11.9)の読み込みも同時に始める。ファイルが無い・読めないときは、待っている間の確認でエラーにする。
 			artResources_.clear();
 			for (uint32_t i = 0; i < ART_COUNT; ++i) {
 				switch (ART_TABLE[i].kind) {
