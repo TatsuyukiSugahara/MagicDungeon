@@ -14,7 +14,7 @@
 既定の出力先は Game/Assets/MagicDungeon/Art/。--out は実行時の作業場所からのパス。
 OBJ・particle は UTF-8・BOM なし・LF。乱数を使わず、順序と丸めを固定して生成する。
 particle の小数は小数点以下 4 桁に丸める。
---check は書き出さず、PNG の画素・OBJ の数値条件・テキストの文字列を確かめる。
+--check は書き出さず、PNG の画素・OBJ の数値条件・テキストの文字列と、宝箱の metallic が金具の判定と合うかを確かめる。
 宝箱は chest_body_front.png・chest_body_side.png・chest_lid_top.png・
 chest_lid_front.png・chest_inside.png(各512×512)が必要。
 宝箱の OBJ はメートルの実寸(scale=1)。本体は 1.0×0.5×0.7 m、
@@ -72,6 +72,8 @@ CHEST_SOURCES = ["chest_body_front.png", "chest_body_side.png", "chest_lid_top.p
                  "chest_lid_front.png", "chest_inside.png"]
 CHEST_MESHES = [("md_chest_body.obj", False), ("md_chest_lid.obj", True)]
 CHEST_MR = "md_chest_mr.png"
+CHEST_MR_BLUR = 1.0                          # 金具の判定のぼかし(標準偏差 [px])
+CHEST_MR_EXTENT = math.ceil(3 * CHEST_MR_BLUR)   # ぼかしの広がり(blur と同じく 3σ で打ち切る)
 # 松明のモデル名・面ごとに分離した頂点数と、炎のパーティクル名。
 TORCH_MESH = ("md_torch.obj", 48)
 # がれきのモデル名・種類名・石の表(w, h, d, cx, cy, cz, yaw, tilt)。単位は m・度。
@@ -277,7 +279,7 @@ def chest_metal_mask(atlas):
 
 def chest_mr(atlas):
     """金具の判定を標準偏差 1 px でぼかし、R=金属度・G=粗さ・B=0 を作る。"""
-    metallic = blur(chest_metal_mask(atlas), *atlas.size, 1.0)
+    metallic = blur(chest_metal_mask(atlas), *atlas.size, CHEST_MR_BLUR)
     image = Image.new("RGB", atlas.size)
     image.putdata([(byte(m), byte(0.80 + (0.30 - 0.80) * m), 0) for m in metallic])
     return image
@@ -656,6 +658,53 @@ def check(files, output):
                         errors.append("画像の形式・大きさ・画素が一致しません: " + name)
         except (OSError, ValueError) as error:
             errors.append("読み込みに失敗しました: %s (%s)" % (name, error))
+    errors.extend(check_chest_mr(output))
+    return errors
+
+
+def check_chest_mr(output):
+    """書き出した md_chest_mr.png を読み直し、金具の判定と合うかを確かめる(09 §11.10.3)。
+
+    ぼかし(標準偏差 1 px)は 3σ = 3 px まで広がるので、近傍はその広さ(7×7)で見る。
+    (1) 近傍 7×7 がすべて金具の画素は R = 255、(2) 近傍 7×7 に金具が無い画素は R = 0、
+    (3) 金具が区画 (0,0)(1,0)(0,1)(1,1) のそれぞれにあり、(0,2)(内側)と (1,2) には無い。区画ごとの数を表示する。
+    """
+    path = output / CHEST_MR
+    if not path.is_file():
+        return []   # 無いことは画素の比較の側で報告する
+    errors = []
+    atlas = chest_atlas()
+    width, height = atlas.size
+    mask = chest_metal_mask(atlas)
+    with Image.open(path) as image:
+        if image.size != atlas.size:
+            return ["%s: 大きさがアトラスと違います" % CHEST_MR]
+        red = image.convert("RGB").tobytes()[0::3]
+    full_wrong, empty_wrong = 0, 0
+    for y in range(height):
+        rows = [max(0, min(height - 1, y + d)) * width for d in range(-CHEST_MR_EXTENT, CHEST_MR_EXTENT + 1)]
+        for x in range(width):
+            cols = [max(0, min(width - 1, x + d)) for d in range(-CHEST_MR_EXTENT, CHEST_MR_EXTENT + 1)]
+            count = sum(mask[r + c] for r in rows for c in cols)
+            value = red[y * width + x]
+            if count == len(rows) * len(cols) and value != 255:
+                full_wrong += 1
+            elif count == 0 and value != 0:
+                empty_wrong += 1
+    if full_wrong:
+        errors.append("%s: 金具の内側なのに metallic が 1 でない画素が %d" % (CHEST_MR, full_wrong))
+    if empty_wrong:
+        errors.append("%s: 金具の近くでないのに metallic が 0 でない画素が %d" % (CHEST_MR, empty_wrong))
+    for row in range(3):
+        for col in range(2):
+            count = sum(mask[y * width + x]
+                        for y in range(row * 512, row * 512 + 512)
+                        for x in range(col * 512, col * 512 + 512))
+            print("宝箱の金具の画素: 区画 (%d,%d) = %d" % (col, row, count))
+            if row < 2 and count == 0:
+                errors.append("%s: 区画 (%d,%d) に金具がありません" % (CHEST_MR, col, row))
+            if row == 2 and count != 0:
+                errors.append("%s: 内側の区画 (%d,%d) に金具があります" % (CHEST_MR, col, row))
     return errors
 
 
