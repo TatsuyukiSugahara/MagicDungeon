@@ -10,6 +10,13 @@ namespace app
 	{
 		namespace ecs
 		{
+			namespace
+			{
+				/** 歩く(Shift)を押している間の移動の入力の倍率。毎秒 5 m × 0.5 = 2.5 m で歩きのアニメの範囲(3 m 未満)に入る(09 §12 段4-4) */
+				static constexpr float WALK_INPUT_SCALE = 0.5f;
+			}
+
+
 			void PlayerInputSystem::Update()
 			{
 				// GameInput はメインスレッドの入力更新(EntityContext::Update より前)で確定しているので、読むだけなら安全。
@@ -26,6 +33,12 @@ namespace app
 				if (length > 1.0f) {
 					move.x /= length;
 					move.y /= length;
+				}
+
+				// 歩く(Shift)を押している間は、移動の入力を弱める。
+				if (input.IsPressed(GameAction::Walk)) {
+					move.x *= WALK_INPUT_SCALE;
+					move.y *= WALK_INPUT_SCALE;
 				}
 
 				// 視点操作: 右スティックと矢印キー。
