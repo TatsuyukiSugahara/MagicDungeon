@@ -31,6 +31,8 @@
 | 環境変数 | 効果 |
 |---|---|
 | `MD_DEBUG_INVINCIBLE=1` | 主人公が敵の攻撃でダメージを受けない(攻撃の演出は出る)。撮影での評価や見た目の確認でゲームオーバーにならないようにする。最初に攻撃が当たったときに `[md] debug: invincible=1` のログを出す(`ECS/CombatSystem.cpp`) |
+| `MD_DEBUG_INFINITE_MP=1` | 魔法を撃っても MP を減らさない(MP 不足で撃てなくならない。再使用待ちはそのまま)。見た目の確認で魔法を撃ち続けるため。最初に撃ったときに `[md] debug: infinite mp=1` のログを出す(`ECS/PlayerControlSystem.cpp`) |
+| `MD_DEBUG_PLAYER_MODEL=witch` | 主人公を、生成 AI の魔女のモデルにする(試作)。`Assets/modelData/Witch/witch_rigged.fbx` は、元の `witch.fbx`(骨なし)に `Tools/WitchRig/rig_witch.py`(Blender 5.2)で骨 19 本・重み・待機/歩き/走り/通常攻撃/魔法のアニメを付けたもの(通常攻撃と魔法は、出した瞬間に 1 回流す。`PlayerAnimationSystem`)。メートル・高さ 1.6 m・足元が原点・前向きで書き出してあるので、ゲームは補正をかけずに読む(主人公の大きさは 1 倍)。法線マップは付けない(エンジンが FBX の接線を作らないため)。起動時に `[md] debug: player model=witch` のログを出す(`Flow/DungeonFlow.cpp`) |
 
 ## ドキュメント構成
 

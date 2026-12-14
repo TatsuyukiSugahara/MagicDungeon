@@ -102,6 +102,13 @@ namespace app
 				/** 前のフレームにヒットストップで止まっていたか(止まった・動き出したフレームのログ用。06 §5) */
 				bool wasFrozen = false;
 
+				/** 通常攻撃・魔法のアニメを持つモデルか(作るときに DungeonFlow が書く。unityChan は持たない) */
+				bool hasActionAnims = false;
+
+				/** 流している最中の通常攻撃・魔法のアニメ(aqHash32 の名前)と、残りの秒。0 なら無い(PlayerControlSystem が書き、PlayerAnimationSystem が進める) */
+				uint32_t actionAnimHash = 0;
+				float    actionAnimTime = 0.0f;
+
 
 			public:
 				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
