@@ -124,7 +124,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
   破棄が反映されるまでの間(弾は同じフレームの後ろの System、敵は猶予の間)は、どの System もこの印の付いたものを無視する。
   扉の「部屋の敵が全滅」も、倒れた印の無い敵を数える。
 - 見た目は既存の Component を使う。
-  - 主人公: `SkeletalMeshComponent` + `AnimationComponent`(`Assets/animData/idle.tka`・`walk.tka`・`run.tka`)。
+  - 主人公: `SkeletalMeshComponent` + `AnimationComponent`(`Assets/modelData/Witch/witch_rigged.fbx` の中のアニメ Idle・Walk・Run・Attack・Cast。09 §12)。
   - 床と壁: `InstancedStaticMeshComponent` + `InstancedPointListComponent`(床で 1 体、壁で 1 体。全マスを
     インスタンス点として積み、動かないので `BakeStatic` する)。前例は AquaDash の路面
     (`Game/Application/Flow/AquaDashStates.cpp` の路面メッシュ作成)。メッシュは
@@ -262,9 +262,10 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
   - 床は厚さ 0.2m(上面が Y=0)の 2 色の市松模様。壁は高さ `wallHeight`。床と壁は登録名 `md_floor` / `md_wall` の別のメッシュ
     (材質と影の設定はメッシュ単位)で、
     セル 16m で `BakeStatic` する。宝箱は本体 1.0 × 0.5 × 0.7 + ふた(高さ 0.175)、前は +Z。階段はマスの 0.8 倍・高さ 0.2(上の面に下りる段と穴の絵)。
-  - 主人公: `Assets/modelData/unityChan.tkm`(+ `.tks`、テクスチャ `utc_*.dds`)を 0.25 倍(エンジン既定の補正 0.05 倍に
-    重ねて約 1.5m)。半径は `Growth.json` の `radius`(P2 から)、移動 5.0m/秒は定数(P3 で `Growth.json` から取る)。アニメは 0.1m/秒未満で待機、3.0m/秒未満で
-    歩き、それ以上で走り(0.15 秒のクロスフェード)。
+  - 主人公: `Assets/modelData/Witch/witch_rigged.fbx`(生成 AI の魔女に `Tools/WitchRig/rig_witch.py` で骨とアニメを付けた物。メートル・高さ 1.6 m・
+    足元が原点・前向き)を 1 倍・補正の行列なしで読む。色 `witch_albedo.png`、材質 `witch_mr.png`(`Tools/WitchRig/convert_textures.py`)。2026-12-14 に
+    unityChan から差し替えた(09 §12)。半径は `Growth.json` の `radius`(P2 から)、移動 5.0m/秒は定数(P3 で `Growth.json` から取る)。アニメは 0.1m/秒未満で待機、3.0m/秒未満で
+    歩き、それ以上で走り(0.15 秒のクロスフェード)。通常攻撃・魔法は、出した瞬間に Attack・Cast を 1 回流す(`PlayerAnimationSystem`)。
 
 ### 8.3 破棄
 

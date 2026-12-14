@@ -61,10 +61,9 @@ namespace app
 				}
 
 
-				/** 通常攻撃・魔法のアニメを流し始める(そのアニメを持つモデルだけ)。最中にもう一度出したら頭から流し直す */
+				/** 通常攻撃・魔法のアニメを流し始める。最中にもう一度出したら頭から流し直す */
 				void StartActionAnim(PlayerComponent& player, const char* name, const float seconds)
 				{
-					if (!player.hasActionAnims) { return; }
 					player.actionAnimHash = aqHash32(name);
 					player.actionAnimTime = seconds;
 					player.currentAnimHash = 0;   // 同じアニメでも Play し直す(PlayerAnimationSystem)
@@ -444,17 +443,17 @@ namespace app
 							}
 						}
 
-						// 物理攻撃(01 §2.1)。押した瞬間だけ、カメラの前方へ向き直って扇を出す
-						// (TPS では照準が無いので、見ている方向へ殴れるようにする。次のフレームからは移動方向に戻る)。
+						// 物理攻撃(01 §2.1)。押した瞬間に、主人公が向いている方へ扇を出す(移動中は移動の向き、止まっていれば最後に向いていた向き。
+						// 魔法と同じく、カメラの前方へは向き直らない。09 §12.2 段4-3)。
 						if (intentUsed || !playerInput->attackTriggered || stats->meleeCooldown > 0.0f) { return; }
 
-						mover->yaw = cameraYaw;
+						const float attackYaw = mover->yaw;
 
 						intent->shape      = AttackShape::Fan;
 						intent->owner      = AttackOwner::Player;
 						intent->centerX    = transform->position.x;
 						intent->centerZ    = transform->position.z;
-						intent->yaw        = cameraYaw;
+						intent->yaw        = attackYaw;
 						intent->radius     = melee.range;
 						intent->angleDeg   = melee.angle;
 						intent->attack     = stats->attack;
@@ -466,10 +465,10 @@ namespace app
 						stats->meleeCooldown = melee.cooldown;
 						StartActionAnim(*player, PLAYER_ANIM_ATTACK, ATTACK_ANIM_SEC);
 
-						// 振りの演出(08 A4)。扇(range / angle)の端をなぞる弧で、置き方は Cone の魔法の area と同じ(足元・カメラの向き)。
+						// 振りの演出(08 A4)。扇(range / angle)の端をなぞる弧で、置き方は Cone の魔法の area と同じ(足元・主人公の向き)。
 						// 再使用待ちの間は上で抜けるので出ない。fx が無ければ何も出さない。
 						RequestFx(melee.fx.swing, FxKind::MeleeSwing, "Melee",
-						          aq::math::Vector3(transform->position.x, transform->position.y + MAGIC_EFFECT_HEIGHT, transform->position.z), cameraYaw);
+						          aq::math::Vector3(transform->position.x, transform->position.y + MAGIC_EFFECT_HEIGHT, transform->position.z), attackYaw);
 					});
 			}
 		}

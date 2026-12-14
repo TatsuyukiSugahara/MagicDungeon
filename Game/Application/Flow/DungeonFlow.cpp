@@ -24,8 +24,6 @@
 #include "Core/AppHost.h"
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
-#include <cstring>
 #include <string>
 
 namespace app
@@ -34,33 +32,19 @@ namespace app
 	{
 		namespace
 		{
-			/** 主人公のモデルとアニメ(02 §3.3) */
-			static const char* PLAYER_MODEL_PATH = "Assets/modelData/unityChan.tkm";
-
 			/**
-			 * 見た目の確認用の魔女のモデル(生成 AI のモデルに、Tools/WitchRig/rig_witch.py で骨と簡単なアニメを付けた試作。
-			 * README のデバッグ用の設定 MD_DEBUG_PLAYER_MODEL=witch)。主人公の骨のモデルとアニメを、unityChan からこれに切り替える。
-			 * FBX はメートル・高さ 1.6 m・足元が原点・前向きで書き出してあるので、拡大や移動の補正をかけずにそのまま読む(主人公の大きさも 1 倍)。
-			 * エンジンが FBX の接線を作らないので法線マップは付けない。材質のマップはエンジンの並び(R = metallic・G = roughness)に直したもの
+			 * 主人公のモデルとアニメ(02 §3.3・09 §12)。生成 AI(Meshy)の魔女のモデルに、Tools/WitchRig/rig_witch.py(Blender)で
+			 * 骨とアニメを付けた FBX。メートル・高さ 1.6 m・足元が原点・前向きで書き出してあるので、拡大や移動の補正をかけずにそのまま読む
+			 * (エンティティの大きさは 1 倍)。材質のマップは Tools/WitchRig/convert_textures.py でエンジンの並び(R = metallic・G = roughness)に直した物
 			 */
-			static constexpr const char* WITCH_MODEL_PATH   = "Assets/modelData/Witch/witch_rigged.fbx";
-			static constexpr const char* WITCH_TEXTURE_PATH = "Assets/modelData/Witch/witch_albedo.png";
-			static constexpr const char* WITCH_MR_PATH      = "Assets/modelData/Witch/witch_mr.png";
-			static constexpr const char* WITCH_IDLE_PATH    = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Idle";
-			static constexpr const char* WITCH_WALK_PATH    = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Walk";
-			static constexpr const char* WITCH_RUN_PATH     = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Run";
-			static constexpr const char* WITCH_ATTACK_PATH  = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Attack";
-			static constexpr const char* WITCH_CAST_PATH    = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Cast";
-
-			static const char* PLAYER_IDLE_PATH  = "Assets/animData/idle.tka";
-			static const char* PLAYER_WALK_PATH  = "Assets/animData/walk.tka";
-			static const char* PLAYER_RUN_PATH   = "Assets/animData/run.tka";
-
-			/**
-			 * 主人公の大きさ。unityChan.tkm はメートル基準でなく、SkeletalMeshComponent の既定の補正(0.05 倍)だけでは
-			 * 約 6m になる。AquaDash と同じく 0.25 倍して約 1.5m にする
-			 */
-			static constexpr float PLAYER_MODEL_SCALE = 0.25f;
+			static constexpr const char* PLAYER_MODEL_PATH   = "Assets/modelData/Witch/witch_rigged.fbx";
+			static constexpr const char* PLAYER_TEXTURE_PATH = "Assets/modelData/Witch/witch_albedo.png";
+			static constexpr const char* PLAYER_MR_PATH      = "Assets/modelData/Witch/witch_mr.png";
+			static constexpr const char* PLAYER_IDLE_PATH    = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Idle";
+			static constexpr const char* PLAYER_WALK_PATH    = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Walk";
+			static constexpr const char* PLAYER_RUN_PATH     = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Run";
+			static constexpr const char* PLAYER_ATTACK_PATH  = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Attack";
+			static constexpr const char* PLAYER_CAST_PATH    = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Cast";
 
 			/** 床の厚み [m](上面を Y = 0 に置く) */
 			static constexpr float FLOOR_THICKNESS = 0.2f;
@@ -397,23 +381,6 @@ namespace app
 					if (x >= room.x0 && x <= room.x1 && y >= room.y0 && y <= room.y1) { return true; }
 				}
 				return false;
-			}
-
-
-			/**
-			 * 見た目の確認用に、主人公を魔女のモデルで描くか(環境変数 MD_DEBUG_PLAYER_MODEL が "witch")。
-			 * 最初に読んだときにログを 1 行出す(README のデバッグ用の設定)
-			 */
-			bool IsDebugWitchPlayer()
-			{
-				static const bool enabled = []()
-					{
-						const char* value = std::getenv("MD_DEBUG_PLAYER_MODEL");
-						const bool  witch = value != nullptr && std::strcmp(value, "witch") == 0;
-						if (witch) { aq::StartupMark("[md] debug: player model=witch"); }
-						return witch;
-					}();
-				return enabled;
 			}
 
 
@@ -953,20 +920,14 @@ namespace app
 
 				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
 				transform->position = startPosition;
-				const bool witch = IsDebugWitchPlayer();
-				const float modelScale = witch ? 1.0f : PLAYER_MODEL_SCALE;   // 魔女の FBX は書き出しで大きさを合わせてある
-				transform->scale.Set(modelScale, modelScale, modelScale);
+				transform->scale.Set(1.0f, 1.0f, 1.0f);   // FBX は書き出しで大きさを合わせてある
 
 				// 影は主人公だけが落とす(02 §8.2)。SetShaderType は SetModelPath より前に呼ぶ。
 				auto* skeletalMesh = entity.GetComponent<aq::ecs::SkeletalMeshComponent>();
 				skeletalMesh->SetShaderType(aq::graphics::SkeletalMesh::ShaderType::SkeletalPBRLit);
-				if (witch) {
-					skeletalMesh->SetModelLocalMatrix(aq::math::Matrix4x4::Identity);   // ufbx が左手系 Y 上に直す。既定の Z 上の補正はかけない
-					skeletalMesh->SetMetallicRoughnessPath(WITCH_MR_PATH);
-					skeletalMesh->SetModelPath(WITCH_MODEL_PATH, WITCH_TEXTURE_PATH);
-				} else {
-					skeletalMesh->SetModelPath(PLAYER_MODEL_PATH);
-				}
+				skeletalMesh->SetModelLocalMatrix(aq::math::Matrix4x4::Identity);   // ufbx が左手系 Y 上に直す。既定の Z 上の補正はかけない
+				skeletalMesh->SetMetallicRoughnessPath(PLAYER_MR_PATH);
+				skeletalMesh->SetModelPath(PLAYER_MODEL_PATH, PLAYER_TEXTURE_PATH);
 				skeletalMesh->GetSkeletalMesh()->SetCastShadow(true);
 				skeletalMesh->GetSkeletalMesh()->SetReceiveShadow(true);
 				skeletalMesh->GetSkeletalMesh()->SetReceivesDecal(false);
@@ -974,15 +935,11 @@ namespace app
 
 				// 切り替えは PlayerAnimationSystem。ここでは候補を登録して待機から始める。
 				auto* animation = entity.GetComponent<aq::ecs::AnimationComponent>();
-				animation->AddAnimation(ecs::PLAYER_ANIM_IDLE, witch ? WITCH_IDLE_PATH : PLAYER_IDLE_PATH);
-				animation->AddAnimation(ecs::PLAYER_ANIM_WALK, witch ? WITCH_WALK_PATH : PLAYER_WALK_PATH);
-				animation->AddAnimation(ecs::PLAYER_ANIM_RUN,  witch ? WITCH_RUN_PATH  : PLAYER_RUN_PATH);
-				if (witch) {
-					// 通常攻撃・魔法のアニメ(unityChan には無い)
-					animation->AddAnimation(ecs::PLAYER_ANIM_ATTACK, WITCH_ATTACK_PATH);
-					animation->AddAnimation(ecs::PLAYER_ANIM_CAST,   WITCH_CAST_PATH);
-					entity.GetComponent<ecs::PlayerComponent>()->hasActionAnims = true;
-				}
+				animation->AddAnimation(ecs::PLAYER_ANIM_IDLE,   PLAYER_IDLE_PATH);
+				animation->AddAnimation(ecs::PLAYER_ANIM_WALK,   PLAYER_WALK_PATH);
+				animation->AddAnimation(ecs::PLAYER_ANIM_RUN,    PLAYER_RUN_PATH);
+				animation->AddAnimation(ecs::PLAYER_ANIM_ATTACK, PLAYER_ATTACK_PATH);   // 通常攻撃・魔法は出した瞬間に 1 回流す(PlayerAnimationSystem)
+				animation->AddAnimation(ecs::PLAYER_ANIM_CAST,   PLAYER_CAST_PATH);
 				animation->Play(aqHash32(ecs::PLAYER_ANIM_IDLE), true, 0.0f);
 				entity.GetComponent<ecs::PlayerComponent>()->currentAnimHash = aqHash32(ecs::PLAYER_ANIM_IDLE);
 

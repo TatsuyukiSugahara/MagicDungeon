@@ -12,7 +12,7 @@ namespace app
 			static constexpr const char* PLAYER_ANIM_IDLE = "idle";
 			static constexpr const char* PLAYER_ANIM_WALK = "walk";
 			static constexpr const char* PLAYER_ANIM_RUN  = "run";
-			/** 通常攻撃・魔法を撃つときに 1 回だけ流すアニメ(登録したモデルだけ。PlayerComponent::hasActionAnims) */
+			/** 通常攻撃・魔法を撃つときに 1 回だけ流すアニメ */
 			static constexpr const char* PLAYER_ANIM_ATTACK = "attack";
 			static constexpr const char* PLAYER_ANIM_CAST   = "cast";
 

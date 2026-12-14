@@ -35,6 +35,7 @@ namespace app
 				static constexpr uint32_t idleHash = aqHash32(PLAYER_ANIM_IDLE);
 				static constexpr uint32_t walkHash = aqHash32(PLAYER_ANIM_WALK);
 				static constexpr uint32_t runHash  = aqHash32(PLAYER_ANIM_RUN);
+				static constexpr uint32_t attackHash = aqHash32(PLAYER_ANIM_ATTACK);
 
 				// 止まっている間はクリップを切り替えない(エンジンの AnimationSystem も止まる。06 §4)
 				const float dt = aq::Engine::GetDeltaTime();
@@ -48,6 +49,8 @@ namespace app
 							if (player->actionAnimHash != player->currentAnimHash) {
 								animation->Play(player->actionAnimHash, false, ACTION_BLEND_SEC);
 								player->currentAnimHash = player->actionAnimHash;
+								// 自動確認用(09 §12.4)。書式は固定
+								aq::StartupMarkf("[md] anim: action=%s", player->actionAnimHash == attackHash ? PLAYER_ANIM_ATTACK : PLAYER_ANIM_CAST);
 							}
 							if (player->actionAnimTime > 0.0f) { return; }
 							player->actionAnimHash = 0;
