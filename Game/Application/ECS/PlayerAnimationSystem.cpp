@@ -58,8 +58,8 @@ namespace app
 								if (moving) {
 									animation->PlayLayer(actionHash, ACTION_LAYER_ROOT_BONE, ACTION_LAYER_BLEND_SEC);
 								} else {
-									// 全身で流す技に、割り込まれた技のレイヤーが重ならないようにする。
-									animation->StopLayer(0.0f);
+									// 古い技のレイヤーは全身のクロスフェードと同じ長さで抜く(即座に外すと腕が跳ねる。エンジンの A2)。
+									animation->StopLayer(ACTION_BLEND_SEC);
 									animation->Play(actionHash, false, ACTION_BLEND_SEC);
 									player->currentAnimHash = actionHash;
 								}
