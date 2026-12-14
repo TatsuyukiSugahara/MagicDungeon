@@ -96,15 +96,18 @@ namespace app
 				int32_t loggedTileX = -1;
 				int32_t loggedTileY = -1;
 
-				/** 再生中のアニメ(aqHash32 の名前)。0 は未再生 */
+				/** 土台で再生中のアニメ(aqHash32 の名前)。0 は未再生 */
 				uint32_t currentAnimHash = 0;
 
 				/** 前のフレームにヒットストップで止まっていたか(止まった・動き出したフレームのログ用。06 §5) */
 				bool wasFrozen = false;
 
-				/** 流している最中の通常攻撃・魔法のアニメ(aqHash32 の名前)と、残りの秒。0 なら無い(PlayerControlSystem が書き、PlayerAnimationSystem が進める) */
+				/** 再生を頼まれたか、全身で再生中の通常攻撃・魔法のアニメ(aqHash32 の名前)と残りの秒。レイヤーの終了はエンジンが扱う */
 				uint32_t actionAnimHash = 0;
 				float    actionAnimTime = 0.0f;
+
+				/** 同じ技の連続入力でも先頭から流せるよう、新しい再生要求を記録する */
+				bool actionAnimRequested = false;
 
 
 			public:

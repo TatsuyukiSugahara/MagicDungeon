@@ -61,12 +61,12 @@ namespace app
 				}
 
 
-				/** 通常攻撃・魔法のアニメを流し始める。最中にもう一度出したら頭から流し直す */
-				void StartActionAnim(PlayerComponent& player, const char* name, const float seconds)
+				/** 通常攻撃・魔法が成立したときに、先頭からの再生を頼む */
+				void RequestActionAnim(PlayerComponent& player, const char* name, const float seconds)
 				{
-					player.actionAnimHash = aqHash32(name);
-					player.actionAnimTime = seconds;
-					player.currentAnimHash = 0;   // 同じアニメでも Play し直す(PlayerAnimationSystem)
+					player.actionAnimHash      = aqHash32(name);
+					player.actionAnimTime      = seconds;
+					player.actionAnimRequested = true;
 				}
 
 
@@ -434,7 +434,7 @@ namespace app
 										intent->serial     = NextSerial(intent->serial);
 									}
 
-									StartActionAnim(*player, PLAYER_ANIM_CAST, CAST_ANIM_SEC);
+									RequestActionAnim(*player, PLAYER_ANIM_CAST, CAST_ANIM_SEC);
 
 									// 自動確認用。書式は固定(05)。スロットは人間向けの番号。
 									aq::StartupMarkf("[md] cast: magic=%s shape=%s slot=%d mp=%d",
@@ -463,7 +463,7 @@ namespace app
 						intent->serial     = NextSerial(intent->serial);
 
 						stats->meleeCooldown = melee.cooldown;
-						StartActionAnim(*player, PLAYER_ANIM_ATTACK, ATTACK_ANIM_SEC);
+						RequestActionAnim(*player, PLAYER_ANIM_ATTACK, ATTACK_ANIM_SEC);
 
 						// 振りの演出(08 A4)。扇(range / angle)の端をなぞる弧で、置き方は Cone の魔法の area と同じ(足元・主人公の向き)。
 						// 再使用待ちの間は上で抜けるので出ない。fx が無ければ何も出さない。
