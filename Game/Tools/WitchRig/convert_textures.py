@@ -10,7 +10,7 @@
   witch_metallic.png・witch_roughness.png(グレースケール)
   witch_normal_gl.png(法線マップ。OpenGL 形式 = 画像の上が +v)
 出力(同じフォルダ):
-  witch_mr.png     … R = metallic・G = roughness・B = 0(エンジンの metallic/roughness マップの並び。
+  witch_mr.png     … R = metallic × METALLIC_SCALE・G = roughness・B = 0(エンジンの metallic/roughness マップの並び。
                      Meshy の witch_metallic_roughness_gltf.png は glTF の並び(G = roughness・B = metallic・R = 255)なので使わない)
   witch_normal.png … witch_normal_gl.png の G を反転した DirectX 形式(画像の下が +v。
                      インスタンス描画のライティング設計 §9.2 の約束)
@@ -26,11 +26,15 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 WITCH = HERE.parent.parent / "Assets" / "modelData" / "Witch"
 
+# 金属度に掛ける倍率。トゥーンの金属のハイライトは metallic × 強さ(ダンジョン全体で 10。宝箱と共通)なので、
+# 魔女の金具が光りすぎないよう魔女の側で下げる(09 §12 G4b。2026-12-14 にユーザーが 0.3 を選んだ)
+METALLIC_SCALE = 0.3
+
 
 def make_mr():
-    """metallic と roughness のグレースケールを、R = metallic・G = roughness・B = 0 にまとめる"""
+    """metallic と roughness のグレースケールを、R = metallic × METALLIC_SCALE・G = roughness・B = 0 にまとめる"""
     with Image.open(WITCH / "witch_metallic.png") as metallic, Image.open(WITCH / "witch_roughness.png") as roughness:
-        m = metallic.convert("L")
+        m = metallic.convert("L").point(lambda v: int(round(v * METALLIC_SCALE)))
         r = roughness.convert("L")
         if m.size != r.size:
             raise ValueError("metallic と roughness の大きさが違います: %s / %s" % (m.size, r.size))

@@ -40,6 +40,7 @@ namespace app
 			static constexpr const char* PLAYER_MODEL_PATH   = "Assets/modelData/Witch/witch_rigged.fbx";
 			static constexpr const char* PLAYER_TEXTURE_PATH = "Assets/modelData/Witch/witch_albedo.png";
 			static constexpr const char* PLAYER_MR_PATH      = "Assets/modelData/Witch/witch_mr.png";
+			static constexpr const char* PLAYER_NORMAL_PATH  = "Assets/modelData/Witch/witch_normal.png";   // DirectX の向き(convert_textures.py)
 			static constexpr const char* PLAYER_IDLE_PATH    = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Idle";
 			static constexpr const char* PLAYER_WALK_PATH    = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Walk";
 			static constexpr const char* PLAYER_RUN_PATH     = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Run";
@@ -927,6 +928,7 @@ namespace app
 				skeletalMesh->SetShaderType(aq::graphics::SkeletalMesh::ShaderType::SkeletalPBRLit);
 				skeletalMesh->SetModelLocalMatrix(aq::math::Matrix4x4::Identity);   // ufbx が左手系 Y 上に直す。既定の Z 上の補正はかけない
 				skeletalMesh->SetMetallicRoughnessPath(PLAYER_MR_PATH);
+				skeletalMesh->SetNormalMapPath(PLAYER_NORMAL_PATH);
 				skeletalMesh->SetModelPath(PLAYER_MODEL_PATH, PLAYER_TEXTURE_PATH);
 				skeletalMesh->GetSkeletalMesh()->SetCastShadow(true);
 				skeletalMesh->GetSkeletalMesh()->SetReceiveShadow(true);
