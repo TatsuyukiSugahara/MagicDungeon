@@ -3,9 +3,10 @@
 #include "UI/UIObject.h"
 #include "UI/Component/UICanvasComponent.h"
 #include "UI/Component/UICircleGaugeComponent.h"
-#include "UI/Component/UIImageComponent.h"
+#include "UI/Component/UINineSliceComponent.h"
 #include "UI/Component/UITextComponent.h"
 #include "UI/Component/UITransformComponent.h"
+#include "UI/Component/UIWaveGaugeComponent.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -17,25 +18,52 @@ namespace app
 	{
 		namespace
 		{
-			/** スロット 1 つの大きさ [px](レイアウト JSON の SlotFrame と同じ値) */
-			static const aq::math::Vector2 SLOT_SIZE = { 220.0f, 90.0f };
+			/** 遅れて減る分(11 §4.2): 下がってから動かし始めるまでの待ち [秒] と、下げる速さ [ゲージ全体に対する割合 / 秒] */
+			static constexpr float GAUGE_TRAIL_WAIT_SECONDS = 0.5f;
+			static constexpr float GAUGE_TRAIL_DROP_RATE    = 0.6f;
 
-			/** 枠の太さ [px]。選択中は太くし、枠ごと少し大きくする(04 §2「選択中は太枠」) */
-			static constexpr float SLOT_BORDER          = 3.0f;
-			static constexpr float SLOT_BORDER_SELECTED = 8.0f;
-			static constexpr float SLOT_SELECTED_GROW   = 12.0f;
+			/**
+			 * 回復のなめらかさ(11 §4.2): 表示の値が本当の値へ近づく速さ [1 / 秒](差が毎秒 e^-速さ 倍に縮む)と、
+			 * これより近づいたら合わせる差
+			 */
+			static constexpr float GAUGE_RISE_SPEED = 6.0f;
+			static constexpr float GAUGE_RISE_SNAP  = 0.001f;
 
-			/** 空のスロットの枠の色と、選んでいないスロットの枠の濃さ(属性色に掛ける) */
-			static const aq::math::Vector4 SLOT_EMPTY_COLOR    = { 0.45f, 0.45f, 0.45f, 1.0f };
-			static constexpr float         SLOT_UNSELECTED_RATE = 0.7f;
+			/** 空のスロットの枠の色(選んでいない枠の color に掛ける。11 §4.4) */
+			static const aq::math::Vector4 SLOT_EMPTY_COLOR = { 0.45f, 0.45f, 0.45f, 1.0f };
 
-			/** 魔法名の色(通常・MP が足りない・空) */
+			/** 選んでいないスロットの魔法名の色(通常・MP が足りない・空) */
 			static const aq::math::Vector4 SLOT_NAME_COLOR       = { 1.0f, 1.0f, 1.0f, 1.0f };
 			static const aq::math::Vector4 SLOT_NAME_LACK_COLOR  = { 1.0f, 0.3f, 0.3f, 1.0f };
 			static const aq::math::Vector4 SLOT_NAME_EMPTY_COLOR = { 0.6f, 0.6f, 0.6f, 1.0f };
 
+			/** 選択中のスロットの魔法名の色(地が真鍮色なので暗くする。11 §4.4) */
+			static const aq::math::Vector4 SLOT_NAME_SELECTED_COLOR       = { 0.10f, 0.08f, 0.06f, 1.0f };
+			static const aq::math::Vector4 SLOT_NAME_SELECTED_LACK_COLOR  = { 0.55f, 0.05f, 0.05f, 1.0f };
+			static const aq::math::Vector4 SLOT_NAME_SELECTED_EMPTY_COLOR = { 0.35f, 0.33f, 0.30f, 1.0f };
+
 			/** 空のスロットに出す文字(atlas に U+2212 の「−」が無いので ASCII のハイフン) */
 			static const char* SLOT_EMPTY_TEXT = "-";
+
+
+			/** 割合を [0, 1] で求める。分母が 0 以下なら 0 */
+			float Ratio(const int32_t value, const int32_t maxValue)
+			{
+				return (maxValue > 0) ? std::clamp(static_cast<float>(value) / static_cast<float>(maxValue), 0.0f, 1.0f) : 0.0f;
+			}
+
+
+			/** 波ゲージに塗りの割合と時間を書く */
+			void WriteWaveGauge(aq::ui::UIObject* object, const float fill, const float trail, const float time)
+			{
+				if (!object) { return; }
+
+				if (auto* gauge = object->GetComponent<aq::ui::UIWaveGaugeComponent>()) {
+					gauge->fillAmount  = fill;
+					gauge->trailAmount = trail;
+					gauge->time        = time;
+				}
+			}
 		}
 
 
@@ -46,21 +74,23 @@ namespace app
 		{
 			levelText_   = Resolve(FindHandle("LevelText"));
 			hpBarFill_   = Resolve(FindHandle("HpBarFill"));
-			hpText_      = Resolve(FindHandle("HpText"));
 			mpBarFill_   = Resolve(FindHandle("MpBarFill"));
-			mpText_      = Resolve(FindHandle("MpText"));
 			expBarFill_  = Resolve(FindHandle("ExpBarFill"));
-			expText_     = Resolve(FindHandle("ExpText"));
 			promptText_  = Resolve(FindHandle("Prompt"));
 			chestGaugeBack_ = Resolve(FindHandle("ChestGaugeBack"));
 			chestGauge_     = Resolve(FindHandle("ChestGauge"));
-			shownStatus_ = { -1, -1, -1, -1, -1, -1, -1 };
+			shownLevel_  = -1;
+			hpGauge_     = TrailGauge();
+			mpGauge_     = TrailGauge();
+			expGauge_    = TrailGauge();
+			hasStatus_   = false;
+			gaugeTime_   = 0.0f;
 			shownPrompt_.clear();
 
 			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 				const std::string index = std::to_string(i);
 				slotFrames_[i]    = Resolve(FindHandle("SlotFrame" + index));
-				slotInners_[i]    = Resolve(FindHandle("SlotInner" + index));
+				slotFrameSels_[i] = Resolve(FindHandle("SlotFrameSel" + index));
 				slotNames_[i]     = Resolve(FindHandle("SlotName" + index));
 				slotDims_[i]      = Resolve(FindHandle("SlotDim" + index));
 				slotCooldowns_[i] = Resolve(FindHandle("SlotCool" + index));
@@ -96,66 +126,72 @@ namespace app
 
 		void HudScreen::SetHud(const HudStatus& status)
 		{
-			// レベル
-			if (status.level != shownStatus_.level && levelText_) {
+			// レベル(数字だけ)
+			if (status.level != shownLevel_ && levelText_) {
 				if (auto* text = levelText_->GetComponent<aq::ui::UITextComponent>()) {
-					text->content = "Lv " + std::to_string(status.level);
+					text->content = std::to_string(status.level);
+				}
+				shownLevel_ = status.level;
+			}
+
+			// 割合。経験値は今のレベルの必要量に対する割合で、最大レベルは満タン。
+			const float hpFill  = Ratio(status.hp, status.maxHp);
+			const float mpFill  = Ratio(status.mp, status.maxMp);
+			const float expFill = (status.nextExp <= 0) ? 1.0f : Ratio(status.exp, status.nextExp);
+
+			// 遅れて減る分と回復のなめらかさ(11 §4.2)。最初は表示 = 本当の値(0 から伸びて見えないように)。
+			// 下がったら表示をすぐ下げて待ちを始め直す(trail は残す)。上がったら Tick で表示をなめらかに近づける。
+			TrailGauge* gauges[3] = { &hpGauge_, &mpGauge_, &expGauge_ };
+			const float targets[3] = { hpFill, mpFill, expFill };
+			for (int32_t i = 0; i < 3; ++i) {
+				TrailGauge& gauge = *gauges[i];
+				gauge.target = targets[i];
+				if (!hasStatus_) {
+					gauge.fill  = gauge.target;
+					gauge.trail = gauge.target;
+					gauge.wait  = 0.0f;
+				} else if (gauge.target < gauge.fill) {
+					gauge.fill = gauge.target;
+					gauge.wait = GAUGE_TRAIL_WAIT_SECONDS;
+				}
+				gauge.trail = std::max(gauge.trail, gauge.fill);
+			}
+			hasStatus_ = true;
+		}
+
+
+		void HudScreen::Tick(const float dt)
+		{
+			gaugeTime_ += dt;
+
+			// 回復: 表示を本当の値へ指数的に近づける(十分近づいたら合わせる)。
+			const float rise = 1.0f - std::exp(-GAUGE_RISE_SPEED * dt);
+			TrailGauge* all[3] = { &hpGauge_, &mpGauge_, &expGauge_ };
+			for (TrailGauge* gauge : all) {
+				if (gauge->fill < gauge->target) {
+					gauge->fill += (gauge->target - gauge->fill) * rise;
+					if (gauge->target - gauge->fill < GAUGE_RISE_SNAP) { gauge->fill = gauge->target; }
 				}
 			}
 
-			// HP
-			if (status.hp != shownStatus_.hp || status.maxHp != shownStatus_.maxHp) {
-				if (hpBarFill_) {
-					if (auto* image = hpBarFill_->GetComponent<aq::ui::UIImageComponent>()) {
-						// 塗りは右向き(幅)にだけ効く(04 §4)ので、左から右へ減る。
-						image->fillAmount = (status.maxHp > 0)
-						                  ? std::clamp(static_cast<float>(status.hp) / static_cast<float>(status.maxHp), 0.0f, 1.0f)
-						                  : 0.0f;
-					}
+			// 遅れて減る分(HP・MP): 待ちを消費してから、残りの時間で表示の値まで下げる。
+			TrailGauge* gauges[2] = { &hpGauge_, &mpGauge_ };
+			for (TrailGauge* gauge : gauges) {
+				float remaining = dt;
+				if (gauge->wait > 0.0f) {
+					const float used = std::min(gauge->wait, remaining);
+					gauge->wait -= used;
+					remaining   -= used;
 				}
-				if (hpText_) {
-					if (auto* text = hpText_->GetComponent<aq::ui::UITextComponent>()) {
-						text->content = "HP " + std::to_string(status.hp) + "/" + std::to_string(status.maxHp);
-					}
+				if (remaining > 0.0f && gauge->trail > gauge->fill) {
+					gauge->trail = std::max(gauge->fill, gauge->trail - GAUGE_TRAIL_DROP_RATE * remaining);
 				}
+				gauge->trail = std::max(gauge->trail, gauge->fill);
 			}
 
-			// MP
-			if (status.mp != shownStatus_.mp || status.maxMp != shownStatus_.maxMp) {
-				if (mpBarFill_) {
-					if (auto* image = mpBarFill_->GetComponent<aq::ui::UIImageComponent>()) {
-						image->fillAmount = (status.maxMp > 0)
-						                  ? std::clamp(static_cast<float>(status.mp) / static_cast<float>(status.maxMp), 0.0f, 1.0f)
-						                  : 0.0f;
-					}
-				}
-				if (mpText_) {
-					if (auto* text = mpText_->GetComponent<aq::ui::UITextComponent>()) {
-						text->content = "MP " + std::to_string(status.mp) + "/" + std::to_string(status.maxMp);
-					}
-				}
-			}
-
-			// 経験値(今のレベルの必要量に対する割合。最大レベルは満タンで「MAX」)
-			if (status.exp != shownStatus_.exp || status.nextExp != shownStatus_.nextExp) {
-				const bool isMax = status.nextExp <= 0;
-				if (expBarFill_) {
-					if (auto* image = expBarFill_->GetComponent<aq::ui::UIImageComponent>()) {
-						image->fillAmount = isMax
-						                  ? 1.0f
-						                  : std::clamp(static_cast<float>(status.exp) / static_cast<float>(status.nextExp), 0.0f, 1.0f);
-					}
-				}
-				if (expText_) {
-					if (auto* text = expText_->GetComponent<aq::ui::UITextComponent>()) {
-						text->content = isMax
-						              ? std::string("EXP MAX")
-						              : "EXP " + std::to_string(status.exp) + "/" + std::to_string(status.nextExp);
-					}
-				}
-			}
-
-			shownStatus_ = status;
+			WriteWaveGauge(hpBarFill_, hpGauge_.fill, hpGauge_.trail, gaugeTime_);
+			WriteWaveGauge(mpBarFill_, mpGauge_.fill, mpGauge_.trail, gaugeTime_);
+			WriteWaveGauge(expBarFill_, expGauge_.fill, expGauge_.fill, gaugeTime_);   // 経験値は遅れて減る分を持たない
 		}
 
 
@@ -168,27 +204,20 @@ namespace app
 				const bool     selected = (i == selectedSlot);
 				const bool     cooling  = slot.hasMagic && slot.cooldown > 0.0f;
 
-				// 枠: 属性色(空は灰)。選択中は枠ごと大きくし、内側を小さくして太枠に見せる。選んでいない枠は少し暗くする。
-				const float grow   = selected ? SLOT_SELECTED_GROW : 0.0f;
-				const float border = selected ? SLOT_BORDER_SELECTED : SLOT_BORDER;
+				// 枠: 選んでいない枠(属性色を掛ける。空は灰)と選択中の枠(真鍮で塗った地)を active で出し分ける(11 §4.4)。
 				if (slotFrames_[i]) {
 					if (auto* transform = slotFrames_[i]->GetComponent<aq::ui::UITransformComponent>()) {
-						transform->sizeDelta = { SLOT_SIZE.x + grow, SLOT_SIZE.y + grow };
+						transform->active = !selected;
 					}
-					if (auto* image = slotFrames_[i]->GetComponent<aq::ui::UIImageComponent>()) {
+					if (auto* nineSlice = slotFrames_[i]->GetComponent<aq::ui::UINineSliceComponent>()) {
 						aq::math::Vector4 color = slot.hasMagic ? slot.color : SLOT_EMPTY_COLOR;
-						if (!selected) {
-							color.x *= SLOT_UNSELECTED_RATE;
-							color.y *= SLOT_UNSELECTED_RATE;
-							color.z *= SLOT_UNSELECTED_RATE;
-						}
-						color.w     = 1.0f;
-						image->color = color;
+						color.w          = 1.0f;
+						nineSlice->color = color;
 					}
 				}
-				if (slotInners_[i]) {
-					if (auto* transform = slotInners_[i]->GetComponent<aq::ui::UITransformComponent>()) {
-						transform->sizeDelta = { SLOT_SIZE.x + grow - border * 2.0f, SLOT_SIZE.y + grow - border * 2.0f };
+				if (slotFrameSels_[i]) {
+					if (auto* transform = slotFrameSels_[i]->GetComponent<aq::ui::UITransformComponent>()) {
+						transform->active = selected;
 					}
 				}
 
@@ -200,17 +229,23 @@ namespace app
 							text->content      = name;
 							shownSlotNames_[i] = name;
 						}
-						text->color = !slot.hasMagic ? SLOT_NAME_EMPTY_COLOR
-						            : slot.lackMp    ? SLOT_NAME_LACK_COLOR
-						                             : SLOT_NAME_COLOR;
+						// 選択中は地が明るいので暗い色にする。
+						if (selected) {
+							text->color = !slot.hasMagic ? SLOT_NAME_SELECTED_EMPTY_COLOR
+							            : slot.lackMp    ? SLOT_NAME_SELECTED_LACK_COLOR
+							                             : SLOT_NAME_SELECTED_COLOR;
+						} else {
+							text->color = !slot.hasMagic ? SLOT_NAME_EMPTY_COLOR
+							            : slot.lackMp    ? SLOT_NAME_LACK_COLOR
+							                             : SLOT_NAME_COLOR;
+						}
 					}
 				}
 
 				// 再使用待ち: 暗幕と残り秒数(小数 1 桁。0.0 と出さないよう 0.1 秒単位で切り上げる)。
 				if (slotDims_[i]) {
 					if (auto* transform = slotDims_[i]->GetComponent<aq::ui::UITransformComponent>()) {
-						transform->active    = cooling;
-						transform->sizeDelta = { SLOT_SIZE.x + grow, SLOT_SIZE.y + grow };
+						transform->active = cooling;
 					}
 				}
 				if (slotCooldowns_[i]) {

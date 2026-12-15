@@ -253,8 +253,9 @@ namespace app
 			 * 頭上の文字は、メインカメラを写した Camera に Update() を呼んで、このフレームのカメラ位置の行列で投影する
 			 * (メインカメラの行列は CameraManager::UpdateAll まで 1 フレーム前のまま。04 §2)。
 			 * 宝箱の長押しゲージは、届く宝箱を数えている間だけ宝箱の上に出す。魔法メニューを開いている間(menuOpen)は隠す(10 §2.3)。
+			 * gaugeDt は波ゲージの時間と遅れて減る分を進める秒数(ゲームを止めている間は 0。11 §4.3)。
 			 */
-			void UpdateHud(HudScreen& hud, const ecs::DungeonSessionComponent& session, const bool menuOpen)
+			void UpdateHud(HudScreen& hud, const ecs::DungeonSessionComponent& session, const bool menuOpen, const float gaugeDt)
 			{
 				auto& context = aq::ecs::EntityContext::Get();
 
@@ -273,6 +274,7 @@ namespace app
 					               : 0;
 					hud.SetHud(status);
 				}
+				hud.Tick(gaugeDt);
 
 				// スロット欄(04 §2)。
 				const auto* magicInventory = context.GetComponent<ecs::MagicInventoryComponent>(session.playerHandle);
@@ -709,7 +711,8 @@ namespace app
 				UpdateMagicMenu(flow, *session);
 				if (!menuOpen_) { elapsed_ += dt; }
 				if (auto* hud = dynamic_cast<HudScreen*>(screens.Top())) {
-					UpdateHud(*hud, *session, menuOpen_);
+					// 魔法メニューを開いたフレームは Push の反映待ちで Top がまだ HUD なので、ここで止める(11 §4.3)。
+					UpdateHud(*hud, *session, menuOpen_, menuOpen_ ? 0.0f : dt);
 					hud->SetNotifications(notifications_, notificationCount_);
 				}
 			}
