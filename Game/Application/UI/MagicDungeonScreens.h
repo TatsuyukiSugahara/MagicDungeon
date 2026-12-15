@@ -113,7 +113,7 @@ namespace app
 		 * MpBarFill(MP の割合で幅を変える画像)、MpText、ExpBarFill(経験値の割合で幅を変える画像)、ExpText、
 		 * スロット i(0〜2)ごとに SlotFrame{i}(属性色の枠)・SlotInner{i}(枠の内側。選択中は小さくして枠を太く見せる)・
 		 * SlotName{i}・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)、Prompt(画面下の案内)、
-		 * Notice0〜Notice2、Float0〜Float15
+		 * Notice0〜Notice2、Float0〜Float15、ChestGaugeBack・ChestGauge(宝箱の長押しの円形ゲージ。下地と進み。10 §2.3)
 		 */
 		class HudScreen : public aq::ui::UIScreen
 		{
@@ -147,6 +147,10 @@ namespace app
 			/** 画面下の案内(「[Space] 開ける」など)と、出している文字 */
 			aq::ui::UIObject* promptText_ = nullptr;
 			std::string       shownPrompt_;
+
+			/** 宝箱の長押しゲージ(下地と進み。進みは UICircleGaugeComponent の fillAmount を書く) */
+			aq::ui::UIObject* chestGaugeBack_ = nullptr;
+			aq::ui::UIObject* chestGauge_     = nullptr;
 
 			/** 通知欄の行(上から Notice0〜Notice2) */
 			aq::ui::UIObject* notificationTexts_[HUD_NOTIFICATION_COUNT] = {};
@@ -192,6 +196,12 @@ namespace app
 
 			/** 頭上の文字を出す。count 個までをプールの先頭から使い、残りは隠す(プールより多い分は出さない) */
 			void SetFloatingTexts(const HudFloatingText* texts, const int32_t count);
+
+			/**
+			 * 宝箱の長押しゲージを出す / 隠す(10 §2.3)。(u, v) は画面の割合(左上 (0, 0)・右下 (1, 1))で、ゲージの中心。
+			 * fill は [0, 1](進み。上から時計回り)。visible が false なら下地も進みも隠す
+			 */
+			void SetChestGauge(const bool visible, const float u, const float v, const float fill);
 		};
 
 

@@ -207,6 +207,21 @@ namespace app
 				/** このフレームに階段のマスの上で調べたか */
 				bool stairsTriggered = false;
 
+				/**
+				 * 宝箱の長押し開封の状態(10 §2.2)。以下の 4 つは書くのは InteractSystem だけ、読むのは InGameState(ゲージの表示)。
+				 * 長押しを数えている宝箱
+				 */
+				aq::ecs::EntityHandle chestHoldTarget;
+
+				/** 長押しの経過秒 */
+				float chestHoldTime = 0.0f;
+
+				/** true の間は数え始めない(開いた後・メニューのあと。一度離すまで) */
+				bool waitRelease = false;
+
+				/** DualSense のトリガー抵抗を今かけているか(変わったときだけ送るための前回値。10 §2.4) */
+				bool triggerResistOn = false;
+
 
 			public:
 				/** 実行時だけに使うので永続フィールドは無い(02 §3) */

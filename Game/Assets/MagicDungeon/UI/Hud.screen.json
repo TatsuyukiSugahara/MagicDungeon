@@ -314,6 +314,32 @@
             }
         },
         {
+            "name": "ChestGaugeBack",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [120, 120] },
+                "circleGauge": {
+                    "texture": "Assets/MagicDungeon/UI/md_ring.png",
+                    "color": [0, 0, 0, 0.5],
+                    "fillAmount": 1.0,
+                    "startAngle": 0,
+                    "clockwise": 1
+                }
+            }
+        },
+        {
+            "name": "ChestGauge",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [120, 120] },
+                "circleGauge": {
+                    "texture": "Assets/MagicDungeon/UI/md_ring.png",
+                    "color": [1.0, 0.82, 0.3, 1.0],
+                    "fillAmount": 0.0,
+                    "startAngle": 0,
+                    "clockwise": 1
+                }
+            }
+        },
+        {
             "name": "Notice0",
             "components": {
                 "transform": { "active": false, "position": [-480, 160, 0], "sizeDelta": [900, 50] },
