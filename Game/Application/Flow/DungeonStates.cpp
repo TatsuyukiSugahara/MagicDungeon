@@ -110,8 +110,11 @@ namespace app
 			static const char* ATTRIBUTE_TABLE_PATH = "Assets/MagicDungeon/Data/Attribute.json";
 
 			/** 画面下の案内(04 §2。キーは 01 §1 の割り当て) */
-			static const char* PROMPT_OPEN_CHEST = "[Space] 開ける";
+			static const char* PROMPT_OPEN_CHEST = "[Space / R2] 長押しで開ける";
 			static const char* PROMPT_STAIRS     = "[Space] 降りる";
+
+			/** 長押しゲージを置く高さ: 宝箱の位置からの上向きのずれ [m](10 §4) */
+			static constexpr float CHEST_GAUGE_HEIGHT = 1.2f;
 
 			/** スティック上下をカーソル移動として拾うしきい値 */
 			static constexpr float STICK_EDGE = 0.5f;
@@ -249,8 +252,9 @@ namespace app
 			 * HUD に Lv・HP・MP・経験値・スロット欄・画面下の案内と頭上の文字を渡す(02 §7。画面クラスは ECS を読まない)。
 			 * 頭上の文字は、メインカメラを写した Camera に Update() を呼んで、このフレームのカメラ位置の行列で投影する
 			 * (メインカメラの行列は CameraManager::UpdateAll まで 1 フレーム前のまま。04 §2)。
+			 * 宝箱の長押しゲージは、届く宝箱を数えている間だけ宝箱の上に出す。魔法メニューを開いている間(menuOpen)は隠す(10 §2.3)。
 			 */
-			void UpdateHud(HudScreen& hud, const ecs::DungeonSessionComponent& session)
+			void UpdateHud(HudScreen& hud, const ecs::DungeonSessionComponent& session, const bool menuOpen)
 			{
 				auto& context = aq::ecs::EntityContext::Get();
 
@@ -280,11 +284,13 @@ namespace app
 				}
 
 				// 画面下の案内。InteractSystem と同じ条件(ecs::FindInteractTarget)で、調べる入力が何に効くかを出す。
-				const char* prompt = "";
+				const char*           prompt         = "";
+				aq::ecs::EntityHandle gaugeChest;
 				if (const auto* transform = context.GetComponent<aq::ecs::TransformComponent>(session.playerHandle)) {
 					const ecs::InteractQuery query = ecs::FindInteractTarget(session, transform->position.x, transform->position.z);
 					if (query.target == ecs::InteractTarget::Chest) {
-						prompt = PROMPT_OPEN_CHEST;
+						prompt     = PROMPT_OPEN_CHEST;
+						gaugeChest = query.chest;
 					} else if (query.target == ecs::InteractTarget::Stairs) {
 						prompt = PROMPT_STAIRS;
 					}
@@ -294,10 +300,29 @@ namespace app
 				HudFloatingText texts[HUD_FLOATING_TEXT_COUNT];
 				int32_t             count = 0;
 
+				bool gaugeVisible = false;
+
 				const aq::Camera* mainCamera = aq::CameraManager::Get().GetCamera(aq::CameraType::Main);
 				if (mainCamera != nullptr) {
 					aq::Camera camera = *mainCamera;
 					camera.Update();
+
+					// 宝箱の長押しゲージ。数えている宝箱が、今届いている宝箱のときだけ出す(InteractSystem の状態を読むだけ)。
+					const auto* interact = context.GetComponent<ecs::InteractComponent>(session.playerHandle);
+					if (!menuOpen && interact != nullptr && context.IsValid(gaugeChest)
+					    && interact->chestHoldTime > 0.0f && interact->chestHoldTarget == gaugeChest) {
+						if (const auto* chestTransform = context.GetComponent<aq::ecs::TransformComponent>(gaugeChest)) {
+							aq::math::Vector3 gaugePosition = chestTransform->position;
+							gaugePosition.y += CHEST_GAUGE_HEIGHT;
+
+							float u = 0.0f;
+							float v = 0.0f;
+							if (ProjectToViewport(camera, gaugePosition, u, v)) {
+								hud.SetChestGauge(true, u, v, interact->chestHoldTime / ecs::CHEST_HOLD_SECONDS);
+								gaugeVisible = true;
+							}
+						}
+					}
 
 					aq::ecs::Foreach<ecs::FloatingTextComponent>([&](const aq::ecs::Entity&, ecs::FloatingTextComponent* text)
 						{
@@ -312,6 +337,7 @@ namespace app
 						});
 				}
 				hud.SetFloatingTexts(texts, count);
+				if (!gaugeVisible) { hud.SetChestGauge(false, 0.0f, 0.0f, 0.0f); }
 			}
 		}
 
@@ -536,6 +562,15 @@ namespace app
 		}
 
 
+		void InGameState::OnExit(DungeonFlow& /*flow*/)
+		{
+			// クリア / ゲームオーバー / タイトルへ戻るときに、トリガーを硬いまま残さない(10 §2.4)。
+			auto& input = GameInput::Get();
+			input.SetTriggerResistance(aq::hid::PadAxis::LTrigger, 0.0f, 0.0f);
+			input.SetTriggerResistance(aq::hid::PadAxis::RTrigger, 0.0f, 0.0f);
+		}
+
+
 		void InGameState::UpdateNotifications(const ecs::DungeonSessionComponent& session, const float dt)
 		{
 			// 1. 時間切れの行を除く(古い順を保って詰める)。
@@ -674,7 +709,7 @@ namespace app
 				UpdateMagicMenu(flow, *session);
 				if (!menuOpen_) { elapsed_ += dt; }
 				if (auto* hud = dynamic_cast<HudScreen*>(screens.Top())) {
-					UpdateHud(*hud, *session);
+					UpdateHud(*hud, *session, menuOpen_);
 					hud->SetNotifications(notifications_, notificationCount_);
 				}
 			}

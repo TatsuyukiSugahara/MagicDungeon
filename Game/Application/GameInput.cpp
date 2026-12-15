@@ -33,6 +33,14 @@ namespace app
 	}
 
 
+	float GameInput::GetTriggerMax(uint32_t padIndex) const
+	{
+		const float left  = aq::hid::GetPadAxis(padIndex, aq::hid::PadAxis::LTrigger);
+		const float right = aq::hid::GetPadAxis(padIndex, aq::hid::PadAxis::RTrigger);
+		return (left > right) ? left : right;
+	}
+
+
 	void GameInput::SetupMaps()
 	{
 		using namespace aq::hid;
@@ -69,6 +77,7 @@ namespace app
 		keyboardMap_.Bind(GameAction::CastMagic,    BindMouse(MouseButton::Right));
 		keyboardMap_.Bind(GameAction::Menu,         BindKey(KeyBoardType::Escape));
 		keyboardMap_.Bind(GameAction::Walk,         BindKey(KeyBoardType::Shift));   // 押している間は歩く(09 §12 段4-4)
+		keyboardMap_.Bind(GameAction::OpenChest,    BindKey(KeyBoardType::Space));   // 宝箱の長押し(パッドは R2 / L2 を GetTriggerMax で読む。10 §2.1)
 		keyboardMap_.Bind(GameAction::Attack,       BindPad(PadButton::X));
 		keyboardMap_.Bind(GameAction::CastMagic,    BindPad(PadButton::B));
 		keyboardMap_.Bind(GameAction::SlotPrev,     BindPad(PadButton::LB));

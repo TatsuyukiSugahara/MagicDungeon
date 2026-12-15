@@ -30,6 +30,9 @@ namespace app
 				/** 調べる(Confirm)を押したフレームか */
 				bool interactTriggered = false;
 
+				/** 宝箱を開ける長押し(Space / R2 / L2)を押している間 true(10 §2.1) */
+				bool chestHeld = false;
+
 				/** 物理攻撃(Attack)を押したフレームか */
 				bool attackTriggered = false;
 

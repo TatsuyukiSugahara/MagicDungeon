@@ -14,6 +14,8 @@ namespace app
 			{
 				/** 歩く(Shift)を押している間の移動の入力の倍率。毎秒 5 m × 0.5 = 2.5 m で歩きのアニメの範囲(3 m 未満)に入る(09 §12 段4-4) */
 				static constexpr float WALK_INPUT_SCALE = 0.5f;
+				/** R2 / L2 をここまで押し込んだら「押している」とする割合(10 §4) */
+				static constexpr float TRIGGER_HOLD_THRESHOLD = 0.6f;
 			}
 
 
@@ -50,8 +52,11 @@ namespace app
 				look.x = std::fmax(-1.0f, std::fmin(1.0f, look.x));
 				look.y = std::fmax(-1.0f, std::fmin(1.0f, look.y));
 
-				// 調べる(Space / パッド A。01 §1 の Confirm)。
+				// 調べる(Space / パッド A。01 §1 の Confirm)。階段だけに使う。
 				const bool interact = input.IsTriggered(GameAction::Confirm);
+
+				// 宝箱の長押し(Space / R2 / L2。10 §2.1)。トリガーは軸の値で見て、バックエンドごとの押した判定の差をなくす。
+				const bool chestHeld = input.IsPressed(GameAction::OpenChest) || input.GetTriggerMax() >= TRIGGER_HOLD_THRESHOLD;
 
 				// 物理攻撃(Enter / マウス左 / パッド X)と魔法(G / マウス右 / パッド B)。
 				const bool attack = input.IsTriggered(GameAction::Attack);
@@ -72,6 +77,7 @@ namespace app
 						playerInput->move              = move;
 						playerInput->look              = look;
 						playerInput->interactTriggered = interact;
+						playerInput->chestHeld         = chestHeld;
 						playerInput->attackTriggered   = attack;
 						playerInput->castTriggered     = cast;
 						playerInput->slotSelect        = slotSelect;

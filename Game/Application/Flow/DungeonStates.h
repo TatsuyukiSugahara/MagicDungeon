@@ -100,6 +100,7 @@ namespace app
 
 			void OnEnter (DungeonFlow& flow)                 override;
 			void OnUpdate(DungeonFlow& flow, const float dt) override;
+			void OnExit  (DungeonFlow& flow)                 override;
 
 
 		private:

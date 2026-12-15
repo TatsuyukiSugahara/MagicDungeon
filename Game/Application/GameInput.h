@@ -17,6 +17,9 @@ namespace app
 		bool IsLongPress(GameAction action, float threshold = 0.5f) const { return vpad_.IsLongPress(action, threshold); }
 		aq::math::Vector2 GetStick(GameAction action) const          { return vpad_.GetStick(action);               }
 
+		/** L2 / R2 の押し込み量の大きい方 [0, 1](どちらで押しても同じに扱うため。10 §2.1) */
+		float GetTriggerMax(uint32_t padIndex = 0) const;
+
 		// left: 低周波モーター (重い振動)  right: 高周波モーター (細かい振動)  各 [0, 1]
 		void Vibrate     (float left, float right, uint32_t padIndex = 0) { aq::hid::InputManager::Get().Vibrate(padIndex, left, right); }
 		void StopVibration(uint32_t padIndex = 0)                         { aq::hid::InputManager::Get().StopVibration(padIndex);        }
