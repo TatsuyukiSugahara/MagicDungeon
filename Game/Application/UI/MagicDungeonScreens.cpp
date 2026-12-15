@@ -42,6 +42,10 @@ namespace app
 			static const aq::math::Vector4 SLOT_NAME_SELECTED_LACK_COLOR  = { 0.55f, 0.05f, 0.05f, 1.0f };
 			static const aq::math::Vector4 SLOT_NAME_SELECTED_EMPTY_COLOR = { 0.35f, 0.33f, 0.30f, 1.0f };
 
+			/** ゲーム終了の確認のボタンの文字の色(選んでいない方は明るく、選択中は地が真鍮色なので暗くする。11 §6.2) */
+			static const aq::math::Vector4 QUIT_TEXT_COLOR          = { 0.92f, 0.88f, 0.80f, 1.0f };
+			static const aq::math::Vector4 QUIT_TEXT_SELECTED_COLOR = { 0.10f, 0.08f, 0.06f, 1.0f };
+
 			/** 空のスロットに出す文字(atlas に U+2212 の「−」が無いので ASCII のハイフン) */
 			static const char* SLOT_EMPTY_TEXT = "-";
 
@@ -393,6 +397,7 @@ namespace app
 			}
 			hintText_ = Resolve(FindHandle("Hint"));
 			shownHint_.clear();
+			cursor_ = Resolve(FindHandle("Cursor"));
 		}
 
 
@@ -442,9 +447,79 @@ namespace app
 				if (auto* text = hintText_->GetComponent<aq::ui::UITextComponent>()) { text->content = view.hint; }
 				shownHint_ = view.hint;
 			}
+
+			// カーソルの枠は操作中の欄のカーソル行の後ろにだけ置く(11 §5)。行の位置はレイアウト JSON の値を読む。
+			if (cursor_) {
+				aq::ui::UIObject* row = nullptr;
+				if (slotsFocused) {
+					if (view.slotCursor < HUD_SLOT_COUNT) { row = slotRows_[view.slotCursor]; }
+				} else {
+					if (view.ownedCursor < view.ownedCount && view.ownedCursor < MAGIC_MENU_OWNED_COUNT) { row = ownedRows_[view.ownedCursor]; }
+				}
+
+				auto* cursorTransform = cursor_->GetComponent<aq::ui::UITransformComponent>();
+				auto* rowTransform    = row ? row->GetComponent<aq::ui::UITransformComponent>() : nullptr;
+				if (cursorTransform) {
+					cursorTransform->active = (rowTransform != nullptr);
+					if (rowTransform) {
+						cursorTransform->localPosition.x = rowTransform->localPosition.x;
+						cursorTransform->localPosition.y = rowTransform->localPosition.y;
+					}
+				}
+			}
 		}
 
 
+		/************************************/
+
+
+
+
+		/**
+		 * ゲーム終了の確認
+		 */
+		void QuitConfirmScreen::OnEnter()
+		{
+			backs_[QUIT_CURSOR_YES]    = Resolve(FindHandle("YesBack"));
+			backSels_[QUIT_CURSOR_YES] = Resolve(FindHandle("YesBackSel"));
+			texts_[QUIT_CURSOR_YES]    = Resolve(FindHandle("YesText"));
+			backs_[QUIT_CURSOR_NO]     = Resolve(FindHandle("NoBack"));
+			backSels_[QUIT_CURSOR_NO]  = Resolve(FindHandle("NoBackSel"));
+			texts_[QUIT_CURSOR_NO]     = Resolve(FindHandle("NoText"));
+
+			// 最初は「いいえ」(誤って終了しないため。11 §6.1)。
+			SetCursor(QUIT_CURSOR_NO);
+		}
+
+
+		void QuitConfirmScreen::SetCursor(const int32_t index)
+		{
+			for (int32_t i = 0; i < QUIT_CURSOR_COUNT; ++i) {
+				const bool selected = (i == index);
+
+				if (backs_[i]) {
+					if (auto* transform = backs_[i]->GetComponent<aq::ui::UITransformComponent>()) { transform->active = !selected; }
+				}
+				if (backSels_[i]) {
+					if (auto* transform = backSels_[i]->GetComponent<aq::ui::UITransformComponent>()) { transform->active = selected; }
+				}
+				if (texts_[i]) {
+					if (auto* text = texts_[i]->GetComponent<aq::ui::UITextComponent>()) {
+						text->color = selected ? QUIT_TEXT_SELECTED_COLOR : QUIT_TEXT_COLOR;
+					}
+				}
+			}
+		}
+
+
+		/************************************/
+
+
+
+
+		/**
+		 * クリアとゲームオーバー共通のメニュー画面
+		 */
 		void ResultMenuScreen::OnEnter()
 		{
 			items_[MENU_RETRY] = Resolve(FindHandle("MenuRetry"));

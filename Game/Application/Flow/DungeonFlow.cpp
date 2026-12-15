@@ -592,6 +592,7 @@ namespace app
 			screens.Register<HudScreen>     (SCREEN_HUD,      "Assets/MagicDungeon/UI/Hud.screen.json");
 			screens.Register<ClearScreen>   (SCREEN_CLEAR,    "Assets/MagicDungeon/UI/Clear.screen.json");
 			screens.Register<MagicMenuScreen>(SCREEN_MAGIC_MENU, "Assets/MagicDungeon/UI/MagicMenu.screen.json");
+			screens.Register<QuitConfirmScreen>(SCREEN_QUIT_CONFIRM, "Assets/MagicDungeon/UI/QuitConfirm.screen.json");
 			screens.Register<GameOverScreen>(SCREEN_GAMEOVER, "Assets/MagicDungeon/UI/GameOver.screen.json");
 
 			// セッションエンティティ(1 体だけ)。ワールドを作り直しても残し、中身だけ入れ替える(02 §3.1)。

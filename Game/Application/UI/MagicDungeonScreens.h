@@ -17,6 +17,7 @@ namespace app
 		static constexpr const char* SCREEN_CLEAR    = "MDClear";
 		static constexpr const char* SCREEN_GAMEOVER = "MDGameOver";
 		static constexpr const char* SCREEN_MAGIC_MENU = "MDMagicMenu";
+		static constexpr const char* SCREEN_QUIT_CONFIRM = "MDQuitConfirm";
 
 		/** 結果画面のメニュー項目(表示順と一致させる) */
 		static constexpr int32_t MENU_RETRY        = 0;   // もう一度(ローディングへ)
@@ -266,8 +267,9 @@ namespace app
 
 
 		/**
-		 * 魔法メニュー(04 §3)。HUD の上に重ねる。開いている間はゲームが止まる。
-		 * 値は InGameState から SetView で受け取る。要素の名前(レイアウト JSON): SlotRow0〜2、OwnedRow0〜5、Hint
+		 * 魔法メニュー(04 §3。見た目は 11 §5)。HUD の上に重ねる。開いている間はゲームが止まる。
+		 * 値は InGameState から SetView で受け取る。要素の名前(レイアウト JSON): SlotRow0〜2、OwnedRow0〜5、Hint、
+		 * Cursor(操作中の欄のカーソル行の後ろに置く枠)
 		 */
 		class MagicMenuScreen : public aq::ui::UIScreen
 		{
@@ -275,6 +277,7 @@ namespace app
 			aq::ui::UIObject* slotRows_[HUD_SLOT_COUNT]            = {};
 			aq::ui::UIObject* ownedRows_[MAGIC_MENU_OWNED_COUNT]   = {};
 			aq::ui::UIObject* hintText_                            = nullptr;
+			aq::ui::UIObject* cursor_                              = nullptr;
 
 			/** 出している文字(変わったときだけ書き直す) */
 			std::string shownSlotLines_[HUD_SLOT_COUNT];
@@ -284,8 +287,43 @@ namespace app
 		public:
 			void OnEnter() override;
 
-			/** 欄・カーソル・行を更新する。操作中の欄のカーソル行は明るく大きく、ほかは少し暗くする */
+			/**
+			 * 欄・カーソル・行を更新する。操作中の欄のカーソル行は明るく大きく、ほかは少し暗くする。
+			 * カーソルの枠(Cursor)を操作中の欄のカーソル行の位置へ動かす(11 §5)
+			 */
 			void SetView(const MagicMenuView& view);
+		};
+
+
+
+
+		/** ゲーム終了の確認のボタン(11 §6.2。左から順) */
+		static constexpr int32_t QUIT_CURSOR_YES   = 0;   // はい(アプリを終える)
+		static constexpr int32_t QUIT_CURSOR_NO    = 1;   // いいえ(閉じる)
+		static constexpr int32_t QUIT_CURSOR_COUNT = 2;
+
+
+		/**
+		 * ゲーム終了の確認(11 §6.2)。HUD / タイトルの上に重ねる。入力は状態クラス(QuitConfirm)が読み、
+		 * 画面は SetCursor で選択中のボタンを受け取るだけ。
+		 * 要素の名前(レイアウト JSON): YesBack / YesBackSel / YesText、NoBack / NoBackSel / NoText
+		 * (Back は選んでいない枠、BackSel は選択中の枠で、active で出し分ける)
+		 */
+		class QuitConfirmScreen : public aq::ui::UIScreen
+		{
+		private:
+			/** ボタンごとの要素(添字は QUIT_CURSOR_*) */
+			aq::ui::UIObject* backs_[QUIT_CURSOR_COUNT]    = {};
+			aq::ui::UIObject* backSels_[QUIT_CURSOR_COUNT] = {};
+			aq::ui::UIObject* texts_[QUIT_CURSOR_COUNT]    = {};
+
+
+		public:
+			/** 要素を引き、最初のカーソル(いいえ)の見た目にする */
+			void OnEnter() override;
+
+			/** 選択中のボタン(QUIT_CURSOR_*)の枠を真鍮で塗った枠にし、文字を暗い色にする。もう一方は通常の枠と明るい文字 */
+			void SetCursor(const int32_t index);
 		};
 
 

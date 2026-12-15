@@ -1,0 +1,118 @@
+{
+    "name": "MDQuitConfirmRoot",
+    "components": {
+        "transform": { "active": true, "sizeDelta": [1920, 1080] },
+        "canvas": { "resolution": [1920, 1080] }
+    },
+    "children": [
+        {
+            "name": "Dim",
+            "components": {
+                "transform": { "position": [0, 0, 0], "sizeDelta": [1920, 1080] },
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.0, 0.0, 0.0, 0.5] }
+            }
+        },
+        {
+            "name": "Panel",
+            "components": {
+                "transform": { "position": [0, 0, 0], "sizeDelta": [760, 320] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_window.png",
+                    "border": { "left": 32, "right": 32, "top": 32, "bottom": 32 },
+                    "textureSize": [128, 128],
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Message",
+            "components": {
+                "transform": { "position": [0, -60, 0], "sizeDelta": [700, 60] },
+                "text": {
+                    "content": "ゲームを終了しますか?",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 40,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "YesBack",
+            "components": {
+                "transform": { "position": [-170, 70, 0], "sizeDelta": [260, 72] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_button.png",
+                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
+                    "textureSize": [96, 48],
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "YesBackSel",
+            "components": {
+                "transform": { "active": false, "position": [-170, 70, 0], "sizeDelta": [260, 72] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_button_sel.png",
+                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
+                    "textureSize": [96, 48],
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "YesText",
+            "components": {
+                "transform": { "position": [-170, 70, 0], "sizeDelta": [260, 72] },
+                "text": {
+                    "content": "はい",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 34,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [0.92, 0.88, 0.80, 1.0]
+                }
+            }
+        },
+        {
+            "name": "NoBack",
+            "components": {
+                "transform": { "active": false, "position": [170, 70, 0], "sizeDelta": [260, 72] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_button.png",
+                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
+                    "textureSize": [96, 48],
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "NoBackSel",
+            "components": {
+                "transform": { "position": [170, 70, 0], "sizeDelta": [260, 72] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_button_sel.png",
+                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
+                    "textureSize": [96, 48],
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "NoText",
+            "components": {
+                "transform": { "position": [170, 70, 0], "sizeDelta": [260, 72] },
+                "text": {
+                    "content": "いいえ",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 34,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [0.10, 0.08, 0.06, 1.0]
+                }
+            }
+        }
+    ]
+}

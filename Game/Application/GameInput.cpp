@@ -65,8 +65,8 @@ namespace app
 		keyboardMap_.BindStick(GameAction::Move,    BindLStick());
 
 		// マジックダンジョン用(01_ゲームルール設計.md §1)。
-		// KeyBoardType に J / K / Q / E / Tab が無いので、エンジンは変えずに、ある範囲のキーとマウスで割り当てる
-		// (2026-12-07 に決定)。矢印キーはカメラ(視点)に使うので、攻撃と魔法はキー(Enter / G)とマウスのボタンを併用する。
+		// KeyBoardType に J / K / Q / E が無いので、エンジンは変えずに、ある範囲のキーとマウスで割り当てる
+		// (2026-12-07 に決定。Tab は後でエンジンに足した。11 §1)。矢印キーはカメラ(視点)に使うので、攻撃と魔法はキー(Enter / G)とマウスのボタンを併用する。
 		// スロットの前後切り替え(SlotPrev / SlotNext)のキーは P4 で決める(今はパッドだけ)。
 		keyboardMap_.Bind(GameAction::Slot1,        BindKey(KeyBoardType::Num1));
 		keyboardMap_.Bind(GameAction::Slot2,        BindKey(KeyBoardType::Num2));
@@ -76,6 +76,7 @@ namespace app
 		keyboardMap_.Bind(GameAction::CastMagic,    BindKey(KeyBoardType::G));
 		keyboardMap_.Bind(GameAction::CastMagic,    BindMouse(MouseButton::Right));
 		keyboardMap_.Bind(GameAction::Menu,         BindKey(KeyBoardType::Escape));
+		keyboardMap_.Bind(GameAction::MagicMenu,    BindKey(KeyBoardType::Tab));      // 魔法メニュー(11 §5)
 		keyboardMap_.Bind(GameAction::Walk,         BindKey(KeyBoardType::Shift));   // 押している間は歩く(09 §12 段4-4)
 		keyboardMap_.Bind(GameAction::OpenChest,    BindKey(KeyBoardType::Space));   // 宝箱の長押し(パッドは R2 / L2 を GetTriggerMax で読む。10 §2.1)
 		keyboardMap_.Bind(GameAction::Attack,       BindPad(PadButton::X));
@@ -83,6 +84,7 @@ namespace app
 		keyboardMap_.Bind(GameAction::SlotPrev,     BindPad(PadButton::LB));
 		keyboardMap_.Bind(GameAction::SlotNext,     BindPad(PadButton::RB));
 		keyboardMap_.Bind(GameAction::Menu,         BindPad(PadButton::Start));
+		keyboardMap_.Bind(GameAction::MagicMenu,    BindPad(PadButton::Y));
 
 		gamepadMap_.Bind(GameAction::MoveLeft,     BindPad(PadButton::DLeft));
 		gamepadMap_.Bind(GameAction::MoveRight,    BindPad(PadButton::DRight));
@@ -98,5 +100,6 @@ namespace app
 		gamepadMap_.Bind(GameAction::SlotPrev,     BindPad(PadButton::LB));
 		gamepadMap_.Bind(GameAction::SlotNext,     BindPad(PadButton::RB));
 		gamepadMap_.Bind(GameAction::Menu,         BindPad(PadButton::Start));
+		gamepadMap_.Bind(GameAction::MagicMenu,    BindPad(PadButton::Y));
 	}
 }

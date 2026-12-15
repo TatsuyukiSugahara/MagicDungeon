@@ -1,5 +1,6 @@
 #pragma once
 #include "Flow/DungeonFlow.h"
+#include "Flow/QuitConfirm.h"
 #include "Data/AttributeTable.h"
 #include "Data/DungeonData.h"
 #include "Data/EnemyTable.h"
@@ -23,9 +24,15 @@ namespace app
 
 		/**
 		 * タイトル。入るときに前のワールドを壊す(02 §8.3)。決定入力でローディングへ遷移する。
+		 * Menu でゲーム終了の確認を出す(11 §6)。確認を扱ったフレームは決定入力でゲームを始めない。
 		 */
 		class TitleState : public IDungeonState
 		{
+		private:
+			/** ゲーム終了の確認(タイトルには止めるものが無いので、ゲームは止めない) */
+			QuitConfirm quitConfirm_;
+
+
 		public:
 			const char* GetName() const override { return "Title"; }
 
@@ -91,7 +98,10 @@ namespace app
 			uint8_t   menuOwnedCursor_ = 0;
 			float prevStickY_      = 0.0f;   // スティック上下のエッジ検出用
 
-			/** かかった時間 [秒]。魔法メニューを開いている間は数えない(クリア画面に出す) */
+			/** ゲーム終了の確認(11 §6)。開いている間は一時停止(SetGameplayPaused)。開閉とカーソルは QuitConfirm が持つ */
+			QuitConfirm quitConfirm_;
+
+			/** かかった時間 [秒]。魔法メニューかゲーム終了の確認を開いている間は数えない(クリア画面に出す) */
 			float elapsed_ = 0.0f;
 
 
@@ -108,8 +118,16 @@ namespace app
 			void UpdateNotifications(const ecs::DungeonSessionComponent& session, const float dt);
 
 			/**
+			 * ゲーム終了の確認を処理する(11 §6.3)。UpdateMagicMenu の前に呼ぶ。魔法メニューを開いているときは何もせず false、
+			 * 結果が出た後(resultDecided)は開かない。
+			 * @return このフレームに確認を扱ったか。true のフレームは UpdateMagicMenu を呼ばない
+			 */
+			bool UpdateQuitConfirm(DungeonFlow& flow, const bool resultDecided);
+
+			/**
 			 * 魔法メニューの開閉・カーソル・決定・外すを処理して画面を更新する(メインスレッド。02 §7)。
-			 * `Menu` の処理はここの 1 か所だけ(1 回の押下で 1 段だけ進む)。スロットの書き換えは rules:: を呼ぶだけ
+			 * `MagicMenu` で開く。中では `MagicMenu` と `Menu` のどちらも「戻る / 閉じる」に効く(11 §5)。
+			 * 開閉と戻るの処理はここの 1 か所だけ(1 回の押下で 1 段だけ進む)。スロットの書き換えは rules:: を呼ぶだけ
 			 */
 			void UpdateMagicMenu(DungeonFlow& flow, const ecs::DungeonSessionComponent& session);
 		};

@@ -460,9 +460,9 @@
             "components": {
                 "transform": { "position": [0, 490, 0], "sizeDelta": [1800, 60] },
                 "text": {
-                    "content": "WASD: 移動 / 矢印キー: 視点 / Enter: 攻撃 / G: 魔法 / 1〜3: スロット / Space長押し: 開ける",
+                    "content": "WASD: 移動 / 矢印キー: 視点 / Enter: 攻撃 / G: 魔法 / 1〜3: スロット / Space長押し: 開ける / Tab: 魔法メニュー / Esc: 終了",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 32,
+                    "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",
                     "color": [1.0, 1.0, 1.0, 0.95]
