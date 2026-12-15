@@ -1,0 +1,259 @@
+{
+  "chains": [
+    {
+      "root": "Hair.L.1",
+      "stiffness": 0.9,
+      "drag": 0.25,
+      "gravityPower": 0.1,
+      "hitRadius": 0.04,
+      "moveInfluence": 0.35
+    },
+    {
+      "root": "Hair.R.1",
+      "stiffness": 0.9,
+      "drag": 0.25,
+      "gravityPower": 0.1,
+      "hitRadius": 0.04,
+      "moveInfluence": 0.35
+    },
+    {
+      "root": "HairSide.L.1",
+      "stiffness": 1.0,
+      "drag": 0.35,
+      "gravityPower": 0.2,
+      "hitRadius": 0.02,
+      "moveInfluence": 0.4
+    },
+    {
+      "root": "HairSide.R.1",
+      "stiffness": 1.0,
+      "drag": 0.35,
+      "gravityPower": 0.2,
+      "hitRadius": 0.02,
+      "moveInfluence": 0.4
+    },
+    {
+      "root": "Robe.B.1",
+      "stiffness": 2.0,
+      "drag": 0.4,
+      "gravityPower": 0.05,
+      "hitRadius": 0.04,
+      "moveInfluence": 0.25
+    },
+    {
+      "root": "Robe.BL.1",
+      "stiffness": 2.0,
+      "drag": 0.4,
+      "gravityPower": 0.05,
+      "hitRadius": 0.04,
+      "moveInfluence": 0.25
+    },
+    {
+      "root": "Robe.BR.1",
+      "stiffness": 2.0,
+      "drag": 0.4,
+      "gravityPower": 0.05,
+      "hitRadius": 0.04,
+      "moveInfluence": 0.25
+    },
+    {
+      "root": "Robe.L.1",
+      "stiffness": 2.0,
+      "drag": 0.4,
+      "gravityPower": 0.05,
+      "hitRadius": 0.04,
+      "moveInfluence": 0.25
+    },
+    {
+      "root": "Robe.R.1",
+      "stiffness": 2.0,
+      "drag": 0.4,
+      "gravityPower": 0.05,
+      "hitRadius": 0.04,
+      "moveInfluence": 0.25
+    },
+    {
+      "root": "Robe.FL.1",
+      "stiffness": 2.0,
+      "drag": 0.4,
+      "gravityPower": 0.05,
+      "hitRadius": 0.04,
+      "moveInfluence": 0.25
+    },
+    {
+      "root": "Robe.FR.1",
+      "stiffness": 2.0,
+      "drag": 0.4,
+      "gravityPower": 0.05,
+      "hitRadius": 0.04,
+      "moveInfluence": 0.25
+    },
+    {
+      "root": "HatCharm.Brim.1",
+      "stiffness": 0.5,
+      "drag": 0.2,
+      "gravityPower": 0.4,
+      "hitRadius": 0.01,
+      "moveInfluence": 0.5
+    },
+    {
+      "root": "HatCharm.Tip.1",
+      "stiffness": 0.5,
+      "drag": 0.2,
+      "gravityPower": 0.4,
+      "hitRadius": 0.01,
+      "moveInfluence": 0.5
+    }
+  ],
+  "colliders": [
+    {
+      "bone": "Chest",
+      "offset": [
+        0.0,
+        0.0937,
+        0.0892
+      ],
+      "radius": 0.12,
+      "tail": [
+        0.0,
+        -0.1063,
+        0.0892
+      ]
+    },
+    {
+      "bone": "Chest",
+      "offset": [
+        -0.12,
+        -0.0263,
+        0.1092
+      ],
+      "radius": 0.09,
+      "tail": [
+        -0.12,
+        -0.1863,
+        0.1092
+      ]
+    },
+    {
+      "bone": "Hips",
+      "offset": [
+        -0.13,
+        0.0118,
+        0.1053
+      ],
+      "radius": 0.1,
+      "tail": [
+        -0.17,
+        -0.1095,
+        0.1153
+      ]
+    },
+    {
+      "bone": "Chest",
+      "offset": [
+        0.12,
+        -0.0263,
+        0.1092
+      ],
+      "radius": 0.09,
+      "tail": [
+        0.12,
+        -0.1863,
+        0.1092
+      ]
+    },
+    {
+      "bone": "Hips",
+      "offset": [
+        0.13,
+        0.0118,
+        0.1053
+      ],
+      "radius": 0.1,
+      "tail": [
+        0.17,
+        -0.1095,
+        0.1153
+      ]
+    },
+    {
+      "bone": "Hips",
+      "offset": [
+        0.0,
+        0.0549,
+        0.0688
+      ],
+      "radius": 0.15,
+      "tail": [
+        0.0,
+        -0.146,
+        0.0721
+      ]
+    },
+    {
+      "bone": "Head",
+      "offset": [
+        0.0,
+        0.1016,
+        0.017
+      ],
+      "radius": 0.1
+    },
+    {
+      "bone": "UpperLeg.L",
+      "offset": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.07,
+      "tail": [
+        -0.0,
+        0.4031,
+        -0.0
+      ]
+    },
+    {
+      "bone": "LowerLeg.L",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.06,
+      "tail": [
+        0.0,
+        0.3109,
+        0.0
+      ]
+    },
+    {
+      "bone": "UpperLeg.R",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.07,
+      "tail": [
+        0.0,
+        0.4031,
+        -0.0
+      ]
+    },
+    {
+      "bone": "LowerLeg.R",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "radius": 0.06,
+      "tail": [
+        -0.0,
+        0.3109,
+        0.0
+      ]
+    }
+  ]
+}

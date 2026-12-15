@@ -124,7 +124,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
   破棄が反映されるまでの間(弾は同じフレームの後ろの System、敵は猶予の間)は、どの System もこの印の付いたものを無視する。
   扉の「部屋の敵が全滅」も、倒れた印の無い敵を数える。
 - 見た目は既存の Component を使う。
-  - 主人公: `SkeletalMeshComponent` + `AnimationComponent`(`Assets/modelData/Witch/witch_rigged.fbx` の中のアニメ Idle・Walk・Run・Attack・Cast。09 §12)。
+  - 主人公: `SkeletalMeshComponent` + `AnimationComponent`(`Assets/modelData/Witch/witch_rigged.fbx` の中のアニメ Idle・Walk・Run・Attack・Cast。09 §12)+ `SpringBoneComponent`(髪・ローブ・帽子の飾りの揺れ。設定は `Assets/modelData/Witch/witch_spring.json`。09 §13)。
   - 床と壁: `InstancedStaticMeshComponent` + `InstancedPointListComponent`(床で 1 体、壁で 1 体。全マスを
     インスタンス点として積み、動かないので `BakeStatic` する)。前例は AquaDash の路面
     (`Game/Application/Flow/AquaDashStates.cpp` の路面メッシュ作成)。メッシュは

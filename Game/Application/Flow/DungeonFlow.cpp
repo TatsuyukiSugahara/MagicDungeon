@@ -18,6 +18,8 @@
 #include "Types.h"
 #include "UI/MagicDungeonScreens.h"
 #include "Component/AnimationComponentSystem.h"
+#include "Component/SpringBoneComponentSystem.h"
+#include "Util/SimpleJson.h"
 #include "Component/InstancedPointListComponentSystem.h"
 #include "Component/InstancedStaticMeshComponentSystem.h"
 #include "Component/ParticleComponentSystem.h"
@@ -46,6 +48,7 @@ namespace app
 			static constexpr const char* PLAYER_RUN_PATH     = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Run";
 			static constexpr const char* PLAYER_ATTACK_PATH  = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Attack";
 			static constexpr const char* PLAYER_CAST_PATH    = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Cast";
+			static constexpr const char* PLAYER_SPRING_PATH  = "Assets/modelData/Witch/witch_spring.json";   // 揺れもの(髪・ローブ・帽子の飾り。09 §13)
 
 			/** 床の厚み [m](上面を Y = 0 に置く) */
 			static constexpr float FLOOR_THICKNESS = 0.2f;
@@ -910,6 +913,7 @@ namespace app
 				auto entity = context.CreateEntity<
 					aq::ecs::SkeletalMeshComponent,
 					aq::ecs::AnimationComponent,
+					aq::ecs::SpringBoneComponent,
 					ecs::PlayerComponent,
 					ecs::PlayerInputComponent,
 					ecs::MoverComponent,
@@ -944,6 +948,20 @@ namespace app
 				animation->AddAnimation(ecs::PLAYER_ANIM_CAST,   PLAYER_CAST_PATH);
 				animation->Play(aqHash32(ecs::PLAYER_ANIM_IDLE), true, 0.0f);
 				entity.GetComponent<ecs::PlayerComponent>()->currentAnimHash = aqHash32(ecs::PLAYER_ANIM_IDLE);
+
+				// 揺れもの(09 §13)。読めなければエラーを出し、揺れなしで続ける(設定の無い SpringBoneComponent は何もしない)
+				{
+					aq::ecs::SpringBoneSettings springSettings;
+					std::string                 springError;
+					const aq::util::JsonValue   springJson = aq::util::JsonParser::ParseFile(PLAYER_SPRING_PATH);
+					if (aq::ecs::ParseSpringBoneSettings(springJson, springSettings, springError)) {
+						entity.GetComponent<aq::ecs::SpringBoneComponent>()->SetSettings(springSettings);
+						aq::StartupMarkf("[md] spring: chains=%u colliders=%u",
+						                 static_cast<uint32_t>(springSettings.chains.size()), static_cast<uint32_t>(springSettings.colliders.size()));
+					} else {
+						aq::StartupMarkf("[md] spring: error %s (%s)", springError.c_str(), PLAYER_SPRING_PATH);
+					}
+				}
 
 				entity.GetComponent<ecs::MoverComponent>()->radius = growth->radius;
 
