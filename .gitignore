@@ -7,6 +7,8 @@ x64/
 Debug/
 Release/
 *.obj
+# ゲームのアセットの OBJ(Wavefront。GenerateDungeonArt.py の生成物)はビルド成果物ではないので入れる
+!Game/Assets/**/*.obj
 *.pdb
 *.ilk
 *.exe

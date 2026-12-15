@@ -17,14 +17,21 @@ namespace app
 				/** 注視点からカメラまでの距離 [m] */
 				static constexpr float CAMERA_DISTANCE = 4.5f;
 
-				/** 壁に押されても、これより近くには寄せない [m] */
-				static constexpr float CAMERA_MIN_DISTANCE = 1.2f;
-
-				/** 壁との間に空ける余白 [m] */
+				/** カメラの周りに空ける余白(壁の面までの最短距離)[m]。近平面が壁の面を切らないようにする(09 §3) */
 				static constexpr float CAMERA_WALL_MARGIN = 0.3f;
 
-				/** 壁の判定で線を進める刻み [m] */
-				static constexpr float CAMERA_PROBE_STEP = 0.2f;
+				/** 壁の判定で線を進める刻み [m](09 §3。カメラが壁のマスに入らないよう細かく調べる) */
+				static constexpr float CAMERA_PROBE_STEP = 0.05f;
+
+				/** 天井(壁の高さ)とカメラの間に空ける余白 [m](09 §3) */
+				static constexpr float CAMERA_CEILING_MARGIN = 0.4f;
+
+				/** 遮る物の透過の注目点の高さ(主人公の足元から)[m] と半径 [m](09 §3) */
+				static constexpr float OCCLUDER_FOCUS_HEIGHT = 1.0f;
+				static constexpr float OCCLUDER_RADIUS       = 1.2f;
+
+				/** 評価用のカメラのログの最短の間隔 [秒] */
+				static constexpr float CAMERA_LOG_INTERVAL = 0.5f;
 
 				/** 縦の画角 [度] */
 				static constexpr float CAMERA_FOV_DEG = 60.0f;
@@ -46,6 +53,32 @@ namespace app
 
 				/** 追従の速さ(指数平滑の係数 [1/秒])。大きいほど遅れが小さい */
 				static constexpr float CAMERA_FOLLOW_RATE = 14.0f;
+
+
+				/**
+				 * 点 (x, z) の周りの半径 radius の円が、通れないマスに重ならないか
+				 * @return 重ならなければ true
+				 */
+				bool IsCircleClear(const rules::GridMap& grid, const float x, const float z, const float radius)
+				{
+					const int32_t minX = static_cast<int32_t>(std::floor((x - radius) / grid.tileSize));
+					const int32_t maxX = static_cast<int32_t>(std::floor((x + radius) / grid.tileSize));
+					const int32_t minZ = static_cast<int32_t>(std::floor((z - radius) / grid.tileSize));
+					const int32_t maxZ = static_cast<int32_t>(std::floor((z + radius) / grid.tileSize));
+					const float   radiusSq = radius * radius;
+					for (int32_t cz = minZ; cz <= maxZ; ++cz) {
+						for (int32_t cx = minX; cx <= maxX; ++cx) {
+							if (!grid.IsBlocked(cx, cz)) { continue; }
+							// マスの中で円の中心に一番近い点までの距離で調べる
+							const float nearX = std::fmax(cx * grid.tileSize, std::fmin(x, (cx + 1) * grid.tileSize));
+							const float nearZ = std::fmax(cz * grid.tileSize, std::fmin(z, (cz + 1) * grid.tileSize));
+							const float dx    = x - nearX;
+							const float dz    = z - nearZ;
+							if (dx * dx + dz * dz < radiusSq) { return false; }
+						}
+					}
+					return true;
+				}
 			}
 
 
@@ -81,11 +114,44 @@ namespace app
 						// 右を押すと右へ回り、上を押すと上を向く(= カメラが下がる)。
 						camera->yaw      += aq::math::DegToRadian(CAMERA_YAW_SPEED_DEG * look.x * dt);
 						camera->pitchDeg -= CAMERA_PITCH_SPEED_DEG * look.y * dt;
-						camera->pitchDeg  = std::fmax(CAMERA_PITCH_MIN_DEG, std::fmin(CAMERA_PITCH_MAX_DEG, camera->pitchDeg));
+						camera->pitchDeg  = std::fmax(CAMERA_PITCH_MIN_DEG, std::fmin(camera->pitchMaxDeg, camera->pitchDeg));
 
+						// 注視点は指数平滑で追う。角を回るときの近道で壁に余白より近づいたら、主人公の位置に合わせる(09 §3 の (1))。
+						// 主人公は壁から半径(0.4 m)以上離れているので、合わせた注視点は必ず余白を満たす
 						camera->focus += (target - camera->focus) * blend;
-						ApplyToMainCamera(camera->focus, camera->yaw, camera->pitchDeg, &grid);
+						if (grid.blocked != nullptr && !IsCircleClear(grid, camera->focus.x, camera->focus.z, CAMERA_WALL_MARGIN)) {
+							camera->focus = target;
+						}
+
+						aq::math::Vector3 eye;
+						ApplyToMainCamera(camera->focus, camera->yaw, camera->pitchDeg, &grid, &eye);
+
+						// 評価用のログ(カメラの位置が変わったときだけ、0.5 秒に 1 回まで)。カメラの位置のマスが壁かどうかも出す
+						logCooldown_ -= dt;
+						const aq::math::Vector3 eyeMove = eye - lastLoggedEye_;
+						if (logCooldown_ <= 0.0f && eyeMove.LengthSq() > 0.0001f) {
+							const int32_t eyeCellX = static_cast<int32_t>(std::floor(eye.x / grid.tileSize));
+							const int32_t eyeCellZ = static_cast<int32_t>(std::floor(eye.z / grid.tileSize));
+							const bool    eyeInWall = (grid.blocked != nullptr) && grid.IsBlocked(eyeCellX, eyeCellZ);
+							aq::StartupMarkf("[md] camera: eye=(%.2f,%.2f,%.2f) pitch=%.1f wall=%d",
+							                 eye.x, eye.y, eye.z, camera->pitchDeg, eyeInWall ? 1 : 0);
+							lastLoggedEye_ = eye;
+							logCooldown_        = CAMERA_LOG_INTERVAL;
+						}
 					});
+
+				// 主人公とカメラの間の壁・扉を透かす(エンジンの遮る物の透過。09 §3)
+				aq::graphics::LightManager::Get().SetOccluderFocus(
+					aq::math::Vector3(target.x, target.y + OCCLUDER_FOCUS_HEIGHT, target.z), OCCLUDER_RADIUS);
+			}
+
+
+			float DungeonCameraSystem::CalcPitchMaxDeg(const float wallHeight)
+			{
+				const float ratio    = (wallHeight - CAMERA_CEILING_MARGIN - CAMERA_FOCUS_HEIGHT) / CAMERA_DISTANCE;
+				const float clamped  = std::fmax(-1.0f, std::fmin(1.0f, ratio));
+				const float pitchDeg = aq::math::RadToDegree(std::asin(clamped));
+				return std::fmax(CAMERA_PITCH_MIN_DEG, std::fmin(CAMERA_PITCH_MAX_DEG, pitchDeg));
 			}
 
 
@@ -104,7 +170,7 @@ namespace app
 
 
 			void DungeonCameraSystem::ApplyToMainCamera(const aq::math::Vector3& focus, const float yaw, const float pitchDeg,
-			                                            const rules::GridMap* grid)
+			                                            const rules::GridMap* grid, aq::math::Vector3* outEye)
 			{
 				aq::Camera* const camera = aq::CameraManager::Get().GetCamera(aq::CameraType::Main);
 				if (camera == nullptr) { return; }
@@ -116,26 +182,29 @@ namespace app
 				const float backZ =  -std::cos(yaw) * std::cos(pitch);
 				const float backY =   std::sin(pitch);
 
-				// 壁にめり込まないよう、注視点からカメラへの線を刻みで進め、壁のマスに入る手前で止める。
+				// 壁にめり込まないよう、注視点からカメラへの線を刻みで進め、周りの半径「余白」の円が壁に重ならない点が
+				// 注視点から途切れずに続く最後の点までを距離にする。カメラは常に壁の面から余白以上離れる
+				// (斜めに見ても近平面が壁の面を切らない。09 §3 の (2)。最短距離の制限は無い)
 				float distance = CAMERA_DISTANCE;
 				if (grid != nullptr && grid->blocked != nullptr) {
-					for (float d = CAMERA_PROBE_STEP; d <= CAMERA_DISTANCE + CAMERA_WALL_MARGIN; d += CAMERA_PROBE_STEP) {
-						const float px = lookAt.x + backX * d;
-						const float pz = lookAt.z + backZ * d;
-						const int32_t cx = static_cast<int32_t>(std::floor(px / grid->tileSize));
-						const int32_t cz = static_cast<int32_t>(std::floor(pz / grid->tileSize));
-						if (grid->IsBlocked(cx, cz)) {
-							distance = std::fmax(CAMERA_MIN_DISTANCE, d - CAMERA_WALL_MARGIN);
+					float lastFree = 0.0f;
+					for (float d = 0.0f; d <= CAMERA_DISTANCE; d += CAMERA_PROBE_STEP) {
+						if (!IsCircleClear(*grid, lookAt.x + backX * d, lookAt.z + backZ * d, CAMERA_WALL_MARGIN)) {
+							distance = lastFree;
 							break;
 						}
+						lastFree = d;
 					}
 				}
 
 				const aq::math::Vector3 eye(lookAt.x + backX * distance,
 				                            lookAt.y + backY * distance,
 				                            lookAt.z + backZ * distance);
+				// 向きは注視点ではなく yaw と仰角から作る(距離が 0 でもビュー行列が壊れない。09 §3 の (3))
+				const aq::math::Vector3 target(eye.x - backX, eye.y - backY, eye.z - backZ);
 				camera->SetPosition(eye);
-				camera->SetTarget(lookAt);
+				camera->SetTarget(target);
+				if (outEye != nullptr) { *outEye = eye; }
 			}
 		}
 	}

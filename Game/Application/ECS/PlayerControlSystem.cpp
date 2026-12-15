@@ -6,10 +6,12 @@
 #include "ECS/MagicComponents.h"
 #include "ECS/MagicFxHelper.h"
 #include "Component/ParticleComponentSystem.h"
+#include "ECS/PlayerAnimationSystem.h"
 #include "ECS/PlayerComponents.h"
 #include "Rules/Magic.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 
 namespace app
@@ -37,6 +39,35 @@ namespace app
 
 				/** 度 → ラジアン */
 				static constexpr float DEG_TO_RAD = 3.14159265f / 180.0f;
+
+				/** 通常攻撃・魔法のアニメの長さ [秒](Tools/WitchRig/rig_witch.py の Attack 20 コマ・Cast 25 コマ、30 コマ/秒) */
+				static constexpr float ATTACK_ANIM_SEC = 20.0f / 30.0f;
+				static constexpr float CAST_ANIM_SEC   = 25.0f / 30.0f;
+
+
+				/**
+				 * デバッグ用の MP 無限(環境変数 MD_DEBUG_INFINITE_MP が設定されていれば有効)。魔法を撃っても MP を減らさない
+				 * (MP 不足で撃てなくならない)。見た目の確認で魔法を撃ち続けるため。最初に読んだときにログを 1 行出す(README のデバッグ用の設定)
+				 */
+				bool IsDebugInfiniteMp()
+				{
+					static const bool enabled = []()
+						{
+							const bool on = std::getenv("MD_DEBUG_INFINITE_MP") != nullptr;
+							if (on) { aq::StartupMark("[md] debug: infinite mp=1"); }
+							return on;
+						}();
+					return enabled;
+				}
+
+
+				/** 通常攻撃・魔法が成立したときに、先頭からの再生を頼む */
+				void RequestActionAnim(PlayerComponent& player, const char* name, const float seconds)
+				{
+					player.actionAnimHash      = aqHash32(name);
+					player.actionAnimTime      = seconds;
+					player.actionAnimRequested = true;
+				}
 
 
 				/** 止まっている間(一時停止・結果が出たあと)は点滅を止め、主人公を見える状態にする */
@@ -249,7 +280,7 @@ namespace app
 				// 止まっている(ヒットストップの)間は入力・クールダウン・MP 回復・無敵時間を進めない(06 §4)
 				aq::ecs::ForeachActive<PlayerComponent, PlayerInputComponent, MoverComponent, PlayerStatsComponent, AttackIntentComponent,
 				                       MagicInventoryComponent, NotificationComponent, aq::ecs::TransformComponent, aq::ecs::SkeletalMeshComponent>(
-					[&](const aq::ecs::Entity&, PlayerComponent*, PlayerInputComponent* playerInput, MoverComponent* mover,
+					[&](const aq::ecs::Entity&, PlayerComponent* player, PlayerInputComponent* playerInput, MoverComponent* mover,
 					    PlayerStatsComponent* stats, AttackIntentComponent* intent, MagicInventoryComponent* magicInventory,
 					    NotificationComponent* notification, aq::ecs::TransformComponent* transform,
 					    aq::ecs::SkeletalMeshComponent* skeletalMesh)
@@ -315,9 +346,10 @@ namespace app
 									// 再使用待ちの間は何もしない(通知なし。ログだけ)。
 									aq::StartupMark("[md] cast failed: reason=Cooldown");
 								} else {
-									// 撃てる。TPS では照準が無いので、物理攻撃と同じくカメラの前方へ向き直って撃つ。
-									mover->yaw = cameraYaw;
-									stats->mp -= mpCost;
+									// 撃てる。主人公が向いている方へ撃つ(移動中は移動の向き、止まっていれば最後に向いていた向き。01 §1)。
+									// 物理攻撃と違い、カメラの前方へは向き直らない(2026-12-14 ユーザーの依頼)
+									const float castYaw = mover->yaw;
+									if (!IsDebugInfiniteMp()) { stats->mp -= mpCost; }   // デバッグの MP 無限なら減らさない
 									inventory.cooldown[ownedIndex] = def.cooldown;
 
 									// 属性は読み込みのあとで解いたもの(セッションの magicAttributes)。色は Attribute.json の colors。
@@ -334,7 +366,7 @@ namespace app
 									          aq::math::Vector3(px + forwardX * PROJECTILE_SPAWN_FORWARD,
 									                            transform->position.y + PROJECTILE_SPAWN_HEIGHT,
 									                            pz + forwardZ * PROJECTILE_SPAWN_FORWARD),
-									          cameraYaw);
+									          castYaw);
 
 									switch (def.shape) {
 									case MagicShape::Projectile:
@@ -342,7 +374,7 @@ namespace app
 											const aq::math::Vector3 spawn(px + forwardX * PROJECTILE_SPAWN_FORWARD,
 											                              transform->position.y + PROJECTILE_SPAWN_HEIGHT,
 											                              pz + forwardZ * PROJECTILE_SPAWN_FORWARD);
-											RequestProjectile(def, magicIndex, attribute, color, stats->magic, spawn, cameraYaw);
+											RequestProjectile(def, magicIndex, attribute, color, stats->magic, spawn, castYaw);
 										}
 										break;
 									case MagicShape::Cone:
@@ -350,7 +382,7 @@ namespace app
 											intent->shape    = AttackShape::Fan;
 											intent->centerX  = px;
 											intent->centerZ  = pz;
-											intent->yaw      = cameraYaw;
+											intent->yaw      = castYaw;
 											intent->radius   = def.range;
 											intent->angleDeg = def.angle;
 											intentUsed       = true;
@@ -360,13 +392,13 @@ namespace app
 											const float halfAngle = std::fmin(def.angle, 180.0f) * 0.5f * DEG_TO_RAD;
 											const float width     = 2.0f * def.range * std::sin(halfAngle);
 											if (RequestFx(def.fx.area, FxKind::Area, def.id.c_str(),
-											             aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), cameraYaw)) {
+											             aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), castYaw)) {
 												break;
 											}
 											RequestMagicEffect(aq::math::Vector3(px + forwardX * def.range * 0.5f, MAGIC_EFFECT_HEIGHT,
 											                                     pz + forwardZ * def.range * 0.5f),
 											                   aq::math::Vector3(width, MAGIC_EFFECT_THICKNESS, def.range),
-											                   cameraYaw, color);
+											                   castYaw, color);
 										}
 										break;
 									case MagicShape::Nova:
@@ -374,19 +406,19 @@ namespace app
 											intent->shape    = AttackShape::Circle;
 											intent->centerX  = px;
 											intent->centerZ  = pz;
-											intent->yaw      = cameraYaw;
+											intent->yaw      = castYaw;
 											intent->radius   = def.range;
 											intent->angleDeg = 0.0f;
 											intentUsed       = true;
 
 											// 演出: fx.area があればそのパーティクル。なければ主人公中心の平たい大きな箱(1 辺 = 直径)。
 											if (RequestFx(def.fx.area, FxKind::Area, def.id.c_str(),
-											             aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), cameraYaw)) {
+											             aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), castYaw)) {
 												break;
 											}
 											RequestMagicEffect(aq::math::Vector3(px, MAGIC_EFFECT_HEIGHT, pz),
 											                   aq::math::Vector3(def.range * 2.0f, MAGIC_EFFECT_THICKNESS, def.range * 2.0f),
-											                   cameraYaw, color);
+											                   castYaw, color);
 										}
 										break;
 									default:
@@ -402,6 +434,8 @@ namespace app
 										intent->serial     = NextSerial(intent->serial);
 									}
 
+									RequestActionAnim(*player, PLAYER_ANIM_CAST, CAST_ANIM_SEC);
+
 									// 自動確認用。書式は固定(05)。スロットは人間向けの番号。
 									aq::StartupMarkf("[md] cast: magic=%s shape=%s slot=%d mp=%d",
 									                 def.id.c_str(), GetShapeName(def.shape), slot + 1, stats->mp);
@@ -409,17 +443,17 @@ namespace app
 							}
 						}
 
-						// 物理攻撃(01 §2.1)。押した瞬間だけ、カメラの前方へ向き直って扇を出す
-						// (TPS では照準が無いので、見ている方向へ殴れるようにする。次のフレームからは移動方向に戻る)。
+						// 物理攻撃(01 §2.1)。押した瞬間に、主人公が向いている方へ扇を出す(移動中は移動の向き、止まっていれば最後に向いていた向き。
+						// 魔法と同じく、カメラの前方へは向き直らない。09 §12.2 段4-3)。
 						if (intentUsed || !playerInput->attackTriggered || stats->meleeCooldown > 0.0f) { return; }
 
-						mover->yaw = cameraYaw;
+						const float attackYaw = mover->yaw;
 
 						intent->shape      = AttackShape::Fan;
 						intent->owner      = AttackOwner::Player;
 						intent->centerX    = transform->position.x;
 						intent->centerZ    = transform->position.z;
-						intent->yaw        = cameraYaw;
+						intent->yaw        = attackYaw;
 						intent->radius     = melee.range;
 						intent->angleDeg   = melee.angle;
 						intent->attack     = stats->attack;
@@ -429,11 +463,12 @@ namespace app
 						intent->serial     = NextSerial(intent->serial);
 
 						stats->meleeCooldown = melee.cooldown;
+						RequestActionAnim(*player, PLAYER_ANIM_ATTACK, ATTACK_ANIM_SEC);
 
-						// 振りの演出(08 A4)。扇(range / angle)の端をなぞる弧で、置き方は Cone の魔法の area と同じ(足元・カメラの向き)。
+						// 振りの演出(08 A4)。扇(range / angle)の端をなぞる弧で、置き方は Cone の魔法の area と同じ(足元・主人公の向き)。
 						// 再使用待ちの間は上で抜けるので出ない。fx が無ければ何も出さない。
 						RequestFx(melee.fx.swing, FxKind::MeleeSwing, "Melee",
-						          aq::math::Vector3(transform->position.x, transform->position.y + MAGIC_EFFECT_HEIGHT, transform->position.z), cameraYaw);
+						          aq::math::Vector3(transform->position.x, transform->position.y + MAGIC_EFFECT_HEIGHT, transform->position.z), attackYaw);
 					});
 			}
 		}

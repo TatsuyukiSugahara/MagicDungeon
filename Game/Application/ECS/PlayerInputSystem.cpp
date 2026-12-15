@@ -12,6 +12,8 @@ namespace app
 		{
 			namespace
 			{
+				/** 歩く(Shift)を押している間の移動の入力の倍率。毎秒 5 m × 0.5 = 2.5 m で歩きのアニメの範囲(3 m 未満)に入る(09 §12 段4-4) */
+				static constexpr float WALK_INPUT_SCALE = 0.5f;
 				/** R2 / L2 をここまで押し込んだら「押している」とする割合(10 §4) */
 				static constexpr float TRIGGER_HOLD_THRESHOLD = 0.6f;
 			}
@@ -33,6 +35,12 @@ namespace app
 				if (length > 1.0f) {
 					move.x /= length;
 					move.y /= length;
+				}
+
+				// 歩く(Shift)を押している間は、移動の入力を弱める。
+				if (input.IsPressed(GameAction::Walk)) {
+					move.x *= WALK_INPUT_SCALE;
+					move.y *= WALK_INPUT_SCALE;
 				}
 
 				// 視点操作: 右スティックと矢印キー。

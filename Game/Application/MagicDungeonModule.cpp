@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "MagicDungeonModule.h"
+#include "ECS/ChestLidSystem.h"
 #include "ECS/CombatSystem.h"
 #include "ECS/DoorSystem.h"
 #include "ECS/DungeonCameraSystem.h"
@@ -15,11 +16,14 @@
 #include "ECS/PlayerInputSystem.h"
 #include "ECS/ProjectileSystem.h"
 #include "ECS/StairsSystem.h"
+#include "ECS/TorchLightSystem.h"
 #include "Flow/DungeonFlow.h"
 #include "Types.h"
 #include "Component/AnimationComponentSystem.h"
 #include "Component/ParticleComponentSystem.h"
 #include "UI/Font/FontAssetCache.h"
+#include "Rendering/Pipeline/Passes/OutlinePass.h"
+#include "Rendering/Pipeline/Passes/UIPass.h"
 
 namespace app
 {
@@ -42,6 +46,15 @@ namespace app
 			/** 影のライトの近平面・遠平面 [m](ライトは範囲の中心から遠平面の半分だけ離れた位置に置かれる) */
 			static constexpr float SHADOW_NEAR = 1.0f;
 			static constexpr float SHADOW_FAR  = 60.0f;
+
+			/**
+			 * 輪郭線(09 §10)。トゥーンの物(主人公・宝箱・階段・扉)の外形と折り目だけに引く。
+			 * 色は紺に近い黒。太さ 1 px・折り目の閾値 0.5(髪の中の細かい線を減らす)は、デバッグ UI で見てユーザーが決めた(2026-12-11)
+			 */
+			static const aq::math::Vector3 OUTLINE_COLOR     = { 0.06f, 0.04f, 0.10f };
+			static constexpr float         OUTLINE_INTENSITY = 0.85f;
+			static constexpr float         OUTLINE_THRESHOLD = 0.5f;
+			static constexpr int32_t       OUTLINE_THICKNESS = 1;
 		}
 
 
@@ -77,6 +90,17 @@ namespace app
 				preset.shadow.farPlane    = SHADOW_FAR;
 
 				auto builder = host.BuildStandardPipeline(preset);
+
+				// トゥーンの物だけに輪郭線を引く(09 §10。エンジンのトゥーン設計)。UI の前に挿す
+				{
+					auto outline = std::make_unique<aq::rendering::OutlinePass>();
+					outline->SetToonOnly(true);
+					outline->SetColor(OUTLINE_COLOR);
+					outline->SetIntensity(OUTLINE_INTENSITY);
+					outline->SetThreshold(OUTLINE_THRESHOLD);
+					outline->SetThickness(OUTLINE_THICKNESS);
+					builder.InsertBefore<aq::rendering::UIPass>(std::move(outline));
+				}
 
 				// Build 失敗(nullptr)は黙って続けると全描画が消えるので、初期化失敗として返す。
 				if (!host.SetRenderPipeline(builder.Build(aq::Engine::Get().GetRenderWidth(),
@@ -146,11 +170,20 @@ namespace app
 			context.AddSystem<ecs::EffectSystem,          ecs::FloatingTextSystem>();
 			context.AddSystem<ecs::TelegraphSystem,       ecs::EffectSystem>();
 
+			// 松明の灯り(09 §11.9.2)。LightManager を書く DungeonCameraSystem(遮る物の透過の注目点)の後に動かす。
+			context.AddSystem<ecs::TorchLightSystem>();
+			context.AddDependency<ecs::TorchLightSystem, ecs::DungeonCameraSystem>();
+
+			// 宝箱のふた(09 §11.2)。InteractSystem が開けた宝箱のふたを回し、そのフレームのワールド変換へ載せる。
+			context.AddSystem<ecs::ChestLidSystem>();
+			context.AddDependency<ecs::ChestLidSystem, ecs::InteractSystem>();
+
 			// エンジンの System との順: 動かした Transform をワールド変換へ、切り替えたアニメをその
 			// フレームのアニメ更新へ、動かしたカメラをそのフレームの描画へ載せる。
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::MovementSystem>();
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::ProjectileSystem>();
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::DoorSystem>();
+			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::ChestLidSystem>();
 			context.AddDependency<aq::ecs::ParticleSystem,             ecs::EffectSystem>();   // 07 D-10: エミッタの停止を先に決める
 			context.AddDependency<aq::ecs::AnimationSystem,            ecs::PlayerAnimationSystem>();
 			context.AddDependency<aq::ecs::RenderSystem,               ecs::TelegraphSystem>();   // 08 §2.5: 予測円の fill を書いてから描画項目を集める
@@ -159,7 +192,8 @@ namespace app
 			// 自動確認用(AquaDash の System が混ざっていないこと。02 §9)。
 			aq::StartupMark("[md] 登録した System: PlayerInputSystem -> PlayerControlSystem -> EnemyAISystem -> MovementSystem"
 			                " -> ProjectileSystem -> CombatSystem -> PlayerHealthSystem -> InteractSystem -> StairsSystem"
-			                " -> DoorSystem -> DungeonCameraSystem -> PlayerAnimationSystem -> FloatingTextSystem -> EffectSystem -> TelegraphSystem(+ エンジン標準)");
+			                " -> DoorSystem -> DungeonCameraSystem -> PlayerAnimationSystem -> FloatingTextSystem -> EffectSystem -> TelegraphSystem"
+			                ", DungeonCameraSystem -> TorchLightSystem, InteractSystem -> ChestLidSystem(+ エンジン標準)");
 		}
 	}
 }

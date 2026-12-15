@@ -124,7 +124,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
   破棄が反映されるまでの間(弾は同じフレームの後ろの System、敵は猶予の間)は、どの System もこの印の付いたものを無視する。
   扉の「部屋の敵が全滅」も、倒れた印の無い敵を数える。
 - 見た目は既存の Component を使う。
-  - 主人公: `SkeletalMeshComponent` + `AnimationComponent`(`Assets/animData/idle.tka`・`walk.tka`・`run.tka`)。
+  - 主人公: `SkeletalMeshComponent` + `AnimationComponent`(`Assets/modelData/Witch/witch_rigged.fbx` の中のアニメ Idle・Walk・Run・Attack・Cast。09 §12)+ `SpringBoneComponent`(髪・ローブ・帽子の飾りの揺れ。設定は `Assets/modelData/Witch/witch_spring.json`。09 §13)。
   - 床と壁: `InstancedStaticMeshComponent` + `InstancedPointListComponent`(床で 1 体、壁で 1 体。全マスを
     インスタンス点として積み、動かないので `BakeStatic` する)。前例は AquaDash の路面
     (`Game/Application/Flow/AquaDashStates.cpp` の路面メッシュ作成)。メッシュは
@@ -193,6 +193,8 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 | 13 | `FloatingTextSystem` | 頭上の文字の残り時間を減らし、少し上へ動かす。0 になったら破棄の遅延コマンドを積む。**一時停止中と結果が出たあとも動かす**(残った文字が消えるように) | FloatingText |
 | 14 | `EffectSystem` | 演出(`EffectComponent`。魔法・敵・物理攻撃)の残り時間を減らし、0 になったら破棄の遅延コマンドを積む(魔法メニュー中だけ寿命を止める)。持ち主のある演出(予備動作・予測円)は、持ち主が予備動作でなくなったら破棄を積む([08](08_戦闘の手応え設計.md) §2.3)。ゲームが動いていない間はすべてのエミッタを `SetPlaying(false)` にする。自動確認用のログ(`fx: alive` / `fx: count`)を出す([07](07_魔法エフェクト設計.md) D-10) | EffectComponent、ParticleEmitter(再生の状態) |
 | 15 | `TelegraphSystem` | 攻撃予測円の塗りを予備動作の経過に合わせて広げる(ゲームが動いている間だけ進める)。ログ `telegraph: count`([08](08_戦闘の手応え設計.md) §2.5)。描画項目を集める `RenderSystem` より先に動く | BoxStaticMesh(予測円の板) |
+| 16 | `TorchLightSystem` | 主人公に近い松明を 8 本まで選び、0.3 秒で点け・消し、揺らして、毎フレーム `LightManager` の点光源を入れ直す(`ClearPointLights` → `AddPointLight`)。揺れの時刻はゲームが動いている間だけ進める。`DungeonCameraSystem` のあと。ワールドを作るたびに `DungeonFlow` が `ResetSlots` で枠を空ける([09](09_見た目の改装設計.md) §11.9) | LightManager の点光源 |
+| 17 | `ChestLidSystem` | 開いた宝箱のふた(別のエンティティ。原点は蝶番)を X 軸まわりに 0 → −110° を 0.4 秒で回す(smoothstep)。ログ `chest: lid mid` / `chest: lid opened`。`InteractSystem` のあと、`HierarcicalTransformSystem` の前。一時停止中は止まる([09](09_見た目の改装設計.md) §11.2) | Chest(ふたの経過)、Transform(ふた) |
 | — | エンジンの `HierarcicalTransformSystem` / `AnimationSystem` / `RenderSystem` | 既存 | — |
 
 - 依存は `EntityContext::AddSystem<T, 先に動く System...>` と `AddDependency` で、この表の順に一列につなぐ
@@ -237,26 +239,33 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 - 作ったエンティティのハンドルはすべて `DungeonFlow` の一覧に入れる(壊すときに使う)。
 - `DungeonSessionComponent` のデータとプレイヤーのハンドルを書き、`DungeonResultComponent` を初期値に戻す。
 - 描画の設定(P1 で決めた値。2026-12-07)。値は `DungeonFlow.cpp` と `MagicDungeonModule.cpp` にある。
-  - 環境光: 色 (0.30, 0.30, 0.36)、強さ 1.0。
-  - ディレクショナル 1 本: 向き (0.3, −1, 0.4)、色 (1, 0.95, 0.9)、強さ 0.5。点光源だけでは通路で主人公が暗くなりすぎ、
-    影もディレクショナルからしか出ないので足した。
-  - 点光源: 部屋ごとに 1 つ(上限 8)。位置は部屋の中心で高さは `wallHeight − 0.2`、色 (1, 0.85, 0.6)、強さ 2.0、
-    届く距離は部屋の対角線 × 0.75。壊すときに `ClearPointLights` する。
+  - 環境光: 色 (0.30, 0.30, 0.36)、強さ 0.35(2026-12-11 に 1.0 から下げた。[09](09_見た目の改装設計.md) §11.9)。
+  - ディレクショナル 1 本: 向き (0.3, −1, 0.4)、色 (1, 0.95, 0.9)、強さ 0.2(同じく 0.5 から)。影はディレクショナルからしか出ない。
+  - 点光源: 壁の松明ごとに候補を持ち、`TorchLightSystem` が主人公に近い 8 本(上限)を点ける。色 (1, 0.62, 0.3)、強さ 4.0、届く距離 7m、
+    揺れは 3 つの `sin` の足し合わせ(±15%)。入れ替わりは 0.3 秒で消えてから点く。部屋の天井の点光源は 2026-12-11 にやめた([09](09_見た目の改装設計.md) §11.9)。
   - 影: 主人公だけ(`SetCastShadow` / `SetReceiveShadow`)。範囲は 24 × 24m、近 1 / 遠 60 で、`InGameState` が毎フレーム
     中心を主人公に合わせる。
   - カメラ(TPS。2026-12-07 に見下ろしから変更): 主人公の後ろ・上。注視点は足元 + 1.4m、注視点から 4.5m、
-    仰角は初期 18°(3〜55° の範囲)、縦の画角 60°、近 0.1 / 遠 300。追従は指数平滑(係数 14 / 秒)で揺らさない。
+    仰角は初期 18°(3° 〜 天井の高さで決まる上限。`wallHeight` 5.0 で約 45°)、縦の画角 60°、近 0.1 / 遠 300。追従は指数平滑(係数 14 / 秒)で揺らさない。
     向きは右スティック・矢印キーで回す(yaw 140°/秒、仰角 70°/秒。上を押すと上を向く = 仰角が下がる)。初期は +X を向く。
-    移動はカメラの向き基準(前 = カメラの向き)。壁にめり込まないよう、注視点からカメラへの線を 0.2m 刻みで進め、壁のマスに
-    入る手前(余白 0.3m)まで距離を縮める(最短 1.2m)。マウス視点は未対応。
-  - 床と壁は `InstancedSimple`、印の箱は `SimpleBox` のシェーダを使い、**ライトも影も受けない**(エンジンの制約)。
-    床と壁の見える明るさは、色と固定の陰影(0.6〜1.0 倍)で確保している。点光源と影が効くのは主人公だけで、
-    主人公の影は床に映らない。見た目の改善が要るときは、エンジン側でインスタンス描画にライティングを足す。
-  - 床は厚さ 0.2m(上面が Y=0)の 2 色の市松模様。壁は高さ `wallHeight`。床と壁は登録名 `md_box` を共有し、
-    セル 16m で `BakeStatic` する。宝箱は 1.0 × 0.7 × 0.7 の茶色、階段はマスの 0.8 倍・高さ 0.2 の黄色。
-  - 主人公: `Assets/modelData/unityChan.tkm`(+ `.tks`、テクスチャ `utc_*.dds`)を 0.25 倍(エンジン既定の補正 0.05 倍に
-    重ねて約 1.5m)。半径は `Growth.json` の `radius`(P2 から)、移動 5.0m/秒は定数(P3 で `Growth.json` から取る)。アニメは 0.1m/秒未満で待機、3.0m/秒未満で
-    歩き、それ以上で走り(0.15 秒のクロスフェード)。
+    移動はカメラの向き基準(前 = カメラの向き)。カメラは壁の面から 0.3m 以上離れる: 注視点からカメラへの線を 0.05m 刻みで進め、
+    周りの半径 0.3m の円が壁のマスに重ならない点が注視点から途切れずに続く最後の点に置く(最短の制限なし。2026-12-11)。
+    注視点の周りの円が壁に重なったら主人公の位置に合わせる。
+    向きは yaw と仰角から作る(距離 0 でも壊れない)。主人公とカメラの間の壁・扉はエンジンの遮る物の透過で透かす。天井あり。
+    詳しくは [09](09_見た目の改装設計.md) §3(2026-12-09)。マウス視点は未対応。
+  - 床と壁はエンジンの `InstancedPBRLit`、印(宝箱・階段・扉)は PBR のモデル(`StaticMeshComponent`。OBJ + 絵 + 法線マップ。2026-12-12 に箱から変えた)で描き、G-Buffer に書いて**ライトと影を受ける**
+    (2026-12-09。[09](09_見た目の改装設計.md) §3。ライトの数値は 09 の V1b で合わせる)。
+  - 床・壁・天井の絵: 床 3 種・壁 3 種 + 崩れた壁 2 種・天井 1 種を、マスごとに地図の座標の式で選ぶ。壁の松明・部屋の隅のがれき、宝箱(ふたが開く)・扉・階段も同じ仕組みの絵とモデル。絵は Codex の画像生成の素材から `Tools/GenerateDungeonArt.py` が作り(法線と粗さのマップ・溝の陰も)、`LoadingState` が先に全部読んでからワールドを作る(2026-12-11。[09](09_見た目の改装設計.md) §11)。
+  - トゥーン: 主人公と印の箱(宝箱・階段・扉)はエンジンのトゥーン(陰を 2 段に分ける)。値は threshold 0.3・softness 0.04・shadowTone 0.35(`DungeonFlow.cpp` の `SetupLights`)。
+    輪郭線は `OutlinePass` のトゥーンだけの形で、色 (0.06, 0.04, 0.10)・濃さ 0.85・太さ 1 px・閾値 0.5(`MagicDungeonModule.cpp`)。床・壁・天井と敵はトゥーンにしない
+    (2026-12-11。[09](09_見た目の改装設計.md) §10)。
+  - 床は厚さ 0.2m(上面が Y=0)の 2 色の市松模様。壁は高さ `wallHeight`。床と壁は登録名 `md_floor` / `md_wall` の別のメッシュ
+    (材質と影の設定はメッシュ単位)で、
+    セル 16m で `BakeStatic` する。宝箱は本体 1.0 × 0.5 × 0.7 + ふた(高さ 0.175)、前は +Z。階段はマスの 0.8 倍・高さ 0.2(上の面に下りる段と穴の絵)。
+  - 主人公: `Assets/modelData/Witch/witch_rigged.fbx`(生成 AI の魔女に `Tools/WitchRig/rig_witch.py` で骨とアニメを付けた物。メートル・高さ 1.6 m・
+    足元が原点・前向き)を 1 倍・補正の行列なしで読む。色 `witch_albedo.png`、材質 `witch_mr.png`(`Tools/WitchRig/convert_textures.py`)。2026-12-14 に
+    unityChan から差し替えた(09 §12)。半径は `Growth.json` の `radius`(P2 から)、移動 5.0m/秒は定数(P3 で `Growth.json` から取る)。アニメは 0.1m/秒未満で待機、3.0m/秒未満で
+    歩き、それ以上で走り(0.15 秒のクロスフェード)。通常攻撃・魔法は、出した瞬間に Attack・Cast を 1 回流す(`PlayerAnimationSystem`)。
 
 ### 8.3 破棄
 
