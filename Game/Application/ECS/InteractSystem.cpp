@@ -22,6 +22,18 @@ namespace app
 				static const aq::math::Vector4 CHEST_OPENED_COLOR = { 0.22f, 0.14f, 0.08f, 1.0f };
 
 
+				/** DualSense のトリガー抵抗: 押し始めの位置(10 §4) */
+				static constexpr float TRIGGER_RESIST_START_POS = 0.10f;
+
+				/** DualSense のトリガー抵抗: 硬さ(10 §4) */
+				static constexpr float TRIGGER_RESIST_STRENGTH = 0.9f;
+
+				/** 宝箱が開いたときの振動: 左(低周波)・右(高周波)・秒(10 §4) */
+				static constexpr float OPEN_RUMBLE_LEFT     = 0.8f;
+				static constexpr float OPEN_RUMBLE_RIGHT    = 0.4f;
+				static constexpr float OPEN_RUMBLE_DURATION = 0.15f;
+
+
 				/** ログに出す結果の名前(書式は固定。05) */
 				const char* GetAcquireResultName(const rules::AcquireResult result)
 				{
@@ -37,13 +49,14 @@ namespace app
 				/**
 				 * 宝箱を開けて中身の魔法を渡す(01 §4.2)。割り当ては rules::AcquireMagic だけが決める。
 				 * 持っていた魔法なら MP を全回復する(U-02)。通知の文言は 04 §2(「[Tab]」は 01 §1 の割り当てで「[Esc]」)。
+				 * 開けたら true(すでに開いていた・宝箱が無いときは false)。
 				 */
-				void OpenChest(const aq::ecs::EntityHandle& chestHandle, const MagicTable& magicTable,
+				bool OpenChest(const aq::ecs::EntityHandle& chestHandle, const MagicTable& magicTable,
 				               rules::MagicInventory& inventory, PlayerStatsComponent& stats, NotificationComponent* notification)
 				{
 					auto& context = aq::ecs::EntityContext::Get();
 					auto* chest   = context.GetComponent<ChestComponent>(chestHandle);
-					if (chest == nullptr || chest->opened) { return; }
+					if (chest == nullptr || chest->opened) { return false; }
 
 					// 開いた宝箱は暗くし、もう開けられない(01 §7)。
 					chest->opened = true;
@@ -53,7 +66,7 @@ namespace app
 
 					// 中身は読み込みで魔法表にあることを確かめてある(LoadingState)。無ければ開くだけ。
 					const int32_t magicIndex = chest->magicIndex;
-					if (magicIndex < 0 || magicIndex >= static_cast<int32_t>(magicTable.magics.size())) { return; }
+					if (magicIndex < 0 || magicIndex >= static_cast<int32_t>(magicTable.magics.size())) { return true; }
 					const MagicDef& def = magicTable.magics[static_cast<uint32_t>(magicIndex)];
 
 					const rules::AcquireOutcome outcome = rules::AcquireMagic(inventory, magicIndex);
@@ -83,6 +96,23 @@ namespace app
 					const int32_t slotNumber = (outcome.result == rules::AcquireResult::SlotAssigned) ? outcome.slot + 1 : 0;
 					aq::StartupMarkf("[md] chest: open id=%c magic=%s result=%s slot=%d",
 					                 chest->chestId, def.id.c_str(), GetAcquireResultName(outcome.result), slotNumber);
+					return true;
+				}
+			}
+
+
+			namespace
+			{
+				/** L2 / R2 の抵抗を、前回と変わるときだけ送る(10 §2.4)。送るのは出力バッファへの積みだけ(送信はメインスレッド) */
+				void ApplyTriggerResistance(InteractComponent& interact, const bool resistOn)
+				{
+					if (interact.triggerResistOn == resistOn) { return; }
+					interact.triggerResistOn = resistOn;
+
+					const float strength = resistOn ? TRIGGER_RESIST_STRENGTH : 0.0f;
+					auto&       input    = GameInput::Get();
+					input.SetTriggerResistance(aq::hid::PadAxis::LTrigger, TRIGGER_RESIST_START_POS, strength);
+					input.SetTriggerResistance(aq::hid::PadAxis::RTrigger, TRIGGER_RESIST_START_POS, strength);
 				}
 			}
 
@@ -145,16 +175,12 @@ namespace app
 						interact->stairsTriggered = false;
 					});
 
-				if (!IsGameplayActive()) { return; }
-
 				auto&       context = aq::ecs::EntityContext::Get();
 				const auto* session = context.GetSingletonComponent<const DungeonSessionComponent>();
 				if (session == nullptr || !session->dungeon || !session->magicTable) { return; }
 				if (!context.IsValid(session->playerHandle)) { return; }
 
-				// 止まっている(ヒットストップの)プレイヤーは調べる入力を受け付けない(宝箱も階段も。06 §4)。押した入力は失われる。
 				const aq::ecs::EntityHandle playerHandle = session->playerHandle;
-				if (context.IsFrozen(playerHandle)) { return; }
 
 				const auto* playerInput    = context.GetComponent<PlayerInputComponent>(playerHandle);
 				const auto* transform      = context.GetComponent<aq::ecs::TransformComponent>(playerHandle);
@@ -162,24 +188,59 @@ namespace app
 				auto*       magicInventory = context.GetComponent<MagicInventoryComponent>(playerHandle);
 				auto*       interact       = context.GetComponent<InteractComponent>(playerHandle);
 				if (playerInput == nullptr || transform == nullptr || stats == nullptr || magicInventory == nullptr || interact == nullptr) { return; }
-				if (!playerInput->interactTriggered) { return; }
 
-				// 無くても宝箱は開ける(通知だけ出さない)。
-				auto* notification = context.GetComponent<NotificationComponent>(playerHandle);
+				// 一時停止・結果が出た後(10 §2.2-1): 数えず、離すまで待つ。抵抗も解除する(止まる前に早期 return しない)。
+				if (!IsGameplayActive()) {
+					interact->chestHoldTime = 0.0f;
+					interact->waitRelease   = true;
+					ApplyTriggerResistance(*interact, false);
+					return;
+				}
 
 				// 宝箱を優先する(同じ調べる入力が宝箱と階段の両方に効かないように)。
-				const InteractQuery query = FindInteractTarget(*session, transform->position.x, transform->position.z);
-				switch (query.target) {
-				case InteractTarget::Chest:
-					OpenChest(query.chest, *session->magicTable, magicInventory->inventory, *stats, notification);
-					break;
-				case InteractTarget::Stairs:
-					// 結果を書くのは StairsSystem(HP と結果欄を見て Cleared にする。02 §3.1)。
+				const InteractQuery query    = FindInteractTarget(*session, transform->position.x, transform->position.z);
+				const bool          hasChest = (query.target == InteractTarget::Chest);
+
+				// 離している(10 §2.2-2): ヒットストップ中でもここは行う(止まっている間に離して押し直したのに、前の時間から続くことを防ぐ)。
+				if (!playerInput->chestHeld) {
+					interact->chestHoldTime = 0.0f;
+					interact->waitRelease   = false;
+				}
+
+				// 止まっている(ヒットストップの)プレイヤーは数えない・階段も受け付けない(06 §4)。押した入力は失われる。
+				const bool frozen = context.IsFrozen(playerHandle);
+				if (!frozen) {
+					if (interact->waitRelease) {
+						// 開いた後・メニューのあと: 一度離すまで数え始めない(10 §2.2-4)。
+						interact->chestHoldTime = 0.0f;
+					} else if (!hasChest || interact->chestHoldTarget != query.chest) {
+						// 届く宝箱が無い・別の宝箱に替わった: 数え直す(10 §2.2-5)。
+						interact->chestHoldTime   = 0.0f;
+						interact->chestHoldTarget = hasChest ? query.chest : aq::ecs::EntityHandle::InvalidHandle();
+					} else if (playerInput->chestHeld) {
+						// 届く宝箱を押している(10 §2.2-6)。
+						interact->chestHoldTime += aq::Engine::GetDeltaTime();
+						if (interact->chestHoldTime >= CHEST_HOLD_SECONDS) {
+							// 無くても宝箱は開ける(通知だけ出さない)。
+							auto* notification = context.GetComponent<NotificationComponent>(playerHandle);
+							if (OpenChest(query.chest, *session->magicTable, magicInventory->inventory, *stats, notification)) {
+								GameInput::Get().Rumble(OPEN_RUMBLE_LEFT, OPEN_RUMBLE_RIGHT, OPEN_RUMBLE_DURATION);
+							}
+							interact->chestHoldTime = 0.0f;
+							interact->waitRelease   = true;   // 押し続けたままでは次の宝箱を数え始めない
+						}
+					}
+				}
+
+				// 抵抗: 届く宝箱があり、開いた後の待ちでないとき硬くする。開いたフレームは waitRelease が立つので、隣にも宝箱が届いていても解除される(10 §2.4)。
+				ApplyTriggerResistance(*interact, hasChest && !interact->waitRelease);
+
+				if (frozen) { return; }
+
+				// 階段は従来どおり Confirm の押したフレーム。宝箱が対象のときは Confirm では何もしない。
+				// 結果を書くのは StairsSystem(HP と結果欄を見て Cleared にする。02 §3.1)。
+				if (query.target == InteractTarget::Stairs && playerInput->interactTriggered) {
 					interact->stairsTriggered = true;
-					break;
-				case InteractTarget::None:
-				default:
-					break;
 				}
 			}
 		}

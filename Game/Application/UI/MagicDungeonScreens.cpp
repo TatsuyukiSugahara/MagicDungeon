@@ -2,6 +2,7 @@
 #include "MagicDungeonScreens.h"
 #include "UI/UIObject.h"
 #include "UI/Component/UICanvasComponent.h"
+#include "UI/Component/UICircleGaugeComponent.h"
 #include "UI/Component/UIImageComponent.h"
 #include "UI/Component/UITextComponent.h"
 #include "UI/Component/UITransformComponent.h"
@@ -51,6 +52,8 @@ namespace app
 			expBarFill_  = Resolve(FindHandle("ExpBarFill"));
 			expText_     = Resolve(FindHandle("ExpText"));
 			promptText_  = Resolve(FindHandle("Prompt"));
+			chestGaugeBack_ = Resolve(FindHandle("ChestGaugeBack"));
+			chestGauge_     = Resolve(FindHandle("ChestGauge"));
 			shownStatus_ = { -1, -1, -1, -1, -1, -1, -1 };
 			shownPrompt_.clear();
 
@@ -87,6 +90,7 @@ namespace app
 			SetFloatingTexts(nullptr, 0);
 			SetNotifications(nullptr, 0);
 			SetPrompt("");
+			SetChestGauge(false, 0.0f, 0.0f, 0.0f);
 		}
 
 
@@ -304,6 +308,31 @@ namespace app
 					}
 					// 色は数値なら白、「無効」なら灰。a が 0 だと TextStyle の色(不透明)に戻るので、0 にはしない。
 					text->color = { item.color.x, item.color.y, item.color.z, std::clamp(item.alpha, 0.05f, 1.0f) };
+				}
+			}
+		}
+
+
+		void HudScreen::SetChestGauge(const bool visible, const float u, const float v, const float fill)
+		{
+			aq::ui::UIObject* objects[2] = { chestGaugeBack_, chestGauge_ };
+			for (aq::ui::UIObject* object : objects) {
+				if (!object) { continue; }
+
+				auto* transform = object->GetComponent<aq::ui::UITransformComponent>();
+				if (!transform) { continue; }
+
+				transform->active = visible;
+				if (!visible) { continue; }
+
+				// 要素は画面の中央を基点にしている(レイアウト JSON のアンカーが既定の中央)ので、中央からのずれで置く(SetFloatingTexts と同じ)。
+				transform->localPosition.x = (u - 0.5f) * canvasSize_.x;
+				transform->localPosition.y = (v - 0.5f) * canvasSize_.y;
+			}
+
+			if (chestGauge_) {
+				if (auto* gauge = chestGauge_->GetComponent<aq::ui::UICircleGaugeComponent>()) {
+					gauge->fillAmount = std::clamp(fill, 0.0f, 1.0f);
 				}
 			}
 		}
