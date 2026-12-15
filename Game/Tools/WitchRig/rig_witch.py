@@ -417,8 +417,8 @@ HAIR_HSV = ((0.52, 0.62), 0.35, 0.45)   # 髪の色: 色相の範囲・彩度の
 FRONT_Y = 0.05           # 顔の前(横の房)と背中側(後ろ髪の束)の境の y [m]。島ごとの多数決で決める
 SIDE_TOP_Z = 0.55        # 横の房はこれより下の髪
 RIBBON_ABOVE = 0.07      # リボンの上の端(結び目 = 束の .1 の頭から軸に沿って上へ)[m]。ここまでの髪とリボンは鎖に付ける
-RIBBON_BELOW = 0.30      # リボン(髪の色でない)の下の端(結び目から軸に沿って下へ。垂れたリボンの端 z ≒ 0)[m]
-RIBBON_RADIUS = 0.15     # リボンを選ぶ、束の軸からの距離の上限 [m](結び目の輪と垂れた端が入る値)
+BUNCH_RADIUS = 0.15      # 束の範囲: 束の軸からの距離の上限 [m](結び目のリボンの輪・垂れたリボンの端・束の外の筋が入る値)
+BUNCH_BELOW_END = 0.10   # 束の範囲: 鎖の尾より先へ、軸に沿ってこの長さまで [m](束の毛先)
 TAIL_SWITCH = 0.03       # 2 束の軸からの距離の差がこれより小さい髪は、両方の束へなめらかに混ぜる [m]
 SIDE_TO_TAIL = (0.10, 0.20)   # 左の横の房の端: 束 B の結び目からの距離がこの範囲で、束 B の重みへ移す [m](房の端と束の根で裂けない)
 ROBE_TOP_Z = 0.0         # ローブの鎖に付けるのは、腰(Hips の頭)より下のコート
@@ -519,14 +519,15 @@ def in_box(q, box):
 
 def hair_islands(mesh):
     """髪・横の房・帽子の飾りを UV の島ごとに決め、頂点ごとの区分を返す。
-    区分: "tail"(髪・背中側)、"side.L" / "side.R"(髪・顔の前)、"ribbon.L" / "ribbon.R"(束のリボン)、
+    区分: "tail"(後ろ髪の束。髪・背中側と、束に付いた髪の色でない島)、"side.L" / "side.R"(髪・顔の前)、
     "charm.Brim" / "charm.Tip"(帽子の飾り)、None。
     髪 = 島の UV の画素の多数決で髪の色(HAIR_HSV)。前か背中か = 島の頂点の多数決で y ≤ FRONT_Y。左右 = 島の中心の x。
     帽子の飾り = 頂点がすべて飾りの範囲(HAT_CHARMS の box)に入る島。ただし菱形の面の一部は、帽子のつばの金の縁取りと同じ大きな島
     (帽子の左右にまたがる)に入っているので、その島の面のうち頂点がすべて範囲に入る面も飾りにする(島を丸ごと飾りにはできない)。
-    リボン = 髪の色でない島で、頂点の多数が束の軸の近く(ribbon_area)。どちらの束かは、島の頂点の軸からの距離の和が小さいほう。
-    背中のコートは大きな島で、軸の近くは一部だけなので入らない。
-    頂点の区分 = つながる面の島の区分の多数決(島を割らない)"""
+    束に付いた髪の色でない島 = 頂点の多数が束の範囲(bunch_area)にある島。リボン(結び目の輪と垂れた端)と、影の色で髪の色の
+    多数決から落ちた筋。束の髪と一緒に揺れないと、つながった面が引き伸ばされる。背中のコートは大きな島で、範囲の中は一部だけなので入らない。
+    頂点の区分 = つながる面の島の区分の多数決(島を割らない)。ただし束("tail")は半分以上で束にする(束とコートの境の頂点は
+    束と一緒に動かす。コートの面は大きく、少し伸びても目立たない)"""
     import bmesh, colorsys, numpy as np
     img = bpy.data.images.load(ALBEDO)
     W, H = img.size
@@ -559,9 +560,8 @@ def hair_islands(mesh):
         if i in kind:
             continue
         if nh * 2 <= n:
-            if sum(1 for q in ps if ribbon_area(q)) * 2 > len(ps):
-                dist = {t: sum(chain_project(q, chain_points(*HAIR_CHAINS[t]))[0] for q in ps) for t in HAIR_CHAINS}
-                kind[i] = "ribbon." + min(sorted(dist), key=lambda t: dist[t])
+            if sum(1 for q in ps if bunch_area(q)) * 2 > len(ps):
+                kind[i] = "tail"
             continue
         front = sum(1 for q in ps if q.y <= FRONT_Y) * 2 > len(ps)
         kind[i] = ("side." + ("L" if ctr.x >= 0.0 else "R")) if front else "tail"
@@ -577,17 +577,22 @@ def hair_islands(mesh):
         for k in set(ks):
             if k is not None and ks.count(k) * 2 > len(ks):
                 vkind[v.index] = k
+        if v.index not in vkind and ks and ks.count("tail") * 2 >= len(ks):
+            vkind[v.index] = "tail"
     bm.free()
     return vkind
 
 
-def ribbon_area(p):
-    """束のリボンのある所: 背中側で、どちらかの束の軸から RIBBON_RADIUS 以内、軸に沿ってリボンの上の端(+ 根の混ぜる幅)から下の端まで"""
+def bunch_area(p):
+    """後ろ髪の束の範囲: 背中側で、どちらかの束の軸から BUNCH_RADIUS 以内、軸に沿ってリボンの上の端(+ 根の混ぜる幅)から
+    鎖の尾の BUNCH_BELOW_END 先まで"""
     if p.y <= FRONT_Y:
         return False
     for t in HAIR_CHAINS:
-        d, s = chain_project(p, chain_points(*HAIR_CHAINS[t]))
-        if d < RIBBON_RADIUS and -(RIBBON_ABOVE + HAIR_ROOT_BLEND) < s <= RIBBON_BELOW:
+        pts = chain_points(*HAIR_CHAINS[t])
+        length = sum((pts[i + 1] - pts[i]).length for i in range(len(pts) - 1))
+        d, s = chain_project(p, pts)
+        if d < BUNCH_RADIUS and -(RIBBON_ABOVE + HAIR_ROOT_BLEND) < s <= length + BUNCH_BELOW_END:
             return True
     return False
 
@@ -611,8 +616,8 @@ def tail_weights(p):
     return mix(wr, wl, f)
 
 
-def spring_weights(p, kind, base):
-    """揺れ用の骨の重み。対象でなければ None(今までの決め方へ)。base は今までの決め方の重み(リボンの根の側で混ぜる)"""
+def spring_weights(p, kind):
+    """揺れ用の骨の重み。対象でなければ None(今までの決め方へ)"""
     if kind is not None and kind.startswith("charm."):
         chain, end, _ = HAT_CHARMS[kind.split(".", 1)[1]]
         names = [n for n, _ in chain]; pts = chain_points(chain, end)
@@ -630,12 +635,8 @@ def spring_weights(p, kind, base):
             w = mix(w, tail_chain_weights(p, "L")[0], 1.0 - smooth01((d - SIDE_TO_TAIL[0]) / (SIDE_TO_TAIL[1] - SIDE_TO_TAIL[0])))
         return w
     if kind == "tail":
+        # 束の髪とリボン・筋: 束の軸への射影の位置で鎖の骨に付ける(結び目のリボンは .1、垂れた端は毛先の骨と一緒に揺れる)
         return tail_weights(p)
-    if kind is not None and kind.startswith("ribbon."):
-        # リボン(髪の色でない)。束の軸に近い島を、その束の .1 に。リボンの上の端より上(リボンの島の筋の上の方)は今までの重みへ戻す
-        tag = kind[-1]
-        k = tail_chain_weights(p, tag)[1]
-        return mix(base, {HAIR_CHAINS[tag][0][0][0]: 1.0}, k)
     return None
 
 
@@ -705,9 +706,9 @@ def bind(mesh, arm):
                 w.pop(n, None)
             if not w:
                 w = {("Spine" if p.z < 0.27 else "Chest"): 1.0}
-            # 揺れ用の骨(09 §13.2): 髪・帽子の飾りは付け直す。リボンとローブは、上の重みを根の側の親として混ぜる
+            # 揺れ用の骨(09 §13.2): 髪(束のリボンを含む)・帽子の飾りは付け直す。ローブは、上の重みを根の側の親として混ぜる
             kind = vkind.get(v.index)
-            spring = spring_weights(p, kind, w)
+            spring = spring_weights(p, kind)
             if spring is not None:
                 w = spring
             elif robe:
