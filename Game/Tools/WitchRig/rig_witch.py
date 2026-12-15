@@ -5,7 +5,7 @@
   /Applications/Blender.app/Contents/MacOS/Blender -b --python Game/Tools/WitchRig/rig_witch.py -- [--preview <フォルダ>]
 
 入力: Game/Assets/modelData/Witch/witch.fbx(静的なメッシュ。センチメートル・原点が体の中心。Blender の座標でキャラは -Y を向き、左手が +X)
-出力: Game/Assets/modelData/Witch/witch_rigged.fbx(骨・重み・アニメ Idle / Walk / Run / Attack / Cast)。メートル・高さ 1.6 m・足元が原点・ゲームの前を向く。
+出力: Game/Assets/modelData/Witch/witch_rigged.fbx(骨・重み・アニメ Idle / Walk / Run / Attack / Cast。揺れ用の骨を含む。09 §13)。メートル・高さ 1.6 m・足元が原点・ゲームの前を向く。
       ゲームはそのまま(拡大や移動の補正なしで)読む
 --preview を付けると、骨を重ねた絵とアニメの数コマを描いて書き出す(確かめ用)。
 Blender 5.2 で書いた。乱数は使わない。
@@ -52,13 +52,85 @@ def side_bones(s, tag):
         ("Foot." + tag,     (x(0.055), -0.09, -0.85), (x(0.06), -0.20, -0.94), "LowerLeg." + tag),
     ]
 
-BONES = [
+BODY_BONES = [
     ("Hips",  (0.0, -0.10, 0.0), (0.0, -0.11, 0.12), None),
     ("Spine", (0.0, -0.11, 0.12), (0.0, -0.13, 0.27), "Hips"),
     ("Chest", (0.0, -0.13, 0.27), (0.0, -0.13, 0.46), "Spine"),
     ("Neck",  (0.0, -0.12, 0.47), (0.0, -0.10, 0.56), "Chest"),
     ("Head",  (0.0, -0.10, 0.56), (0.0, -0.08, 0.85), "Neck"),
 ] + side_bones(1.0, "L") + side_bones(-1.0, "R")
+
+# ---- 揺れ用の骨(09 §13。エンジンの揺れもの設計 §1・§2) -------------------------------------------
+# 鎖は骨 2 本以上(端の骨の先端は、鎖の中の 1 つ前の骨の頭から自分の頭への向きにエンジンが伸ばす)。
+# 重みの無い骨はエンジンが読まないので、どの骨にも重みのある頂点を付ける(bind)。アニメは付けない(休みの姿勢のキーだけ)。
+# 値は元の座標で、髪の色(HAIR_HSV)の頂点・UV の島から測った。
+# 後ろ髪の 2 束(09 §13.5.1): リボン 2 つ(z ≒ 0.28)で結ばれている。骨は束の中(z ごとの髪の頂点の平均)を通す。
+#   L = 束 B: 結び目 x ≒ 0.26 から、下ほどキャラの左(+X)へ流れて x ≒ 0.4・z ≒ -0.17 まで
+#   R = 束 A: 結び目 x ≒ 0 から、後ろ(y ≒ 0.3)へ垂れて z ≒ -0.22 まで
+HAIR_CHAINS = {
+    "L": ([("Hair.L.1", (0.26, 0.14, 0.28)), ("Hair.L.2", (0.355, 0.18, 0.12)), ("Hair.L.3", (0.40, 0.175, -0.02))],
+          (0.385, 0.165, -0.17)),
+    "R": ([("Hair.R.1", (-0.02, 0.23, 0.28)), ("Hair.R.2", (-0.045, 0.28, 0.12)), ("Hair.R.3", (-0.02, 0.31, -0.04))],
+          (0.03, 0.28, -0.22)),
+}
+# 顔の横の房(z < 0.55 の髪)。右(-X)は顔の前を胸の上(z ≒ 0.29)まで垂れる。左(+X)は首の横を後ろへ流れ、
+# 束 B の結び目(z ≒ 0.3)の上まで続く(端は束 B の根の重みへなめらかに移す。SIDE_TO_TAIL)
+HAIR_SIDE_CHAINS = {
+    "L": ([("HairSide.L.1", (0.11, -0.03, 0.56)), ("HairSide.L.2", (0.16, 0.035, 0.43))], (0.195, 0.11, 0.30)),
+    "R": ([("HairSide.R.1", (-0.10, -0.125, 0.56)), ("HairSide.R.2", (-0.20, -0.11, 0.43))], (-0.255, -0.11, 0.29)),
+}
+# 帽子の飾り(金具 + 金の菱形)。頭 = 金具の付け根、2 本目の頭 = 菱形の中ほど、尾 = 菱形の下の先。
+# 飾りは 2 つとも帽子のキャラの左(+X)側にある: Brim = つばの端から下がる物(x ≒ 0.36)、Tip = 後ろへ折れた帽子の先から下がる物(x ≒ 0.25)。
+# box は飾りを選ぶ範囲(頂点がすべて入る島と面。帽子の先・つばの島は大きいので丸ごとは入らない。hair_islands)
+HAT_CHARMS = {
+    "Brim": ([("HatCharm.Brim.1", (0.366, 0.0, 0.62)), ("HatCharm.Brim.2", (0.357, 0.0, 0.54))], (0.357, 0.0, 0.478),
+          ((0.30, 0.42), (-0.10, 0.06), (0.47, 0.63))),
+    "Tip": ([("HatCharm.Tip.1", (0.25, 0.172, 0.79)), ("HatCharm.Tip.2", (0.251, 0.168, 0.697))], (0.251, 0.168, 0.642),
+          ((0.20, 0.30), (0.12, 0.21), (0.63, 0.80))),
+}
+# ローブの裾 7 列: 体の軸(x = 0, y = ROBE_CENTER_Y)まわりの角度 [度](前 -Y が 0、キャラの左 +X が +)と、
+# 腰(z = 0)・中ほど(ROBE_JOINT_Z)・裾(ROBE_HEM_Z)での軸からの距離 [m]。コートは前が開いている(|角度| < 50° に裾が無い)
+ROBE_CENTER_Y = -0.08
+ROBE_JOINT_Z = -0.30
+ROBE_HEM_Z = -0.61
+ROBE_COLUMNS = [   # 角度の小さい順(-180 = 180 は後ろ)
+    ("B", -180.0, 0.15, 0.32, 0.42),
+    ("BR", -140.0, 0.17, 0.32, 0.43),
+    ("R", -100.0, 0.20, 0.36, 0.46),
+    ("FR", -60.0, 0.20, 0.32, 0.41),
+    ("FL", 60.0, 0.20, 0.32, 0.41),
+    ("L", 100.0, 0.20, 0.36, 0.46),
+    ("BL", 140.0, 0.17, 0.32, 0.43),
+]
+
+
+def robe_point(angle, r, z):
+    a = math.radians(angle)
+    return (round(r * math.sin(a), 4), round(ROBE_CENTER_Y - r * math.cos(a), 4), z)
+
+
+def robe_chain(tag, angle, r0, r1, r2):
+    """ローブの列の鎖(骨の名前と頭の点の並び、尾)"""
+    return ([("Robe.%s.1" % tag, robe_point(angle, r0, 0.0)), ("Robe.%s.2" % tag, robe_point(angle, r1, ROBE_JOINT_Z))],
+            robe_point(angle, r2, ROBE_HEM_Z))
+
+
+def chain_bones(chain, end, parent):
+    """鎖(名前と頭の並び・尾)を BONES の形にする。骨の尾は次の骨の頭(つながる)"""
+    out = []
+    for i, (name, head) in enumerate(chain):
+        tail = chain[i + 1][1] if i + 1 < len(chain) else end
+        out.append((name, head, tail, parent if i == 0 else chain[i - 1][0]))
+    return out
+
+
+SPRING_BONES = (chain_bones(*HAIR_CHAINS["L"], "Head") + chain_bones(*HAIR_CHAINS["R"], "Head")
+                + chain_bones(*HAIR_SIDE_CHAINS["L"], "Head") + chain_bones(*HAIR_SIDE_CHAINS["R"], "Head")
+                + [b for c in ROBE_COLUMNS for b in chain_bones(*robe_chain(*c), "Hips")]
+                + chain_bones(*HAT_CHARMS["Brim"][:2], "Head") + chain_bones(*HAT_CHARMS["Tip"][:2], "Head"))
+SPRING_BONE_NAMES = [n for n, *_ in SPRING_BONES]
+
+BONES = BODY_BONES + SPRING_BONES
 
 
 def load_mesh():
@@ -158,7 +230,7 @@ ARM_GROUPS = [n for n, *_ in BONES if n.split(".")[0] in ("Shoulder", "UpperArm"
 MAX_INFLUENCES = 4   # エンジンのスキンは 1 頂点 4 本まで
 BACK_BLEND_LOW = -0.25   # 背中側の髪・ケープを腰から胸へ混ぜる高さの範囲 [m]
 BACK_BLEND_HIGH = 0.15
-COAT_FOLLOW = 0.15   # ローブが同じ側の太ももに付いてくる割合(0.35 では、走ると前の裾がとがって伸びた。ローブは前が開いていて、足はその間を通る)
+# ローブの裾は太ももに付けない(09 §13 段5-3。揺れ用の骨 Robe.* に付け、脚の当たりで押し出す)
 
 
 def split_legs(mesh):
@@ -340,12 +412,254 @@ def arm_weights(p, t):
     return w
 
 
+# ---- 揺れ用の骨の重み(09 §13.2) -------------------------------------------------------------------
+HAIR_HSV = ((0.52, 0.62), 0.35, 0.45)   # 髪の色: 色相の範囲・彩度の下限・明度の下限(テクスチャの画素)
+FRONT_Y = 0.05           # 顔の前(横の房)と背中側(後ろ髪の束)の境の y [m]。島ごとの多数決で決める
+SIDE_TOP_Z = 0.55        # 横の房はこれより下の髪
+RIBBON_ABOVE = 0.07      # リボンの上の端(結び目 = 束の .1 の頭から軸に沿って上へ)[m]。ここまでの髪とリボンは鎖に付ける
+RIBBON_BELOW = 0.30      # リボン(髪の色でない)の下の端(結び目から軸に沿って下へ。垂れたリボンの端 z ≒ 0)[m]
+RIBBON_RADIUS = 0.15     # リボンを選ぶ、束の軸からの距離の上限 [m](結び目の輪と垂れた端が入る値)
+TAIL_SWITCH = 0.03       # 2 束の軸からの距離の差がこれより小さい髪は、両方の束へなめらかに混ぜる [m]
+SIDE_TO_TAIL = (0.10, 0.20)   # 左の横の房の端: 束 B の結び目からの距離がこの範囲で、束 B の重みへ移す [m](房の端と束の根で裂けない)
+ROBE_TOP_Z = 0.0         # ローブの鎖に付けるのは、腰(Hips の頭)より下のコート
+# 混ぜる幅 [m]: 根の側で親と混ぜる長さ、鎖の中の骨の境目で前後に混ぜる半分の長さ
+HAIR_ROOT_BLEND = 0.05   # リボンの上の端から上へ、この長さで Head へ戻す
+HAIR_JOINT_BLEND = 0.05
+SIDE_ROOT_BLEND = 0.05
+SIDE_JOINT_BLEND = 0.04
+CHARM_ROOT_BLEND = 0.015
+CHARM_JOINT_BLEND = 0.01
+ROBE_ROOT_BLEND = 0.12
+ROBE_JOINT_BLEND = 0.08
+
+
+def smooth01(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3.0 - 2.0 * x)
+
+
+def chain_points(chain, end):
+    return [Vector(h) for _, h in chain] + [Vector(end)]
+
+
+def chain_project(p, pts):
+    """点 p を鎖の軸(折れ線)へ射影する。(軸からの距離, 根からの軸に沿った長さ)。長さは根より上で負、端より先で端の骨の延長"""
+    from mathutils.geometry import intersect_point_line
+    best = None
+    acc = 0.0
+    last = len(pts) - 2
+    for i in range(last + 1):
+        a, b = pts[i], pts[i + 1]
+        length = (b - a).length
+        _, t = intersect_point_line(p, a, b)
+        tc = max(0.0, min(1.0, t))
+        d = (p - (a + (b - a) * tc)).length
+        if best is None or d < best[0]:
+            tt = t if (i == 0 and t < 0.0) or (i == last and t > 1.0) else tc
+            best = (d, acc + tt * length)
+        acc += length
+    return best
+
+
+def chain_bone_weights(names, pts, s, joint_blend):
+    """鎖の中の重み: 軸に沿った長さ s で、骨の境目の前後 joint_blend をとなりの骨となめらかに混ぜる(2 本まで)"""
+    w = {names[0]: 1.0}
+    acc = 0.0
+    for i in range(1, len(names)):
+        acc += (pts[i] - pts[i - 1]).length
+        f = smooth01((s - (acc - joint_blend)) / (2.0 * joint_blend))
+        if f <= 0.0:
+            break
+        w = {n: x * (1.0 - f) for n, x in w.items() if x * (1.0 - f) > 0.0}
+        w[names[i]] = w.get(names[i], 0.0) + f
+    return w
+
+
+def mix(a, b, k):
+    """重み a と b を a × (1 - k) + b × k で混ぜる"""
+    out = {}
+    for n, x in a.items():
+        out[n] = out.get(n, 0.0) + x * (1.0 - k)
+    for n, x in b.items():
+        out[n] = out.get(n, 0.0) + x * k
+    return {n: x for n, x in out.items() if x > 0.0}
+
+
+def robe_column_weights(p):
+    """ローブの列の重み: 体の軸まわりの角度で、両どなりの列へ線形に混ぜる(前の開き(FR と FL の間)も混ぜて一周する)"""
+    ang = math.degrees(math.atan2(p.x, -(p.y - ROBE_CENTER_Y)))
+    cols = ROBE_COLUMNS
+    for i in range(len(cols)):
+        a0 = cols[i][1]
+        a1 = cols[(i + 1) % len(cols)][1] + (360.0 if i + 1 == len(cols) else 0.0)
+        x = ang if ang >= a0 else ang + 360.0
+        if a0 <= x <= a1:
+            f = (x - a0) / (a1 - a0)
+            return {cols[i][0]: 1.0 - f, cols[(i + 1) % len(cols)][0]: f}
+    return {cols[0][0]: 1.0}
+
+
+def robe_weights(p, base):
+    """ローブ: 列(角度)× 高さ(.1 / .2)。腰の側は、今までの重み base(Hips。背中は Chest と Hips)へ混ぜる"""
+    w = {}
+    drop = ROBE_TOP_Z - p.z
+    for tag, k in robe_column_weights(p).items():
+        if k <= 0.0:
+            continue
+        f = smooth01((drop - (ROBE_TOP_Z - ROBE_JOINT_Z - ROBE_JOINT_BLEND)) / (2.0 * ROBE_JOINT_BLEND))
+        for n, x in (("Robe.%s.1" % tag, 1.0 - f), ("Robe.%s.2" % tag, f)):
+            if x > 0.0:
+                w[n] = w.get(n, 0.0) + k * x
+    return mix(base, w, smooth01(drop / ROBE_ROOT_BLEND))
+
+
+def in_box(q, box):
+    return box[0][0] <= q.x <= box[0][1] and box[1][0] <= q.y <= box[1][1] and box[2][0] <= q.z <= box[2][1]
+
+
+def hair_islands(mesh):
+    """髪・横の房・帽子の飾りを UV の島ごとに決め、頂点ごとの区分を返す。
+    区分: "tail"(髪・背中側)、"side.L" / "side.R"(髪・顔の前)、"ribbon.L" / "ribbon.R"(束のリボン)、
+    "charm.Brim" / "charm.Tip"(帽子の飾り)、None。
+    髪 = 島の UV の画素の多数決で髪の色(HAIR_HSV)。前か背中か = 島の頂点の多数決で y ≤ FRONT_Y。左右 = 島の中心の x。
+    帽子の飾り = 頂点がすべて飾りの範囲(HAT_CHARMS の box)に入る島。ただし菱形の面の一部は、帽子のつばの金の縁取りと同じ大きな島
+    (帽子の左右にまたがる)に入っているので、その島の面のうち頂点がすべて範囲に入る面も飾りにする(島を丸ごと飾りにはできない)。
+    リボン = 髪の色でない島で、頂点の多数が束の軸の近く(ribbon_area)。どちらの束かは、島の頂点の軸からの距離の和が小さいほう。
+    背中のコートは大きな島で、軸の近くは一部だけなので入らない。
+    頂点の区分 = つながる面の島の区分の多数決(島を割らない)"""
+    import bmesh, colorsys, numpy as np
+    img = bpy.data.images.load(ALBEDO)
+    W, H = img.size
+    px = np.empty(W * H * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    bpy.data.images.remove(img)
+    (h0, h1), s_min, v_min = HAIR_HSV
+    bm = bmesh.new(); bm.from_mesh(mesh.data)
+    uv = bm.loops.layers.uv.active
+    island = uv_islands(bm)
+    stats = {}   # 島 → [ループ数, 髪の色のループ数, 頂点の集合]
+    for f, i in island.items():
+        st = stats.setdefault(i, [0, 0, set()])
+        for l in f.loops:
+            u, v = l[uv].uv
+            x = min(W - 1, int((u % 1.0) * W)); y = min(H - 1, int((v % 1.0) * H)); k = (y * W + x) * 4
+            hh, ss, vv = colorsys.rgb_to_hsv(float(px[k]), float(px[k + 1]), float(px[k + 2]))
+            st[0] += 1
+            if h0 <= hh <= h1 and ss > s_min and vv > v_min:
+                st[1] += 1
+            st[2].add(l.vert.index)
+    co = {v.index: to_src(mesh.matrix_world @ v.co) for v in bm.verts}
+    kind = {}
+    for i, (n, nh, vs) in stats.items():
+        ps = [co[x] for x in vs]
+        ctr = sum(ps, Vector((0.0, 0.0, 0.0))) / len(ps)
+        for tag, (_, _, box) in HAT_CHARMS.items():
+            if all(in_box(q, box) for q in ps):
+                kind[i] = "charm." + tag
+        if i in kind:
+            continue
+        if nh * 2 <= n:
+            if sum(1 for q in ps if ribbon_area(q)) * 2 > len(ps):
+                dist = {t: sum(chain_project(q, chain_points(*HAIR_CHAINS[t]))[0] for q in ps) for t in HAIR_CHAINS}
+                kind[i] = "ribbon." + min(sorted(dist), key=lambda t: dist[t])
+            continue
+        front = sum(1 for q in ps if q.y <= FRONT_Y) * 2 > len(ps)
+        kind[i] = ("side." + ("L" if ctr.x >= 0.0 else "R")) if front else "tail"
+    fkind = {}
+    for f, i in island.items():
+        fkind[f] = kind.get(i)
+        for tag, (_, _, box) in HAT_CHARMS.items():
+            if all(in_box(co[v.index], box) for v in f.verts):
+                fkind[f] = "charm." + tag
+    vkind = {}
+    for v in bm.verts:
+        ks = [fkind[f] for f in v.link_faces]
+        for k in set(ks):
+            if k is not None and ks.count(k) * 2 > len(ks):
+                vkind[v.index] = k
+    bm.free()
+    return vkind
+
+
+def ribbon_area(p):
+    """束のリボンのある所: 背中側で、どちらかの束の軸から RIBBON_RADIUS 以内、軸に沿ってリボンの上の端(+ 根の混ぜる幅)から下の端まで"""
+    if p.y <= FRONT_Y:
+        return False
+    for t in HAIR_CHAINS:
+        d, s = chain_project(p, chain_points(*HAIR_CHAINS[t]))
+        if d < RIBBON_RADIUS and -(RIBBON_ABOVE + HAIR_ROOT_BLEND) < s <= RIBBON_BELOW:
+            return True
+    return False
+
+
+def tail_chain_weights(p, tag):
+    """束 tag の鎖の重み(根の側は Head へ)と、根の混ぜる割合 k(リボンの上の端より上で 0)"""
+    chain, end = HAIR_CHAINS[tag]
+    names = [n for n, _ in chain]; pts = chain_points(chain, end)
+    _, s = chain_project(p, pts)
+    k = smooth01((s + RIBBON_ABOVE + HAIR_ROOT_BLEND) / HAIR_ROOT_BLEND)   # リボンの上の端より上は Head へ戻す
+    return mix({"Head": 1.0}, chain_bone_weights(names, pts, s, HAIR_JOINT_BLEND), k), k
+
+
+def tail_weights(p):
+    """後ろ髪: 近いほうの束の鎖へ。2 束の軸からの距離がほぼ同じ所(TAIL_SWITCH)は両方へなめらかに混ぜる"""
+    dl = chain_project(p, chain_points(*HAIR_CHAINS["L"]))[0]
+    dr = chain_project(p, chain_points(*HAIR_CHAINS["R"]))[0]
+    f = smooth01((dr - dl) / (2.0 * TAIL_SWITCH) + 0.5)   # 1 = 束 L
+    wl = tail_chain_weights(p, "L")[0] if f > 0.0 else {}
+    wr = tail_chain_weights(p, "R")[0] if f < 1.0 else {}
+    return mix(wr, wl, f)
+
+
+def spring_weights(p, kind, base):
+    """揺れ用の骨の重み。対象でなければ None(今までの決め方へ)。base は今までの決め方の重み(リボンの根の側で混ぜる)"""
+    if kind is not None and kind.startswith("charm."):
+        chain, end, _ = HAT_CHARMS[kind.split(".", 1)[1]]
+        names = [n for n, _ in chain]; pts = chain_points(chain, end)
+        _, s = chain_project(p, pts)
+        return mix({"Head": 1.0}, chain_bone_weights(names, pts, s, CHARM_JOINT_BLEND), smooth01(s / CHARM_ROOT_BLEND))
+    if kind is not None and kind.startswith("side."):
+        chain, end = HAIR_SIDE_CHAINS[kind[-1]]
+        names = [n for n, _ in chain]; pts = chain_points(chain, end)
+        _, s = chain_project(p, pts)
+        k = smooth01(s / SIDE_ROOT_BLEND) if p.z < SIDE_TOP_Z else 0.0
+        w = mix({"Head": 1.0}, chain_bone_weights(names, pts, s, SIDE_JOINT_BLEND), k)
+        if kind == "side.L":
+            # 左の房の端は束 B の結び目の上へつながる。結び目に近いほど束 B(Hair.L)の重みへ移す(境目で裂けない)
+            d = (p - Vector(HAIR_CHAINS["L"][0][0][1])).length
+            w = mix(w, tail_chain_weights(p, "L")[0], 1.0 - smooth01((d - SIDE_TO_TAIL[0]) / (SIDE_TO_TAIL[1] - SIDE_TO_TAIL[0])))
+        return w
+    if kind == "tail":
+        return tail_weights(p)
+    if kind is not None and kind.startswith("ribbon."):
+        # リボン(髪の色でない)。束の軸に近い島を、その束の .1 に。リボンの上の端より上(リボンの島の筋の上の方)は今までの重みへ戻す
+        tag = kind[-1]
+        k = tail_chain_weights(p, tag)[1]
+        return mix(base, {HAIR_CHAINS[tag][0][0][0]: 1.0}, k)
+    return None
+
+
+def leg_area(p):
+    """足とブーツの範囲(元の座標)。ローブの裾(z ≒ -0.6)より下はすべて足とブーツ(ローブの裾の角(z ≒ -0.62・|x| ≒ 0.33)を
+    入れない)。裾より上は足の太さの範囲だけ(前は -0.20 まで。ローブの前の縁 y ≒ -0.26 を入れない)"""
+    return (p.z < LEG_SPLIT_Z and abs(p.x) < 0.16) or (abs(p.x) < 0.14 and -0.20 < p.y < 0.04 and p.z < -0.05)
+
+
 def bind(mesh, arm):
-    """自動の重み(熱拡散)を付けてから、生成 AI のモデルで崩れやすい所を直す。"""
+    """自動の重み(熱拡散)を付けてから、生成 AI のモデルで崩れやすい所を直す。
+    揺れ用の骨は自動の重みから外し(今の骨の重みを変えない)、髪・リボン・帽子の飾り・ローブの裾に付け直す"""
+    vkind = hair_islands(mesh)
+    for b in arm.data.bones:
+        b.use_deform = b.name not in SPRING_BONE_NAMES
     bpy.ops.object.select_all(action='DESELECT')
     mesh.select_set(True); arm.select_set(True)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    for b in arm.data.bones:
+        b.use_deform = True
+    for name in SPRING_BONE_NAMES:
+        if mesh.vertex_groups.get(name) is None:
+            mesh.vertex_groups.new(name=name)
     groups = {g.name: g for g in mesh.vertex_groups}
     for v in mesh.data.vertices:
         p = to_src(mesh.matrix_world @ v.co)   # 元の座標で判定する
@@ -354,8 +668,9 @@ def bind(mesh, arm):
         other = "R" if side == "L" else "L"
         arm_side = arm_side_of(mesh, v)
         for n in list(w):
-            if n.startswith("_arm_"):
+            if n.startswith("_arm_") or n in SPRING_BONE_NAMES:
                 w.pop(n)
+        robe = False
         if arm_side is not None:
             w = arm_weights(p, arm_side)                       # 袖
         elif p.z > 0.62:
@@ -367,12 +682,9 @@ def bind(mesh, arm):
             k = max(0.0, min(1.0, (p.z - BACK_BLEND_LOW) / (BACK_BLEND_HIGH - BACK_BLEND_LOW)))
             k = k * k * (3.0 - 2.0 * k)
             w = {"Chest": k, "Hips": 1.0 - k} if k < 1.0 else {"Chest": 1.0}
+            robe = p.z < ROBE_TOP_Z
         elif p.z < 0.05:
-            # ローブの裾(z ≒ -0.6)より下はすべて足とブーツ。裾より上は、足の太さの範囲だけを足とする
-            # ローブの裾より下は足とブーツ(ローブの裾の角(z ≒ -0.62・|x| ≒ 0.33)を入れない)。裾より上は足の太さの範囲だけ
-            # (前は -0.20 まで。ローブの前の縁 y ≒ -0.26 を入れない)
-            in_leg = (p.z < LEG_SPLIT_Z and abs(p.x) < 0.16) or (abs(p.x) < 0.14 and -0.20 < p.y < 0.04 and p.z < -0.05)
-            if in_leg:
+            if leg_area(p):
                 for n in LEG_GROUPS[other]:
                     w.pop(n, None)                              # 反対の足から外す(足がつながらない)
                 for n in ARM_GROUPS:
@@ -380,11 +692,8 @@ def bind(mesh, arm):
                 if not w:
                     w = {LEG_GROUPS[side][0]: 1.0}
             else:
-                # ローブとスカート: 腰に付け、同じ側の太ももに少し付いてくる(裾は伸びすぎない程度)
-                follow = COAT_FOLLOW if abs(p.x) > 0.03 else 0.0
-                w = {"Hips": 1.0 - follow}
-                if follow > 0.0:
-                    w[LEG_GROUPS[side][0]] = follow
+                w = {"Hips": 1.0}                               # ローブとスカート: 腰に付ける(裾は下でローブの鎖へ)
+                robe = p.z < ROBE_TOP_Z
         if arm_side is None and abs(p.x) > 0.15 and p.z < 0.62:
             for n in ("Neck", "Head"):
                 w.pop(n, None)                                  # 肩のケープを首・頭に付けない(頭を動かすと引っ張られる)
@@ -396,6 +705,13 @@ def bind(mesh, arm):
                 w.pop(n, None)
             if not w:
                 w = {("Spine" if p.z < 0.27 else "Chest"): 1.0}
+            # 揺れ用の骨(09 §13.2): 髪・帽子の飾りは付け直す。リボンとローブは、上の重みを根の側の親として混ぜる
+            kind = vkind.get(v.index)
+            spring = spring_weights(p, kind, w)
+            if spring is not None:
+                w = spring
+            elif robe:
+                w = robe_weights(p, w)
         # 4 本までにして足して 1 にする
         top = sorted(w.items(), key=lambda kv: -kv[1])[:MAX_INFLUENCES]
         total = sum(x for _, x in top) or 1.0
@@ -406,6 +722,22 @@ def bind(mesh, arm):
     for name in ARM_TAG.values():
         mesh.vertex_groups.remove(mesh.vertex_groups[name])   # 一時的なグループは書き出さない
     print("[rig] bound")
+    report_spring(mesh)
+
+
+def report_spring(mesh):
+    """揺れ用の骨ごとの、重み > 0 の頂点の数を出す(0 の骨はエンジンが読まないので警告)"""
+    count = {n: 0 for n in SPRING_BONE_NAMES}
+    gname = {g.index: g.name for g in mesh.vertex_groups}
+    for v in mesh.data.vertices:
+        for g in v.groups:
+            if g.weight > 0.0 and gname[g.group] in count:
+                count[gname[g.group]] += 1
+    for n in SPRING_BONE_NAMES:
+        print("[rig] spring %-16s verts=%d" % (n, count[n]))
+    empty = [n for n in SPRING_BONE_NAMES if count[n] == 0]
+    if empty:
+        print("[rig] WARNING spring bones without weights: %s" % ", ".join(empty))
 
 
 # ---- アニメ --------------------------------------------------------------------------------------
