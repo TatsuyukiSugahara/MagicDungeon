@@ -75,6 +75,57 @@ namespace app
 				}
 				return true;
 			}
+
+
+			/** 空でない必須の文字列項目を読む */
+			bool ReadRequiredNonEmptyString(const JsonValue& v, const char* key, const std::string& path, const std::string& prefix, std::string& out, std::string& error)
+			{
+				if (!ReadRequiredString(v, key, path, prefix, out, error)) { return false; }
+				if (out.empty()) { return Fail(path, prefix + key, "空の文字列です", error); }
+				return true;
+			}
+
+
+			/** 省略できる文字列項目を読む。無ければ out はそのまま */
+			bool ReadOptionalString(const JsonValue& v, const char* key, const std::string& path, const std::string& prefix, std::string& out, std::string& error)
+			{
+				if (!v.Contains(key)) { return true; }
+				return ReadRequiredString(v, key, path, prefix, out, error);
+			}
+
+
+			/** model を読む(03 §5.2)。model・anims の中の知らない項目名はエラー */
+			bool ReadEnemyModel(const JsonValue& v, const std::string& path, const std::string& prefix, EnemyModelDef& out, std::string& error)
+			{
+				if (!v.Contains("model")) { return true; }
+				const JsonValue& model = v["model"];
+				const std::string p = prefix + "model.";
+				if (!model.IsObject()) { return Fail(path, prefix + "model", "オブジェクトではありません", error); }
+
+				static const std::vector<std::string> KEYS = { "file", "albedo", "metallicRoughness", "normal", "anims" };
+				if (!CheckKeys(model, KEYS, path, p, error)) { return false; }
+
+				EnemyModelDef def;
+				if (!ReadRequiredNonEmptyString(model, "file", path, p, def.file, error)) { return false; }
+				if (!ReadRequiredNonEmptyString(model, "albedo", path, p, def.albedo, error)) { return false; }
+				if (!ReadOptionalString(model, "metallicRoughness", path, p, def.metallicRoughness, error)) { return false; }
+				if (!ReadOptionalString(model, "normal", path, p, def.normal, error)) { return false; }
+
+				if (!model.Contains("anims")) { return Fail(path, p + "anims", "項目がありません", error); }
+				const JsonValue& anims = model["anims"];
+				const std::string ap = p + "anims.";
+				if (!anims.IsObject()) { return Fail(path, p + "anims", "オブジェクトではありません", error); }
+
+				static const std::vector<std::string> ANIM_KEYS = { "idle", "move", "attack" };
+				if (!CheckKeys(anims, ANIM_KEYS, path, ap, error)) { return false; }
+
+				if (!ReadRequiredNonEmptyString(anims, "idle", path, ap, def.animIdle, error)) { return false; }
+				if (!ReadRequiredNonEmptyString(anims, "move", path, ap, def.animMove, error)) { return false; }
+				if (anims.Contains("attack") && !ReadRequiredNonEmptyString(anims, "attack", path, ap, def.animAttack, error)) { return false; }
+
+				out = std::move(def);
+				return true;
+			}
 		}
 
 
@@ -125,6 +176,7 @@ namespace app
 				if (e.shape != "Sphere" && e.shape != "Box") { return Fail(path, prefix + "shape", "Sphere か Box ではありません('" + e.shape + "')", error); }
 
 				if (!ReadEnemyFx(v, e.windup, path, prefix, e.fx, error)) { return false; }
+				if (!ReadEnemyModel(v, path, prefix, e.model, error)) { return false; }
 
 				table.enemies.push_back(e);
 			}

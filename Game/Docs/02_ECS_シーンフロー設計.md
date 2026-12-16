@@ -131,6 +131,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
     `BoxStaticMeshComponent::RegisterInstancedMesh` で共有の箱を登録して使う。
     `BoxStaticMeshComponent` を並べるだけではインスタンス描画にならない。
   - 扉・宝箱・階段・敵: 数が少ない(合わせて 40 個以下)ので 1 つずつ `BoxStaticMeshComponent`。
+    ただし敵表に `model` のある敵([03 §5.2](03_データ仕様.md))は `SkeletalMeshComponent` + `AnimationComponent`(09 §14.3)。
 - どの Component も実行時だけに使うので `Reflect` は空にする。Prefab 化と Level エディタ対応は
   プロトタイプの範囲外。
 

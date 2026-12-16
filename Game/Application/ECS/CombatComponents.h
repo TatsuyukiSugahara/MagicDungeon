@@ -22,7 +22,10 @@ namespace app
 			};
 
 
-			/** 敵の BoxStaticMeshComponent に今書いている色の種類(EnemyAISystem が色を変えるときだけ書くための記録) */
+			/**
+			 * 敵の見た目に今書いている色の種類(EnemyAISystem が色を変えるときだけ書くための記録)。
+			 * 箱は BoxStaticMeshComponent の色、モデルは SkeletalMesh の色の重ね(09 §14.3)
+			 */
 			enum class EnemyColorState : uint8_t
 			{
 				Base,    // 属性色
@@ -37,10 +40,18 @@ namespace app
 			static constexpr float ENEMY_DEFEAT_TIME = 0.25f;
 
 
+			/** モデルのある敵のアニメの登録名(AnimationComponent::AddAnimation と Play に渡す。09 §14.3) */
+			static constexpr const char* ENEMY_ANIM_IDLE   = "idle";
+			static constexpr const char* ENEMY_ANIM_MOVE   = "move";
+			/** 予備動作に入った瞬間に 1 回流すアニメ(Enemy.json の model.anims.attack があるときだけ登録する) */
+			static constexpr const char* ENEMY_ANIM_ATTACK = "attack";
+
+
 
 
 			/**
-			 * 敵 1 体(02 §3.3)。見た目は同じエンティティの BoxStaticMeshComponent、移動は MoverComponent。
+			 * 敵 1 体(02 §3.3)。見た目は同じエンティティの BoxStaticMeshComponent(箱)か、
+			 * SkeletalMeshComponent + AnimationComponent(Enemy.json の model がある敵。09 §14)。移動は MoverComponent。
 			 * 状態は EnemyAISystem が、HP・ひるみ・倒れたは CombatSystem が書く。
 			 * 種類の値(HP の最大・攻撃力など)は持たず、セッションの敵表を defIndex で引く。
 			 */
@@ -94,7 +105,7 @@ namespace app
 				/** 直近の被弾が無効(相性が合わず 0 ダメージ)だったか。見た目を青灰色にして、通ったときと区別する */
 				bool hitGuarded = false;
 
-				/** 今 BoxStaticMeshComponent に書いている色の種類(色を変えるときだけ SetColor するため) */
+				/** 今 見た目(箱の色・モデルの色の重ね)に書いている色の種類(色を変えるときだけ書くため) */
 				EnemyColorState colorState = EnemyColorState::Base;
 
 				/** 撃破の縮みの残り時間 [秒](CombatSystem が ENEMY_DEFEAT_TIME を入れ、EnemyAISystem が減らす。0 で破棄を積む) */

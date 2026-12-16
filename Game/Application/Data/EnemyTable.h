@@ -23,6 +23,24 @@ namespace app
 
 
 		/**
+		 * 敵のモデル(03 §5.2、09 §14)。file が空なら「モデルなし」で、今の箱で描く(HasModel() が false)。
+		 * パスはそのままエンジンへ渡す。アニメは FBX の中の取り出し名で、`<file>#<名前>` で読む。
+		 */
+		struct EnemyModelDef
+		{
+			std::string file;                 // FBX(必須)
+			std::string albedo;               // 色のテクスチャ(必須)
+			std::string metallicRoughness;    // 材質(R = metallic・G = roughness。省略可)
+			std::string normal;               // 法線マップ(DirectX 形式。省略可)
+			std::string animIdle;             // 待機のループ(必須)
+			std::string animMove;             // 移動のループ(必須)
+			std::string animAttack;           // 予備動作に入った瞬間に 1 回流す(省略可)
+
+			bool HasModel() const { return !file.empty(); }
+		};
+
+
+		/**
 		 * 敵 1 種類の定義(03 §5)。ECS・UI・描画に依存しない。
 		 */
 		struct EnemyDef
@@ -44,6 +62,7 @@ namespace app
 			std::string shape = "Sphere";     // Sphere / Box
 			float scale = 0.8f;
 			EnemyFx fx;                       // エフェクト(省略可。08 §4)
+			EnemyModelDef model;              // モデル(省略可。省略時は箱。03 §5.2)
 		};
 
 
@@ -73,6 +92,9 @@ namespace app
 		 * attackRange・windup・attackCooldown・staggerTime・radius は省略できる(既定値は EnemyDef のコメント)。
 		 * fx は省略できる。あれば hit・guard・defeat・windup・attack だけで(知らない項目名はエラー)、各項目は file(空でない文字列)と
 		 * lifetime(0 より大きい数)が必須。windup の lifetime は、その敵の windup 以上でなければエラー。
+		 * model は省略できる。あればオブジェクトで、file・albedo(空でない文字列)と anims(オブジェクト)が必須、
+		 * metallicRoughness・normal は省略できる文字列。anims は idle・move(空でない文字列)が必須、attack は省略できる。
+		 * model・anims の中の知らない項目名はエラー。ファイルがあるかは調べない。
 		 */
 		bool LoadEnemyTable(const std::string& path, EnemyTable& out, std::string& error);
 	}

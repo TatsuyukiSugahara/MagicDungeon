@@ -9,6 +9,7 @@
 #include "ECS/DungeonObjectComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/DungeonCameraSystem.h"
+#include "ECS/EnemyAISystem.h"
 #include "ECS/PlayerAnimationSystem.h"
 #include "ECS/MagicComponents.h"
 #include "ECS/PlayerComponents.h"
@@ -853,6 +854,7 @@ namespace app
 
 			// 敵(02 §3.3。1 体ずつ BoxStaticMeshComponent)。種類は LoadingState で敵表にあることを確かめてある。
 			// エンジンに球のメッシュが無いので、shape が Sphere でも箱で描く。色は属性の表示色(Attribute.json の colors)。
+			// 敵表に model がある種類(03 §5.2)は、箱の代わりに SkeletalMeshComponent + AnimationComponent で描く(09 §14.3)。
 			for (uint32_t i = 0; i < data.enemies.size(); ++i) {
 				const DungeonData::Enemy& placement = data.enemies[i];
 
@@ -872,21 +874,59 @@ namespace app
 				Attribute attribute = Attribute::None;
 				ParseAttribute(def.attribute, attribute);
 
-				const float             x = data.TileCenterX(placement.x);
-				const float             z = data.TileCenterZ(placement.y);
-				const aq::math::Vector3 position(x, def.scale * 0.5f, z);
-				const aq::math::Vector3 size(def.scale, def.scale, def.scale);
+				const float x = data.TileCenterX(placement.x);
+				const float z = data.TileCenterZ(placement.y);
 
-				auto entity = context.CreateEntity<
-					aq::ecs::BoxStaticMeshComponent,
-					ecs::EnemyComponent,
-					ecs::MoverComponent,
-					ecs::AttackIntentComponent>();
+				aq::ecs::Entity entity;
+				if (def.model.HasModel()) {
+					entity = context.CreateEntity<
+						aq::ecs::SkeletalMeshComponent,
+						aq::ecs::AnimationComponent,
+						ecs::EnemyComponent,
+						ecs::MoverComponent,
+						ecs::AttackIntentComponent>();
 
-				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
-				transform->position = position;
-				transform->scale    = size;
-				entity.GetComponent<aq::ecs::BoxStaticMeshComponent>()->SetColor(ecs::GetAttributeColor(attributeTable.get(), attribute));
+					// FBX は書き出しで大きさと底の原点を合わせてあるので、大きさは 1 倍・高さは 0(主人公と同じ)。
+					auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+					transform->position.Set(x, 0.0f, z);
+					transform->scale.Set(1.0f, 1.0f, 1.0f);
+
+					// 描き方は主人公と同じ。SetShaderType は SetModelPath より前に呼ぶ。
+					auto* skeletalMesh = entity.GetComponent<aq::ecs::SkeletalMeshComponent>();
+					skeletalMesh->SetShaderType(aq::graphics::SkeletalMesh::ShaderType::SkeletalPBRLit);
+					skeletalMesh->SetModelLocalMatrix(aq::math::Matrix4x4::Identity);   // ufbx が左手系 Y 上に直す。既定の Z 上の補正はかけない
+					if (!def.model.metallicRoughness.empty()) { skeletalMesh->SetMetallicRoughnessPath(def.model.metallicRoughness.c_str()); }
+					if (!def.model.normal.empty())            { skeletalMesh->SetNormalMapPath(def.model.normal.c_str()); }
+					skeletalMesh->SetModelPath(def.model.file.c_str(), def.model.albedo.c_str());
+					skeletalMesh->GetSkeletalMesh()->SetCastShadow(true);
+					skeletalMesh->GetSkeletalMesh()->SetReceiveShadow(true);
+					skeletalMesh->GetSkeletalMesh()->SetReceivesDecal(false);
+					skeletalMesh->GetSkeletalMesh()->SetMaterialFlag(aq::graphics::MatFlag_Toon, true);   // 陰を段に分ける(09 §10)
+
+					// 候補を登録して待機から始める。最初の攻撃で判定とずれないよう、アニメは先に読む(09 §14.3)。
+					// AddAnimation はパスを文字列で写し取るので、一時の文字列を渡してよい。
+					auto* animation = entity.GetComponent<aq::ecs::AnimationComponent>();
+					animation->AddAnimation(ecs::ENEMY_ANIM_IDLE, (def.model.file + "#" + def.model.animIdle).c_str());
+					animation->AddAnimation(ecs::ENEMY_ANIM_MOVE, (def.model.file + "#" + def.model.animMove).c_str());
+					if (!def.model.animAttack.empty()) {
+						animation->AddAnimation(ecs::ENEMY_ANIM_ATTACK, (def.model.file + "#" + def.model.animAttack).c_str());
+					}
+					animation->RequestLoadAll();
+					animation->Play(aqHash32(ecs::ENEMY_ANIM_IDLE), true, 0.0f);
+				} else {
+					entity = context.CreateEntity<
+						aq::ecs::BoxStaticMeshComponent,
+						ecs::EnemyComponent,
+						ecs::MoverComponent,
+						ecs::AttackIntentComponent>();
+
+					auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+					transform->position.Set(x, def.scale * 0.5f, z);
+					transform->scale.Set(def.scale, def.scale, def.scale);
+				}
+
+				// 最初の色(colorState の初期値 Base。属性の表示色)。以後は色の種類が変わるときだけ EnemyAISystem が書く。
+				ecs::ApplyEnemyColor(entity, ecs::EnemyColorState::Base, attribute, attributeTable.get());
 
 				auto* enemy = entity.GetComponent<ecs::EnemyComponent>();
 				enemy->defIndex   = defIndex;
