@@ -1,45 +1,42 @@
 # -*- coding: utf-8 -*-
 """
-スライムのモデル(生成 AI。骨なし)に骨と重みを付け、跳ねるアニメを作って FBX に書き出す(09 §14 段 6)。
+スライムの作り直した形(remesh_slime.py)に骨と重みを付け、もちもちしたアニメを作って FBX に書き出す(09 §14.9 S6e)。
 
   /Applications/Blender.app/Contents/MacOS/Blender -b --python Game/Tools/SlimeRig/rig_slime.py -- [--preview <フォルダ>]
 
-入力: Game/Assets/modelData/Slime/slime.fbx(静的なメッシュ。原点が体の中心。幅 1.90 m・高さ 1.29 m。
-      Blender の座標で顔は -Y を向く)
-出力: Game/Assets/modelData/Slime/slime_rigged.fbx(骨 2 本・重み・アニメ Idle / Hop / Attack)。
-      メートル・幅 TARGET_WIDTH・底が原点・ゲームの前を向く。ゲームはそのまま(拡大や移動の補正なしで)読む
+入力: Game/Assets/modelData/Slime/slime_body.fbx(骨なし。メートル・幅 0.8 m・底が原点・顔が +Y。remesh_slime.py が作る)
+出力: Game/Assets/modelData/Slime/slime_rigged.fbx(骨 7 本・重み・アニメ Idle / Hop / Attack)。ゲームはそのまま(拡大や移動の補正なしで)読む
 --preview を付けると、アニメの数コマを描いて書き出す(確かめ用)。
 Blender 5.2 で書いた。乱数は使わない。
 """
 import bpy, math, os, sys
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Quaternion, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SLIME_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "Assets", "modelData", "Slime"))
-SRC = os.path.join(SLIME_DIR, "slime.fbx")
+SRC = os.path.join(SLIME_DIR, "slime_body.fbx")
 DST = os.path.join(SLIME_DIR, "slime_rigged.fbx")
-ALBEDO = os.path.join(SLIME_DIR, "slime_albedo.png")
+ALBEDO = os.path.join(SLIME_DIR, "slime_body_albedo.png")
 FPS = 30
-
-# 大きさと原点: 元の FBX は幅 1.9035 m・高さ 1.2907 m・原点が体の中心。ゲームで補正しなくて済むよう、
-# 幅 TARGET_WIDTH・底が原点になるように直してから骨を付ける。
-# TARGET_WIDTH は今の仮の箱の大きさ(Enemy.json の Slime の scale 0.8。当たりの半径は scale × 0.5 = 0.4 m)に合わせる
-SRC_BOTTOM_Z = -0.6453
-SRC_WIDTH = 1.9035
-SRC_HEIGHT = 1.2907
 TARGET_WIDTH = 0.8
-K = TARGET_WIDTH / SRC_WIDTH
-HEIGHT = SRC_HEIGHT * K   # 直したあとの高さ(約 0.54 m)
+RADIUS = TARGET_WIDTH * 0.5
 
-# 骨: 底から上へ 2 本。Body は根(底が支点なので、潰しても底が床から離れない)、Top は上半分で、跳ねたときに遅れて揺れる
-SPLIT_Z = HEIGHT * 0.45
-BONES = [
-    ("Body", (0.0, 0.0, 0.0), (0.0, 0.0, SPLIT_Z), None),
-    ("Top",  (0.0, 0.0, SPLIT_Z), (0.0, 0.0, HEIGHT), "Body"),
-]
-# Top の重みを 0 → 1 に移す高さの範囲 [m](なめらかに混ぜて、境目に折れ目を作らない)
-TOP_BLEND_LOW = HEIGHT * 0.20
-TOP_BLEND_HIGH = HEIGHT * 0.85
+# ---- 骨(09 §14.9.1) ------------------------------------------------------------------------------
+# 縦の鎖 Body → Mid → Top で体を波のようにしならせ(上が遅れて揺れる)、Body の子の横の 4 本 Bulge.* で、潰れたときに横へ膨らませる。
+# 縦の骨の境(高さの割合)と、横の骨の根の高さ・長さ(半径の割合)
+BODY_TOP = 0.30
+MID_TOP = 0.65
+BULGE_Z = 0.25
+BULGE_LEN = 0.8
+# 横の骨の向き(顔は +Y。キャラの左は -X)
+BULGE_DIRS = {"Bulge.F": (0.0, 1.0), "Bulge.B": (0.0, -1.0), "Bulge.L": (-1.0, 0.0), "Bulge.R": (1.0, 0.0)}
+# 縦の重み: 各骨の中ほどの高さ(割合)。隣り合う 2 本の間をなめらかに分ける
+VERTICAL_CENTERS = [("Body", 0.15), ("Mid", 0.475), ("Top", 0.825)]
+# 横の重み: 体の横の帯(高さの割合 5〜50%)で、中心からの距離(半径の割合 0.3〜0.9)と向き(cos²)で決める。強さの上限
+BULGE_BAND = (0.05, 0.15, 0.35, 0.50)
+BULGE_RADIAL = (0.3, 0.9)
+BULGE_MAX = 0.6
+MAX_INFLUENCES = 4   # エンジンのスキンは 1 頂点 4 本まで
 
 
 def load_mesh():
@@ -47,28 +44,34 @@ def load_mesh():
     bpy.ops.import_scene.fbx(filepath=SRC)
     mesh = [o for o in bpy.data.objects if o.type == 'MESH'][0]
     mesh.name = "Slime"
-    mesh.data.transform(mesh.matrix_world)            # 読み込んだ物の変換をメッシュへ焼き込む
-    mesh.matrix_world = Matrix.Identity(4)
-    # 向き: 魔女(rig_witch.py)と同じく、元のままだとゲームで後ろを向くので Z 軸まわりに 180° 回す。顔は +Y を向く
-    mesh.data.transform(Matrix.Translation((0.0, 0.0, -SRC_BOTTOM_Z * K)) @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Scale(K, 4))
     zs = [v.co.z for v in mesh.data.vertices]
     xs = [v.co.x for v in mesh.data.vertices]
-    print("[rig] size width=%.3f height=%.3f bottom=%.4f" % (max(xs) - min(xs), max(zs) - min(zs), min(zs)))
-    return mesh
+    print("[rig] size width=%.3f height=%.3f bottom=%.4f tris=%d" % (max(xs) - min(xs), max(zs) - min(zs), min(zs), len(mesh.data.polygons)))
+    return mesh, max(zs)
 
 
-def build_armature():
+def build_armature(height):
     data = bpy.data.armatures.new("SlimeArmature")
     arm = bpy.data.objects.new("SlimeArmature", data)
     bpy.context.scene.collection.objects.link(arm)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode='EDIT')
-    for name, head, tail, parent in BONES:
+    chain = [("Body", 0.0, BODY_TOP, None), ("Mid", BODY_TOP, MID_TOP, "Body"), ("Top", MID_TOP, 1.0, "Mid")]
+    for name, z0, z1, parent in chain:
         b = data.edit_bones.new(name)
-        b.head = head; b.tail = tail; b.roll = 0.0
+        b.head = (0.0, 0.0, z0 * height)
+        b.tail = (0.0, 0.0, z1 * height)
+        b.roll = 0.0
         if parent:
             b.parent = data.edit_bones[parent]
-            b.use_connect = True
+            b.use_connect = True    # 縦の鎖はつなぐ
+    for name, (dx, dy) in BULGE_DIRS.items():
+        b = data.edit_bones.new(name)
+        b.head = (0.0, 0.0, BULGE_Z * height)
+        b.tail = (dx * RADIUS * BULGE_LEN, dy * RADIUS * BULGE_LEN, BULGE_Z * height)
+        b.roll = 0.0
+        b.parent = data.edit_bones["Body"]
+        b.use_connect = False       # Body の先(高さ 30%)ではなく、高さ 25% の中心から出す
     bpy.ops.object.mode_set(mode='OBJECT')
     return arm
 
@@ -78,20 +81,62 @@ def smooth01(x):
     return x * x * (3.0 - 2.0 * x)
 
 
-def bind(mesh, arm):
-    """高さで Body と Top に分ける(エンジンは重みの無い骨を読まないので、どちらにも重みを付ける)"""
+def vertical_weights(t):
+    """高さの割合 t の頂点の縦の骨の重み(隣り合う 2 本まで)"""
+    names = [n for n, _ in VERTICAL_CENTERS]
+    centers = [c for _, c in VERTICAL_CENTERS]
+    if t <= centers[0]:
+        return {names[0]: 1.0}
+    if t >= centers[-1]:
+        return {names[-1]: 1.0}
+    for k in range(len(centers) - 1):
+        if centers[k] <= t <= centers[k + 1]:
+            a = smooth01((t - centers[k]) / (centers[k + 1] - centers[k]))
+            return {names[k]: 1.0 - a, names[k + 1]: a}
+    return {names[-1]: 1.0}
+
+
+def bulge_weights(co, t):
+    """横の骨の重み(強い順に 2 本まで)"""
+    b0, b1, b2, b3 = BULGE_BAND
+    band = smooth01((t - b0) / (b1 - b0)) * (1.0 - smooth01((t - b2) / (b3 - b2)))
+    r = math.hypot(co.x, co.y)
+    radial = smooth01((r / RADIUS - BULGE_RADIAL[0]) / (BULGE_RADIAL[1] - BULGE_RADIAL[0]))
+    if band <= 0.0 or radial <= 0.0 or r < 1e-6:
+        return {}
+    ux, uy = co.x / r, co.y / r
+    ws = {}
+    for name, (dx, dy) in BULGE_DIRS.items():
+        c = max(0.0, ux * dx + uy * dy)
+        if c > 0.0:
+            ws[name] = BULGE_MAX * band * radial * c * c
+    top = sorted(ws.items(), key=lambda kv: -kv[1])[:2]
+    return dict(top)
+
+
+def bind(mesh, arm, height):
+    """縦の重み(2 本まで)を、横の重み(2 本まで)の残りの分に掛けて足す。足して 1。どの骨にも重みが付くことを確かめる"""
     mesh.parent = arm
-    mod = mesh.modifiers.new("Armature", 'ARMATURE'); mod.object = arm
-    body = mesh.vertex_groups.new(name="Body")
-    top = mesh.vertex_groups.new(name="Top")
-    counts = {"Body": 0, "Top": 0}
+    mod = mesh.modifiers.new("Armature", 'ARMATURE')
+    mod.object = arm
+    groups = {b.name: mesh.vertex_groups.new(name=b.name) for b in arm.data.bones}
+    counts = {name: 0 for name in groups}
+    max_inf = 0
     for v in mesh.data.vertices:
-        k = smooth01((v.co.z - TOP_BLEND_LOW) / (TOP_BLEND_HIGH - TOP_BLEND_LOW))
-        if k < 1.0:
-            body.add([v.index], 1.0 - k, 'REPLACE'); counts["Body"] += 1
-        if k > 0.0:
-            top.add([v.index], k, 'REPLACE'); counts["Top"] += 1
-    print("[rig] bound Body=%d Top=%d" % (counts["Body"], counts["Top"]))
+        t = v.co.z / height
+        bulge = bulge_weights(v.co, t)
+        rest = 1.0 - sum(bulge.values())
+        w = {n: x * rest for n, x in vertical_weights(t).items()}
+        w.update(bulge)
+        w = {n: x for n, x in w.items() if x > 1e-4}
+        total = sum(w.values())
+        max_inf = max(max_inf, len(w))
+        for n, x in w.items():
+            groups[n].add([v.index], x / total, 'REPLACE')
+            counts[n] += 1
+    print("[rig] bound max_influences=%d %s" % (max_inf, " ".join("%s=%d" % kv for kv in counts.items())))
+    if max_inf > MAX_INFLUENCES or min(counts.values()) == 0:
+        raise RuntimeError("重みが 4 本を超えるか、重みの無い骨があります")
 
 
 # ---- アニメ ---------------------------------------------------------------------------------------
@@ -124,13 +169,13 @@ def keyed(f, keys, loop=False):
 
 
 def set_pose(pb, lift=0.0, forward=0.0, sy=1.0, lean=0.0, side=0.0):
-    """lift・forward [m] はワールドの上・前への移動、sy は高さの伸び縮み、lean・side [度] は前・横への傾き"""
+    """縦の骨: lift・forward [m] はワールドの上・前への移動、sy は高さの伸び縮み(横は 1/√sy で体積を保つ)、lean・side [度] は前・横への傾き"""
     rest = pb.bone.matrix_local.to_3x3()
     inv = rest.inverted()
     sxz = 1.0 / math.sqrt(sy)
     if pb.parent is None:
         # 根の骨は底の中心が支点なので、傾けると縁が床へ沈む。縁(半径 × 横の伸び)が沈む分だけ持ち上げる
-        lift += TARGET_WIDTH * 0.5 * sxz * math.sin(math.radians(abs(lean)))
+        lift += RADIUS * sxz * math.sin(math.radians(abs(lean)))
     pb.location = inv @ Vector((0.0, forward, lift))
     # 前(+Y)へ傾けるのは -X 軸まわりの回転(+X 軸まわりだと上が後ろへ倒れる)
     q = Quaternion(inv @ Vector((-1.0, 0.0, 0.0)), math.radians(lean)) @ Quaternion(inv @ Vector((0.0, 1.0, 0.0)), math.radians(side))
@@ -138,15 +183,32 @@ def set_pose(pb, lift=0.0, forward=0.0, sy=1.0, lean=0.0, side=0.0):
     pb.scale = (sxz, sy, sxz)
 
 
+def set_bulge(b, amount, front_back=1.0):
+    """横の骨を外へ伸ばす(amount 0 で元の形。骨の向き = 外向きの軸を 1 + amount 倍)。front_back で前後だけ強さを変える"""
+    for name in BULGE_DIRS:
+        k = front_back if name in ("Bulge.F", "Bulge.B") else 1.0
+        b[name].location = (0.0, 0.0, 0.0)
+        b[name].rotation_quaternion = Quaternion()
+        b[name].scale = (1.0, 1.0 + amount * k, 1.0)
+
+
+def squash_bulge(sy):
+    """縦に潰れた分だけ横へ膨らませる量(もちもち。伸びたときは膨らませない)"""
+    return max(0.0, 1.0 - sy) * 1.4
+
+
 def pose_idle(b, f, P):
-    """待機: ゆっくり呼吸するように縦に伸び縮みし、上が少し遅れて左右に揺れる(2 秒で 1 周)"""
+    """待機: ゆっくり呼吸するように伸び縮みし、潰れると裾が膨らむ。真ん中と上が少し遅れて左右に揺れる(2 秒で 1 周)"""
     t = 2.0 * math.pi * f / P
-    set_pose(b["Body"], sy=1.0 + 0.04 * math.sin(t))
-    set_pose(b["Top"], sy=1.0 - 0.02 * math.sin(t - 0.8), side=2.5 * math.sin(2.0 * t - 1.0))
+    sy = 1.0 + 0.035 * math.sin(t)
+    set_pose(b["Body"], sy=sy)
+    set_pose(b["Mid"], sy=1.0 - 0.015 * math.sin(t - 0.6), side=1.5 * math.sin(2.0 * t - 0.8))
+    set_pose(b["Top"], sy=1.0 - 0.02 * math.sin(t - 1.2), side=2.0 * math.sin(2.0 * t - 1.6))
+    set_bulge(b, squash_bulge(sy))
 
 
-# 跳ねる(Hop): 0.6 秒で 1 回。着地で潰れ → 溜め → 伸びて飛ぶ → 頂点 → 伸びて落ちる → 着地で潰れる。
-# 宙にいるのは TAKEOFF〜LAND の間で、高さは放物線(ゲームの移動の速さ 2 m/秒 なら 1 回で 1.2 m 進む)
+# 跳ねる(Hop): 0.6 秒で 1 回。着地で潰れて裾が膨らむ → 溜め → 伸びて飛ぶ → 頂点 → 伸びて落ちる → 着地で潰れる。
+# 宙にいるのは TAKEOFF〜LAND の間で、高さは放物線。真ん中と上は遅れて前後に振れる(もちもち)
 HOP_PERIOD = 18
 HOP_TAKEOFF = 5
 HOP_LAND = 15
@@ -161,14 +223,16 @@ def pose_hop(b, f, P):
         lift = 0.0
     sy = keyed(f, [(0, 0.80), (3, 0.70), (5, 1.18), (7, 1.10), (10, 0.98), (13, 1.08), (15, 1.02), (16, 0.72), (18, 0.80)], loop=True)
     lean = keyed(f, [(0, 0.0), (3, -4.0), (6, 6.0), (10, 2.0), (14, -2.0), (16, 0.0), (18, 0.0)], loop=True)
-    # 上は遅れて付いてくる: 飛び上がりで後ろへ、着地で前へ振れて戻る
-    top_lean = keyed(f, [(0, 6.0), (2, -2.0), (5, -9.0), (9, -3.0), (13, 2.0), (16, 10.0), (18, 6.0)], loop=True)
-    top_sy = keyed(f, [(0, 0.94), (3, 1.04), (6, 1.06), (10, 0.98), (15, 1.04), (16, 0.92), (18, 0.94)], loop=True)
+    mid_lean = keyed(f, [(0, 4.0), (2, -1.0), (5, -6.0), (9, -2.0), (13, 1.5), (16, 7.0), (18, 4.0)], loop=True)
+    top_lean = keyed(f, [(0, 5.0), (3, -2.0), (6, -8.0), (10, -3.0), (14, 2.0), (17, 9.0), (18, 5.0)], loop=True)
+    mid_sy = keyed(f, [(0, 0.96), (3, 1.03), (6, 1.04), (10, 0.99), (15, 1.03), (16, 0.94), (18, 0.96)], loop=True)
     set_pose(b["Body"], lift=lift, sy=sy, lean=lean)
-    set_pose(b["Top"], sy=top_sy, lean=top_lean)
+    set_pose(b["Mid"], sy=mid_sy, lean=mid_lean)
+    set_pose(b["Top"], lean=top_lean)
+    set_bulge(b, squash_bulge(sy))
 
 
-# 攻撃(1 回。0.8 秒): 0.4 秒かけて深く潰れて溜め → 0.4〜0.5 秒で前へ体当たり → 戻る。
+# 攻撃(1 回。0.8 秒): 0.4 秒かけて深く潰れて溜め(裾が大きく膨らむ)→ 0.4〜0.5 秒で前へ体当たり → 戻る。
 # 体当たりの一番前(ATTACK_HIT_FRAME = 0.5 秒)を、ゲームの当たりの瞬間(敵の windup 0.5 秒の終わり。Enemy.json)に合わせる(09 §14.3)
 ATTACK_PERIOD = 24
 ATTACK_HIT_FRAME = 15
@@ -180,9 +244,12 @@ def pose_attack(b, f, P):
     forward = keyed(f, [(0, 0.0), (10, -0.04), (12, -0.05), (h, 0.30), (h + 2, 0.28), (P, 0.0)])
     lift = keyed(f, [(0, 0.0), (12, 0.0), (h - 1, 0.10), (h + 2, 0.0), (P, 0.0)])
     lean = keyed(f, [(0, 0.0), (10, -8.0), (12, -10.0), (h, 18.0), (h + 3, 6.0), (P, 0.0)])
+    mid_lean = keyed(f, [(0, 0.0), (10, -4.0), (13, -9.0), (h + 1, 10.0), (h + 4, -3.0), (P, 0.0)])
     top_lean = keyed(f, [(0, 0.0), (10, -6.0), (13, -14.0), (h + 2, 16.0), (h + 5, -4.0), (P, 0.0)])
     set_pose(b["Body"], lift=lift, forward=forward, sy=sy, lean=lean)
+    set_pose(b["Mid"], lean=mid_lean)
     set_pose(b["Top"], lean=top_lean)
+    set_bulge(b, squash_bulge(sy), front_back=0.6)   # 前へ出るときは前後より左右に広がる
 
 
 def make_action(arm, name, period, pose_fn):
@@ -269,9 +336,9 @@ def render_anim(mesh, arm, out, acts):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     preview = argv[argv.index("--preview") + 1] if "--preview" in argv else None
-    mesh = load_mesh()
-    arm = build_armature()
-    bind(mesh, arm)
+    mesh, height = load_mesh()
+    arm = build_armature(height)
+    bind(mesh, arm, height)
     acts = animate(arm)
     export(arm, mesh)
     if preview:
