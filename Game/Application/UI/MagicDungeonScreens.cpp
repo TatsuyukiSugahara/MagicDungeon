@@ -140,7 +140,11 @@ namespace app
 
 			// 割合。経験値は今のレベルの必要量に対する割合で、最大レベルは満タン。
 			const float hpFill  = Ratio(status.hp, status.maxHp);
-			const float mpFill  = Ratio(status.mp, status.maxMp);
+			// MP は自然回復の端数も足す(1 ずつ増えるたびに表示が止まって見えないように。11 §4.2)。満タンなら端数は足さない。
+			const float mpCarry = (status.mp < status.maxMp) ? std::clamp(status.mpCarry, 0.0f, 1.0f) : 0.0f;
+			const float mpFill  = (status.maxMp > 0)
+			                    ? std::clamp((static_cast<float>(status.mp) + mpCarry) / static_cast<float>(status.maxMp), 0.0f, 1.0f)
+			                    : 0.0f;
 			const float expFill = (status.nextExp <= 0) ? 1.0f : Ratio(status.exp, status.nextExp);
 
 			// 遅れて減る分と回復のなめらかさ(11 §4.2)。最初は表示 = 本当の値(0 から伸びて見えないように)。

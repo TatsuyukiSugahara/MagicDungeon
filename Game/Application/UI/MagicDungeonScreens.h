@@ -79,6 +79,7 @@ namespace app
 			int32_t maxHp   = 1;
 			int32_t mp      = 0;
 			int32_t maxMp   = 0;
+			float   mpCarry = 0.0f;   // MP の自然回復の 1 に満たない端数(0〜1)。ゲージを 1 ずつでなく連続に伸ばすため(11 §4.2)
 			int32_t exp     = 0;   // 今のレベルで貯めた量
 			int32_t nextExp = 0;   // 今のレベルの必要量。0 以下は最大レベル(「MAX」と出す)
 		};

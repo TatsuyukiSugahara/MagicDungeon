@@ -267,6 +267,7 @@ namespace app
 					status.maxHp = stats->maxHp;
 					status.mp    = stats->mp;
 					status.maxMp = stats->maxMp;
+					status.mpCarry = stats->mpRegenCarry;
 					status.exp   = stats->exp;
 					// 最大レベルでは必要量を出さない(0 で「MAX」。nextExp(maxLevel) は使わない。03 §3)。
 					status.nextExp = (session.growth && stats->level < session.growth->maxLevel)
