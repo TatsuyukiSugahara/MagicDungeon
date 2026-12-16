@@ -52,8 +52,8 @@ namespace app
 
 				// 止まっている敵(ヒットストップ)はクリップを切り替えない(エンジンの AnimationSystem も止まる。06 §4)
 				const float dt = aq::Engine::GetDeltaTime();
-				aq::ecs::ForeachActive<EnemyComponent, MoverComponent, aq::ecs::AnimationComponent>(
-					[&](const aq::ecs::Entity&, EnemyComponent* enemy, MoverComponent* mover, aq::ecs::AnimationComponent* animation)
+				aq::ecs::ForeachActive<EnemyComponent, MoverComponent, aq::ecs::AnimationComponent, aq::ecs::SkeletalMeshComponent>(
+					[&](const aq::ecs::Entity&, EnemyComponent* enemy, MoverComponent* mover, aq::ecs::AnimationComponent* animation, aq::ecs::SkeletalMeshComponent* skeletalMesh)
 					{
 						if (enemy->defIndex < 0 || enemy->defIndex >= static_cast<int32_t>(enemyTable.enemies.size())) { return; }
 						const EnemyDef& def = enemyTable.enemies[static_cast<uint32_t>(enemy->defIndex)];
@@ -66,6 +66,15 @@ namespace app
 						if (state == EnemyState::Defeated) {
 							if (lastState != EnemyState::Defeated) { animation->Stop(); }
 							return;
+						}
+
+						// 流れる模様を進める(倒れた敵は上で抜けるので進まない。攻撃のアニメ中も流す。09 §14.8)
+						if (def.model.pattern.enabled) {
+							const auto& flow = def.model.pattern.flow;
+							enemy->patternOffset.x += flow[0] * dt;
+							enemy->patternOffset.y += flow[1] * dt;
+							enemy->patternOffset.z += flow[2] * dt;
+							skeletalMesh->GetSkeletalMesh()->SetPatternOffset(enemy->patternOffset);
 						}
 
 						// 攻撃のアニメは終わりまで流す(追跡へ戻って動き出しても打ち切らない)。ひるんだら打ち切る

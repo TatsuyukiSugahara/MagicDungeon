@@ -902,6 +902,18 @@ namespace app
 					skeletalMesh->GetSkeletalMesh()->SetReceiveShadow(true);
 					skeletalMesh->GetSkeletalMesh()->SetReceivesDecal(false);
 					skeletalMesh->GetSkeletalMesh()->SetMaterialFlag(aq::graphics::MatFlag_Toon, true);   // 陰を段に分ける(09 §10)
+					if (def.model.pattern.enabled) {
+						// 流れる模様(09 §14.8)。ずれは 0 から始め、EnemyAnimationSystem が flow で進める
+						const auto& pattern = def.model.pattern;
+						aq::graphics::SkeletalPatternParams params;
+						params.color    = aq::math::Vector3(pattern.color[0], pattern.color[1], pattern.color[2]);
+						params.strength = pattern.strength;
+						params.cellSize = pattern.cellSize;
+						params.radius   = pattern.radius;
+						params.softness = pattern.softness;
+						skeletalMesh->GetSkeletalMesh()->SetPatternParams(params);
+						skeletalMesh->GetSkeletalMesh()->SetPatternOffset(aq::math::Vector3(0.0f, 0.0f, 0.0f));
+					}
 
 					// 候補を登録して待機から始める。最初の攻撃で判定とずれないよう、アニメは先に読む(09 §14.3)。
 					// AddAnimation はパスを文字列で写し取るので、一時の文字列を渡してよい。

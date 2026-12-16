@@ -129,6 +129,9 @@ namespace app
 				/** 攻撃のアニメを流し始めてからの時間 [秒](クリップが読めないときの打ち切りの上限に使う) */
 				float attackAnimElapsed = 0.0f;
 
+				/** モデルの流れる模様の今のずれ [m](flow × 経過時間。EnemyAnimationSystem が進める。09 §14.8) */
+				aq::math::Vector3 patternOffset = aq::math::Vector3(0.0f, 0.0f, 0.0f);
+
 				/** 破棄の遅延コマンドを積んだか(2 回積まないため) */
 				bool removeRequested = false;
 
