@@ -882,6 +882,7 @@ namespace app
 					entity = context.CreateEntity<
 						aq::ecs::SkeletalMeshComponent,
 						aq::ecs::AnimationComponent,
+						aq::ecs::SpringBoneComponent,
 						ecs::EnemyComponent,
 						ecs::MoverComponent,
 						ecs::AttackIntentComponent>();
@@ -924,6 +925,19 @@ namespace app
 						animation->AddAnimation(ecs::ENEMY_ANIM_ATTACK, (def.model.file + "#" + def.model.animAttack).c_str());
 					}
 					animation->RequestLoadAll();
+
+					// 揺れもの(09 §14.10)。読めなければエラーを出し、揺れなしで続ける(設定の無い SpringBoneComponent は何もしない。主人公と同じ)
+					if (!def.model.spring.empty()) {
+						aq::ecs::SpringBoneSettings springSettings;
+						std::string                 springError;
+						const aq::util::JsonValue   springJson = aq::util::JsonParser::ParseFile(def.model.spring.c_str());
+						if (aq::ecs::ParseSpringBoneSettings(springJson, springSettings, springError)) {
+							entity.GetComponent<aq::ecs::SpringBoneComponent>()->SetSettings(springSettings);
+							aq::StartupMarkf("[md] spring: %s#%u chains=%u", def.id.c_str(), i, static_cast<uint32_t>(springSettings.chains.size()));
+						} else {
+							aq::StartupMarkf("[md] spring: error %s (%s)", springError.c_str(), def.model.spring.c_str());
+						}
+					}
 					animation->Play(aqHash32(ecs::ENEMY_ANIM_IDLE), true, 0.0f);
 				} else {
 					entity = context.CreateEntity<

@@ -151,7 +151,7 @@ namespace app
 				const std::string p = prefix + "model.";
 				if (!model.IsObject()) { return Fail(path, prefix + "model", "オブジェクトではありません", error); }
 
-				static const std::vector<std::string> KEYS = { "file", "albedo", "metallicRoughness", "normal", "anims", "pattern" };
+				static const std::vector<std::string> KEYS = { "file", "albedo", "metallicRoughness", "normal", "anims", "pattern", "spring" };
 				if (!CheckKeys(model, KEYS, path, p, error)) { return false; }
 
 				EnemyModelDef def;
@@ -159,6 +159,7 @@ namespace app
 				if (!ReadRequiredNonEmptyString(model, "albedo", path, p, def.albedo, error)) { return false; }
 				if (!ReadOptionalString(model, "metallicRoughness", path, p, def.metallicRoughness, error)) { return false; }
 				if (!ReadOptionalString(model, "normal", path, p, def.normal, error)) { return false; }
+				if (model.Contains("spring") && !ReadRequiredNonEmptyString(model, "spring", path, p, def.spring, error)) { return false; }
 
 				if (!ReadEnemyPattern(model, path, p, def.pattern, error)) { return false; }
 

@@ -52,6 +52,7 @@ namespace app
 			std::string animMove;             // 移動のループ(必須)
 			std::string animAttack;           // 予備動作に入った瞬間に 1 回流す(省略可)
 			EnemyPatternDef pattern;          // 流れる模様(省略可。省略時は enabled が false)
+			std::string spring;               // 揺れもの(SpringBoneSettings の JSON のパス。省略可。09 §14.10)
 
 			bool HasModel() const { return !file.empty(); }
 		};

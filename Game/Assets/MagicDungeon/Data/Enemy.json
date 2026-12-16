@@ -12,6 +12,7 @@
               "attack": { "file": "Assets/MagicDungeon/Effects/Slime_Attack.particle", "lifetime": 0.4 } },
       "model": { "file":              "Assets/modelData/Slime/slime_rigged.fbx",
                  "albedo":            "Assets/modelData/Slime/slime_body_albedo.png",
+                 "spring":            "Assets/modelData/Slime/slime_spring.json",
                  "pattern": { "color": [0.82, 0.97, 0.99], "strength": 1.0, "cellSize": 0.18, "radius": 0.42, "softness": 0.04, "flow": [0.0, 0.04, 0.0] },
                  "anims": { "idle": "SlimeArmature|Idle", "move": "SlimeArmature|Hop", "attack": "SlimeArmature|Attack" } } },
     { "id": "IceGolem", "name": "アイスゴーレム", "attribute": "Ice",
