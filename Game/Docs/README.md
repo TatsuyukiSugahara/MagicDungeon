@@ -29,7 +29,8 @@
   Windows 機の宿題: エンジンの F1・A1・A2・H1 が MSVC で通るか、DirectInput で左右の Shift が効くか。
   **段 5(揺れもの。09 §13)は 2026-12-15 に完了**(後ろ髪 2 束・横の房・ローブの裾・帽子の飾りを揺らす。値は `Assets/modelData/Witch/witch_spring.json`。エンジンの S1(揺れもの設計))。
   Windows 機の宿題に、エンジンの S1 が MSVC で通るかを足す。次は段 6(敵 7 種の差し替え)か、持ち越しの見た目の課題(09)。
-  **段 6(敵の差し替え。09 §14)は 2026-12-16 に着手**(ブランチ `feature/enemy-renewal`。エンジンは `feature/skeletal-tint`。UI の改装とは別): スライムのモデルに骨と跳ねるアニメを付けた(S6a。`Tools/SlimeRig/`)。組み込み(エンジンの M1・S6b・S6c)は設計済み・承認済み。エンジンの M1(`SetTintColor`)・S6b(スライムをモデルで出す)・S6c(跳ねるアニメの切り替え)は実装済み。S6d(流れる水玉。エンジンの M2)・S6e(形の作り直しともちもち用の骨 7 本)も実装済み。見た目のユーザー確認待ち。
+  **段 6(敵の差し替え。09 §14)は 2026-12-16 に着手**(ブランチ `feature/enemy-renewal`。エンジンは `feature/skeletal-tint`。UI の改装とは別): スライムのモデルに骨と跳ねるアニメを付けた(S6a。`Tools/SlimeRig/`)。組み込み(エンジンの M1・S6b・S6c)は設計済み・承認済み。エンジンの M1(`SetTintColor`)・S6b(スライムをモデルで出す)・S6c(跳ねるアニメの切り替え)は実装済み。S6d(流れる水玉。エンジンの M2)・S6e(形の作り直しともちもち用の骨 7 本)・S6f(揺れもの)も実装済みで、**スライムは 2026-12-16 にユーザー確認済み**。
+  Windows 機の宿題に、エンジンの M1・M2(`SkeletalPBRGBuffer.fx`・`SkeletalModelLit.fx` の D3D11 / D3D12 / Vulkan)を足す。次は残りの敵 6 種(09 段6-3。ユーザーが Meshy で作って `Assets/modelData/<名前>/` に置く)。
 
 ## デバッグ用の設定
 
