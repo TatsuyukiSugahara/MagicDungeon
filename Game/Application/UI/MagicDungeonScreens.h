@@ -17,6 +17,7 @@ namespace app
 		static constexpr const char* SCREEN_CLEAR    = "MDClear";
 		static constexpr const char* SCREEN_GAMEOVER = "MDGameOver";
 		static constexpr const char* SCREEN_MAGIC_MENU = "MDMagicMenu";
+		static constexpr const char* SCREEN_QUIT_CONFIRM = "MDQuitConfirm";
 
 		/** 結果画面のメニュー項目(表示順と一致させる) */
 		static constexpr int32_t MENU_RETRY        = 0;   // もう一度(ローディングへ)
@@ -78,6 +79,7 @@ namespace app
 			int32_t maxHp   = 1;
 			int32_t mp      = 0;
 			int32_t maxMp   = 0;
+			float   mpCarry = 0.0f;   // MP の自然回復の 1 に満たない端数(0〜1)。ゲージを 1 ずつでなく連続に伸ばすため(11 §4.2)
 			int32_t exp     = 0;   // 今のレベルで貯めた量
 			int32_t nextExp = 0;   // 今のレベルの必要量。0 以下は最大レベル(「MAX」と出す)
 		};
@@ -105,37 +107,54 @@ namespace app
 
 
 		/**
-		 * インゲームの画面(04 §2)。Lv・HP バー・MP バー・経験値バー(数値つき)・スロット欄・画面下の案内・通知欄・
-		 * 敵の頭上の文字・操作説明。
-		 * 値は InGameState から SetHud / SetSlots / SetPrompt / SetNotifications / SetFloatingTexts で受け取る
-		 * (画面クラスは ECS を読まない。02 §7)。
-		 * 要素の名前(レイアウト JSON): LevelText、HpBarFill(HP の割合で幅を変える画像)、HpText、
-		 * MpBarFill(MP の割合で幅を変える画像)、MpText、ExpBarFill(経験値の割合で幅を変える画像)、ExpText、
-		 * スロット i(0〜2)ごとに SlotFrame{i}(属性色の枠)・SlotInner{i}(枠の内側。選択中は小さくして枠を太く見せる)・
+		 * インゲームの画面(04 §2。見た目は 11 §4)。Lv・HP / MP / 経験値の波ゲージ(数字もラベルも出さない)・スロット欄・
+		 * 画面下の案内・通知欄・敵の頭上の文字・操作説明。
+		 * 値は InGameState から SetHud / SetSlots / SetPrompt / SetNotifications / SetFloatingTexts で受け取り、
+		 * Tick で波ゲージの時間と遅れて減る分を進める(画面クラスは ECS を読まない。02 §7)。
+		 * 要素の名前(レイアウト JSON): LevelText(レベルの数字)、HpBarFill・MpBarFill・ExpBarFill(波ゲージ)、
+		 * スロット i(0〜2)ごとに SlotFrame{i}(選んでいない枠。属性色を掛ける)・SlotFrameSel{i}(選択中の枠)・
 		 * SlotName{i}・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)、Prompt(画面下の案内)、
 		 * Notice0〜Notice2、Float0〜Float15、ChestGaugeBack・ChestGauge(宝箱の長押しの円形ゲージ。下地と進み。10 §2.3)
 		 */
 		class HudScreen : public aq::ui::UIScreen
 		{
+		private:
+			/**
+			 * ゲージ 1 本の状態(11 §4.2)。減るときは fill がすぐ target へ下がり、増えるときは fill が target へなめらかに近づく。
+			 * trail は常に fill 以上(経験値は trail を使わない)
+			 */
+			struct TrailGauge
+			{
+				float target = 0.0f;   // 本当の割合(0〜1。SetHud が書く)
+				float fill   = 0.0f;   // 表示している割合(0〜1)
+				float trail  = 0.0f;   // 遅れて減る分の右端(0〜1)
+				float wait  = 0.0f;   // trail を動かし始めるまでの残り [秒]
+			};
+
+
 		// ── メンバ変数 ──
 		private:
-			/** Lv・HP・経験値の表示(名前解決は OnEnter で一度だけ行いキャッシュ) */
+			/** Lv と 3 本の波ゲージ(名前解決は OnEnter で一度だけ行いキャッシュ) */
 			aq::ui::UIObject* levelText_  = nullptr;
 			aq::ui::UIObject* hpBarFill_  = nullptr;
-			aq::ui::UIObject* hpText_     = nullptr;
-			aq::ui::UIObject* expBarFill_ = nullptr;
-			aq::ui::UIObject* expText_    = nullptr;
-
-			/** MP の表示 */
 			aq::ui::UIObject* mpBarFill_  = nullptr;
-			aq::ui::UIObject* mpText_     = nullptr;
+			aq::ui::UIObject* expBarFill_ = nullptr;
 
-			/** 前回表示した状態(変わったときだけ文字を作り直す)。level が -1 は未表示 */
-			HudStatus shownStatus_ = { -1, -1, -1, -1, -1, -1, -1 };
+			/** 前回表示したレベル(変わったときだけ文字を作り直す)。-1 は未表示 */
+			int32_t shownLevel_ = -1;
 
-			/** スロット欄の要素(上から順にレイアウト JSON の SlotFrame / SlotInner / SlotName / SlotDim / SlotCool) */
+			/** ゲージの割合(SetHud が覚え、Tick が波ゲージへ書く)。経験値は遅れて減る分を持たない */
+			TrailGauge hpGauge_;
+			TrailGauge mpGauge_;
+			TrailGauge expGauge_;
+			bool       hasStatus_ = false;   // 一度でも SetHud を受け取ったか(最初は trail = fill にする)
+
+			/** 波ゲージの時間 [秒](Tick で進める。3 本に同じ値を書く) */
+			float gaugeTime_ = 0.0f;
+
+			/** スロット欄の要素(上から順にレイアウト JSON の SlotFrame / SlotFrameSel / SlotName / SlotDim / SlotCool) */
 			aq::ui::UIObject* slotFrames_[HUD_SLOT_COUNT]    = {};
-			aq::ui::UIObject* slotInners_[HUD_SLOT_COUNT]    = {};
+			aq::ui::UIObject* slotFrameSels_[HUD_SLOT_COUNT] = {};
 			aq::ui::UIObject* slotNames_[HUD_SLOT_COUNT]     = {};
 			aq::ui::UIObject* slotDims_[HUD_SLOT_COUNT]      = {};
 			aq::ui::UIObject* slotCooldowns_[HUD_SLOT_COUNT] = {};
@@ -173,15 +192,22 @@ namespace app
 			void OnEnter() override;
 
 			/**
-			 * 「Lv n」、HP バーと数値(「HP 52/70」)、MP バーと数値(「MP 14/29」)、
-			 * 経験値バーと数値(「EXP 12/30」。最大レベルは「EXP MAX」)を更新する
+			 * レベルの数字(変わったときだけ書く)を更新し、HP・MP・経験値の割合を計算して覚える(11 §4.3)。
+			 * 経験値は今のレベルの必要量に対する割合で、最大レベル(nextExp ≤ 0)は 1。
+			 * HP・MP が下がったら、遅れて減る分の待ちを始め直す。波ゲージへ書くのは Tick
 			 */
 			void SetHud(const HudStatus& status);
 
 			/**
-			 * スロット欄を更新する(04 §2)。slots は HUD_SLOT_COUNT 個、selectedSlot は選択中のスロット(0〜2)。
-			 * 属性色の枠と魔法名。選択中は枠を太く大きくする。空は「-」。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。
-			 * MP が足りない魔法は名前を赤くする
+			 * 波ゲージの時間と遅れて減る分を dt [秒] 進め、3 本の波ゲージに fillAmount・trailAmount・time を書く(11 §4.2・§4.3)。
+			 * SetHud の後に毎フレーム呼ぶ。ゲームを止めている間は dt に 0 を渡す
+			 */
+			void Tick(const float dt);
+
+			/**
+			 * スロット欄を更新する(04 §2。見た目は 11 §4.4)。slots は HUD_SLOT_COUNT 個、selectedSlot は選択中のスロット(0〜2)。
+			 * 選んでいない枠は属性色を掛けた枠(SlotFrame)、選択中は真鍮で塗った枠(SlotFrameSel)に出し分け、魔法名の色を変える。
+			 * 空は「-」。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。MP が足りない魔法は名前を赤くする
 			 */
 			void SetSlots(const HudSlot* slots, const int32_t selectedSlot);
 
@@ -242,8 +268,9 @@ namespace app
 
 
 		/**
-		 * 魔法メニュー(04 §3)。HUD の上に重ねる。開いている間はゲームが止まる。
-		 * 値は InGameState から SetView で受け取る。要素の名前(レイアウト JSON): SlotRow0〜2、OwnedRow0〜5、Hint
+		 * 魔法メニュー(04 §3。見た目は 11 §5)。HUD の上に重ねる。開いている間はゲームが止まる。
+		 * 値は InGameState から SetView で受け取る。要素の名前(レイアウト JSON): SlotRow0〜2、OwnedRow0〜5、Hint、
+		 * Cursor(操作中の欄のカーソル行の後ろに置く枠)
 		 */
 		class MagicMenuScreen : public aq::ui::UIScreen
 		{
@@ -251,6 +278,7 @@ namespace app
 			aq::ui::UIObject* slotRows_[HUD_SLOT_COUNT]            = {};
 			aq::ui::UIObject* ownedRows_[MAGIC_MENU_OWNED_COUNT]   = {};
 			aq::ui::UIObject* hintText_                            = nullptr;
+			aq::ui::UIObject* cursor_                              = nullptr;
 
 			/** 出している文字(変わったときだけ書き直す) */
 			std::string shownSlotLines_[HUD_SLOT_COUNT];
@@ -260,8 +288,43 @@ namespace app
 		public:
 			void OnEnter() override;
 
-			/** 欄・カーソル・行を更新する。操作中の欄のカーソル行は明るく大きく、ほかは少し暗くする */
+			/**
+			 * 欄・カーソル・行を更新する。操作中の欄のカーソル行は明るく大きく、ほかは少し暗くする。
+			 * カーソルの枠(Cursor)を操作中の欄のカーソル行の位置へ動かす(11 §5)
+			 */
 			void SetView(const MagicMenuView& view);
+		};
+
+
+
+
+		/** ゲーム終了の確認のボタン(11 §6.2。左から順) */
+		static constexpr int32_t QUIT_CURSOR_YES   = 0;   // はい(アプリを終える)
+		static constexpr int32_t QUIT_CURSOR_NO    = 1;   // いいえ(閉じる)
+		static constexpr int32_t QUIT_CURSOR_COUNT = 2;
+
+
+		/**
+		 * ゲーム終了の確認(11 §6.2)。HUD / タイトルの上に重ねる。入力は状態クラス(QuitConfirm)が読み、
+		 * 画面は SetCursor で選択中のボタンを受け取るだけ。
+		 * 要素の名前(レイアウト JSON): YesBack / YesBackSel / YesText、NoBack / NoBackSel / NoText
+		 * (Back は選んでいない枠、BackSel は選択中の枠で、active で出し分ける)
+		 */
+		class QuitConfirmScreen : public aq::ui::UIScreen
+		{
+		private:
+			/** ボタンごとの要素(添字は QUIT_CURSOR_*) */
+			aq::ui::UIObject* backs_[QUIT_CURSOR_COUNT]    = {};
+			aq::ui::UIObject* backSels_[QUIT_CURSOR_COUNT] = {};
+			aq::ui::UIObject* texts_[QUIT_CURSOR_COUNT]    = {};
+
+
+		public:
+			/** 要素を引き、最初のカーソル(いいえ)の見た目にする */
+			void OnEnter() override;
+
+			/** 選択中のボタン(QUIT_CURSOR_*)の枠を真鍮で塗った枠にし、文字を暗い色にする。もう一方は通常の枠と明るい文字 */
+			void SetCursor(const int32_t index);
 		};
 
 

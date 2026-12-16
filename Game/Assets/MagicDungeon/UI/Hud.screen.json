@@ -13,14 +13,21 @@
             }
         },
         {
+            "name": "LevelBack",
+            "components": {
+                "transform": { "position": [-865, -445, 0], "sizeDelta": [100, 100] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_level.png", "color": [1.0, 1.0, 1.0, 1.0] }
+            }
+        },
+        {
             "name": "LevelText",
             "components": {
-                "transform": { "position": [-700, -484, 0], "sizeDelta": [160, 50] },
+                "transform": { "position": [-865, -445, 0], "sizeDelta": [100, 100] },
                 "text": {
-                    "content": "Lv 1",
+                    "content": "1",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 36,
-                    "alignH": "Left",
+                    "fontSize": 42,
+                    "alignH": "Center",
                     "alignV": "Middle",
                     "color": [1.0, 1.0, 1.0, 1.0]
                 }
@@ -29,55 +36,40 @@
         {
             "name": "HpBarBack",
             "components": {
-                "transform": { "position": [-420, -484, 0], "sizeDelta": [400, 32] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.08, 0.08, 0.1, 0.75] }
-            }
-        },
-        {
-            "name": "HpBarFill",
-            "components": {
-                "transform": { "position": [-420, -484, 0], "sizeDelta": [392, 24] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.85, 0.2, 0.2, 1.0], "fillAmount": 1.0, "fillDir": "Right" }
-            }
-        },
-        {
-            "name": "HpText",
-            "components": {
-                "transform": { "position": [-50, -484, 0], "sizeDelta": [300, 50] },
-                "text": {
-                    "content": "HP",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 36,
-                    "alignH": "Left",
-                    "alignV": "Middle",
+                "transform": { "position": [-470, -455, 0], "sizeDelta": [660, 52] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_bar_back.png",
+                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
+                    "textureSize": [64, 32],
                     "color": [1.0, 1.0, 1.0, 1.0]
                 }
             }
         },
         {
-            "name": "ExpBarBack",
+            "name": "HpBarFill",
             "components": {
-                "transform": { "position": [-420, -444, 0], "sizeDelta": [400, 20] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.08, 0.08, 0.1, 0.75] }
+                "transform": { "position": [-470, -455, 0], "sizeDelta": [640, 34] },
+                "waveGauge": {
+                    "texture": "Assets/UI/Textures/white.png",
+                    "color": [0.50, 0.04, 0.04, 1.0],
+                    "glowColor": [1.0, 0.45, 0.25, 1.0],
+                    "trailColor": [1.0, 0.92, 0.88, 0.45],
+                    "fillAmount": 1.0,
+                    "trailAmount": 1.0,
+                    "waveAmplitude": 0.28,
+                    "waveFrequency": 0.22,
+                    "streakWidth": 0.09
+                }
             }
         },
         {
-            "name": "ExpBarFill",
+            "name": "HpBarFrame",
             "components": {
-                "transform": { "position": [-420, -444, 0], "sizeDelta": [392, 12] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.95, 0.8, 0.25, 1.0], "fillAmount": 0.0, "fillDir": "Right" }
-            }
-        },
-        {
-            "name": "ExpText",
-            "components": {
-                "transform": { "position": [-50, -444, 0], "sizeDelta": [300, 40] },
-                "text": {
-                    "content": "EXP",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 28,
-                    "alignH": "Left",
-                    "alignV": "Middle",
+                "transform": { "position": [-470, -455, 0], "sizeDelta": [660, 52] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_bar_frame.png",
+                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
+                    "textureSize": [64, 32],
                     "color": [1.0, 1.0, 1.0, 1.0]
                 }
             }
@@ -85,27 +77,79 @@
         {
             "name": "MpBarBack",
             "components": {
-                "transform": { "position": [-420, -404, 0], "sizeDelta": [400, 28] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.08, 0.08, 0.1, 0.75] }
+                "transform": { "position": [-543, -392, 0], "sizeDelta": [514, 40] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_bar_back.png",
+                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
+                    "textureSize": [64, 32],
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
             }
         },
         {
             "name": "MpBarFill",
             "components": {
-                "transform": { "position": [-420, -404, 0], "sizeDelta": [392, 20] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.25, 0.45, 0.95, 1.0], "fillAmount": 1.0, "fillDir": "Right" }
+                "transform": { "position": [-543, -392, 0], "sizeDelta": [494, 24] },
+                "waveGauge": {
+                    "texture": "Assets/UI/Textures/white.png",
+                    "color": [0.04, 0.12, 0.50, 1.0],
+                    "glowColor": [0.35, 0.70, 1.0, 1.0],
+                    "trailColor": [1.0, 0.92, 0.88, 0.45],
+                    "fillAmount": 1.0,
+                    "trailAmount": 1.0,
+                    "waveAmplitude": 0.28,
+                    "waveFrequency": 0.22,
+                    "streakWidth": 0.09
+                }
             }
         },
         {
-            "name": "MpText",
+            "name": "MpBarFrame",
             "components": {
-                "transform": { "position": [-50, -404, 0], "sizeDelta": [300, 50] },
-                "text": {
-                    "content": "MP",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 32,
-                    "alignH": "Left",
-                    "alignV": "Middle",
+                "transform": { "position": [-543, -392, 0], "sizeDelta": [514, 40] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_bar_frame.png",
+                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
+                    "textureSize": [64, 32],
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "ExpBarBack",
+            "components": {
+                "transform": { "position": [-601, -344, 0], "sizeDelta": [398, 26] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_bar_back.png",
+                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
+                    "textureSize": [64, 32],
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "ExpBarFill",
+            "components": {
+                "transform": { "position": [-601, -344, 0], "sizeDelta": [382, 12] },
+                "waveGauge": {
+                    "texture": "Assets/UI/Textures/white.png",
+                    "color": [0.45, 0.30, 0.02, 1.0],
+                    "glowColor": [1.0, 0.85, 0.35, 1.0],
+                    "fillAmount": 0.0,
+                    "trailAmount": 0.0,
+                    "waveAmplitude": 0.25,
+                    "streakWidth": 0.12
+                }
+            }
+        },
+        {
+            "name": "ExpBarFrame",
+            "components": {
+                "transform": { "position": [-601, -344, 0], "sizeDelta": [398, 26] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_bar_frame.png",
+                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
+                    "textureSize": [64, 32],
                     "color": [1.0, 1.0, 1.0, 1.0]
                 }
             }
@@ -128,14 +172,24 @@
             "name": "SlotFrame0",
             "components": {
                 "transform": { "position": [-240, 420, 0], "sizeDelta": [220, 90] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.45, 0.45, 0.45, 1.0] }
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_button.png",
+                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
+                    "textureSize": [96, 48],
+                    "color": [0.45, 0.45, 0.45, 1.0]
+                }
             }
         },
         {
-            "name": "SlotInner0",
+            "name": "SlotFrameSel0",
             "components": {
-                "transform": { "position": [-240, 420, 0], "sizeDelta": [214, 84] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.08, 0.08, 0.1, 0.9] }
+                "transform": { "active": false, "position": [-240, 420, 0], "sizeDelta": [220, 90] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_button_sel.png",
+                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
+                    "textureSize": [96, 48],
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
             }
         },
         {
@@ -191,14 +245,24 @@
             "name": "SlotFrame1",
             "components": {
                 "transform": { "position": [0, 420, 0], "sizeDelta": [220, 90] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.45, 0.45, 0.45, 1.0] }
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_button.png",
+                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
+                    "textureSize": [96, 48],
+                    "color": [0.45, 0.45, 0.45, 1.0]
+                }
             }
         },
         {
-            "name": "SlotInner1",
+            "name": "SlotFrameSel1",
             "components": {
-                "transform": { "position": [0, 420, 0], "sizeDelta": [214, 84] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.08, 0.08, 0.1, 0.9] }
+                "transform": { "active": false, "position": [0, 420, 0], "sizeDelta": [220, 90] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_button_sel.png",
+                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
+                    "textureSize": [96, 48],
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
             }
         },
         {
@@ -254,14 +318,24 @@
             "name": "SlotFrame2",
             "components": {
                 "transform": { "position": [240, 420, 0], "sizeDelta": [220, 90] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.45, 0.45, 0.45, 1.0] }
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_button.png",
+                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
+                    "textureSize": [96, 48],
+                    "color": [0.45, 0.45, 0.45, 1.0]
+                }
             }
         },
         {
-            "name": "SlotInner2",
+            "name": "SlotFrameSel2",
             "components": {
-                "transform": { "position": [240, 420, 0], "sizeDelta": [214, 84] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.08, 0.08, 0.1, 0.9] }
+                "transform": { "active": false, "position": [240, 420, 0], "sizeDelta": [220, 90] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_button_sel.png",
+                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
+                    "textureSize": [96, 48],
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
             }
         },
         {
@@ -386,9 +460,9 @@
             "components": {
                 "transform": { "position": [0, 490, 0], "sizeDelta": [1800, 60] },
                 "text": {
-                    "content": "WASD: 移動 / 矢印キー: 視点 / Enter: 攻撃 / G: 魔法 / 1〜3: スロット / Space長押し: 開ける",
+                    "content": "WASD: 移動 / 矢印キー: 視点 / Enter: 攻撃 / G: 魔法 / 1〜3: スロット / Space長押し: 開ける / Tab: 魔法メニュー / Esc: 終了",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 32,
+                    "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",
                     "color": [1.0, 1.0, 1.0, 0.95]

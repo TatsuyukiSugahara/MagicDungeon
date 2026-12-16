@@ -188,9 +188,9 @@ namespace app
 			}
 
 
-			/** 魔法メニューの案内(04 §3。キーボード表記) */
-			static const char* MENU_HINT_SLOTS = "[W/S] 選ぶ   [Space] 決定   [Enter] 外す   [Esc] 閉じる";
-			static const char* MENU_HINT_OWNED = "[W/S] 選ぶ   [Space] このスロットに入れる   [Esc] 戻る";
+			/** 魔法メニューの案内(04 §3。キーボード表記。キーは 11 §5) */
+			static const char* MENU_HINT_SLOTS = "[W/S] 選ぶ   [Space] 決定   [Enter] 外す   [Tab] 閉じる";
+			static const char* MENU_HINT_OWNED = "[W/S] 選ぶ   [Space] このスロットに入れる   [Tab] 戻る";
 
 
 			/** 魔法の添字から属性色を引く */
@@ -252,9 +252,10 @@ namespace app
 			 * HUD に Lv・HP・MP・経験値・スロット欄・画面下の案内と頭上の文字を渡す(02 §7。画面クラスは ECS を読まない)。
 			 * 頭上の文字は、メインカメラを写した Camera に Update() を呼んで、このフレームのカメラ位置の行列で投影する
 			 * (メインカメラの行列は CameraManager::UpdateAll まで 1 フレーム前のまま。04 §2)。
-			 * 宝箱の長押しゲージは、届く宝箱を数えている間だけ宝箱の上に出す。魔法メニューを開いている間(menuOpen)は隠す(10 §2.3)。
+			 * 宝箱の長押しゲージは、届く宝箱を数えている間だけ宝箱の上に出す。魔法メニューかゲーム終了の確認を開いている間(paused)は
+			 * 隠す(10 §2.3・11 §4.3)。gaugeDt は波ゲージの時間と遅れて減る分を進める秒数(ゲームを止めている間は 0。11 §4.3)。
 			 */
-			void UpdateHud(HudScreen& hud, const ecs::DungeonSessionComponent& session, const bool menuOpen)
+			void UpdateHud(HudScreen& hud, const ecs::DungeonSessionComponent& session, const bool paused, const float gaugeDt)
 			{
 				auto& context = aq::ecs::EntityContext::Get();
 
@@ -266,6 +267,7 @@ namespace app
 					status.maxHp = stats->maxHp;
 					status.mp    = stats->mp;
 					status.maxMp = stats->maxMp;
+					status.mpCarry = stats->mpRegenCarry;
 					status.exp   = stats->exp;
 					// 最大レベルでは必要量を出さない(0 で「MAX」。nextExp(maxLevel) は使わない。03 §3)。
 					status.nextExp = (session.growth && stats->level < session.growth->maxLevel)
@@ -273,6 +275,7 @@ namespace app
 					               : 0;
 					hud.SetHud(status);
 				}
+				hud.Tick(gaugeDt);
 
 				// スロット欄(04 §2)。
 				const auto* magicInventory = context.GetComponent<ecs::MagicInventoryComponent>(session.playerHandle);
@@ -309,7 +312,7 @@ namespace app
 
 					// 宝箱の長押しゲージ。数えている宝箱が、今届いている宝箱のときだけ出す(InteractSystem の状態を読むだけ)。
 					const auto* interact = context.GetComponent<ecs::InteractComponent>(session.playerHandle);
-					if (!menuOpen && interact != nullptr && context.IsValid(gaugeChest)
+					if (!paused && interact != nullptr && context.IsValid(gaugeChest)
 					    && interact->chestHoldTime > 0.0f && interact->chestHoldTarget == gaugeChest) {
 						if (const auto* chestTransform = context.GetComponent<aq::ecs::TransformComponent>(gaugeChest)) {
 							aq::math::Vector3 gaugePosition = chestTransform->position;
@@ -349,11 +352,15 @@ namespace app
 		{
 			// 前のワールドが残っていれば壊す(02 §2・§8.3)。
 			flow.DestroyWorld();
+			quitConfirm_.Reset();
 		}
 
 
 		void TitleState::OnUpdate(DungeonFlow& flow, const float /*dt*/)
 		{
+			// ゲーム終了の確認を扱ったフレームは、決定入力でゲームを始めない(「いいえ」を決めた Confirm など。11 §6.1)。
+			if (quitConfirm_.Update(true, nullptr)) { return; }
+
 			if (!GameInput::Get().IsTriggered(GameAction::Confirm)) { return; }
 
 			aq::ui::UIContext::Get().Screens().Replace(SCREEN_LOADING);
@@ -559,6 +566,7 @@ namespace app
 			menuSlotCursor_    = 0;
 			menuOwnedCursor_   = 0;
 			prevStickY_        = 0.0f;
+			quitConfirm_.Reset();
 		}
 
 
@@ -605,6 +613,16 @@ namespace app
 		}
 
 
+		bool InGameState::UpdateQuitConfirm(DungeonFlow& flow, const bool resultDecided)
+		{
+			// 魔法メニューを開いている間は確認を開かない(Menu は魔法メニューの「戻る / 閉じる」に効く。11 §5)。
+			if (menuOpen_) { return false; }
+
+			// 結果が出た後(クリア / ゲームオーバーへの遷移中)は開かない。
+			return quitConfirm_.Update(!resultDecided, &flow);
+		}
+
+
 		void InGameState::UpdateMagicMenu(DungeonFlow& flow, const ecs::DungeonSessionComponent& session)
 		{
 			auto& input   = GameInput::Get();
@@ -626,8 +644,8 @@ namespace app
 			prevStickY_ = stickY;
 
 			if (!menuOpen_) {
-				// 閉じている: Menu で開く(1 回の押下で開くだけ)。
-				if (!input.IsTriggered(GameAction::Menu)) { return; }
+				// 閉じている: MagicMenu で開く(1 回の押下で開くだけ。Menu はゲーム終了の確認を開く。11 §5)。
+				if (!input.IsTriggered(GameAction::MagicMenu)) { return; }
 
 				menuOpen_        = true;
 				menuFocus_       = MAGIC_MENU_FOCUS_SLOTS;
@@ -643,6 +661,9 @@ namespace app
 			auto* menu = dynamic_cast<MagicMenuScreen*>(screens.Top());
 			if (menu == nullptr) { return; }
 
+			// 「戻る / 閉じる」は MagicMenu(Tab / Y)と Menu(Esc / Start)のどちらでも効く(11 §5)。
+			const bool back = input.IsTriggered(GameAction::MagicMenu) || input.IsTriggered(GameAction::Menu);
+
 			if (menuFocus_ == MAGIC_MENU_FOCUS_SLOTS) {
 				if (move != 0) {
 					menuSlotCursor_ = static_cast<uint8_t>((static_cast<int32_t>(menuSlotCursor_) + move + HUD_SLOT_COUNT) % HUD_SLOT_COUNT);
@@ -657,7 +678,7 @@ namespace app
 					if (rules::ClearSlot(inventory, menuSlotCursor_)) {
 						aq::StartupMarkf("[md] menu: clear slot=%d", static_cast<int32_t>(menuSlotCursor_) + 1);
 					}
-				} else if (input.IsTriggered(GameAction::Menu)) {
+				} else if (back) {
 					menuOpen_ = false;
 					flow.SetGameplayPaused(false);
 					screens.Pop();
@@ -676,7 +697,7 @@ namespace app
 					                 session.magicTable->magics[static_cast<uint32_t>(magicIndex)].id.c_str(),
 					                 inventory.slots[0], inventory.slots[1], inventory.slots[2]);
 					menuFocus_ = MAGIC_MENU_FOCUS_SLOTS;
-				} else if (input.IsTriggered(GameAction::Menu)) {
+				} else if (back) {
 					menuFocus_ = MAGIC_MENU_FOCUS_SLOTS;
 				}
 			}
@@ -706,10 +727,19 @@ namespace app
 			// 通知は HUD が出ていなくても取り出し、時間も進める(リングに溜めたままにしない)。
 			if (session != nullptr) {
 				UpdateNotifications(*session, dt);
-				UpdateMagicMenu(flow, *session);
-				if (!menuOpen_) { elapsed_ += dt; }
+
+				// ゲーム終了の確認を先に処理し、扱ったフレームは魔法メニューの入力を読まない(1 回の押下で 1 段だけ。11 §6.1)。
+				const bool resultDecided = (result != nullptr && result->result != ecs::DungeonResult::None);
+				if (!UpdateQuitConfirm(flow, resultDecided)) {
+					UpdateMagicMenu(flow, *session);
+				}
+
+				// 魔法メニューか終了の確認を開いている間は、経過時間・波ゲージの時間を進めない(11 §4.3・§6.3)。
+				const bool paused = menuOpen_ || quitConfirm_.IsOpen();
+				if (!paused) { elapsed_ += dt; }
 				if (auto* hud = dynamic_cast<HudScreen*>(screens.Top())) {
-					UpdateHud(*hud, *session, menuOpen_);
+					// 開いたフレームは Push の反映待ちで Top がまだ HUD なので、ここで止める(11 §4.3)。
+					UpdateHud(*hud, *session, paused, paused ? 0.0f : dt);
 					hud->SetNotifications(notifications_, notificationCount_);
 				}
 			}

@@ -44,7 +44,7 @@ namespace app
 
 				/**
 				 * 宝箱を開けて中身の魔法を渡す(01 §4.2)。割り当ては rules::AcquireMagic だけが決める。
-				 * 持っていた魔法なら MP を全回復する(U-02)。通知の文言は 04 §2(「[Tab]」は 01 §1 の割り当てで「[Esc]」)。
+				 * 持っていた魔法なら MP を全回復する(U-02)。通知の文言は 04 §2(魔法メニューのキーは 11 §5 の「[Tab]」)。
 				 * 開けたら true(すでに開いていた・宝箱が無いときは false)。
 				 */
 				bool OpenChest(const aq::ecs::EntityHandle& chestHandle, const MagicTable& magicTable,
@@ -71,7 +71,7 @@ namespace app
 						std::snprintf(text, sizeof(text), "%s を スロット%d に セットした", def.name.c_str(), outcome.slot + 1);
 						break;
 					case rules::AcquireResult::ListOnly:
-						std::snprintf(text, sizeof(text), "%s を 手に入れた / スロットがいっぱい [Esc]で魔法メニュー", def.name.c_str());
+						std::snprintf(text, sizeof(text), "%s を 手に入れた / スロットがいっぱい [Tab]で魔法メニュー", def.name.c_str());
 						break;
 					case rules::AcquireResult::AlreadyOwned:
 						stats.mp           = stats.maxMp;
