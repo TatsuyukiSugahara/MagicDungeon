@@ -75,6 +75,109 @@ namespace app
 				}
 				return true;
 			}
+
+
+			/** 空でない必須の文字列項目を読む */
+			bool ReadRequiredNonEmptyString(const JsonValue& v, const char* key, const std::string& path, const std::string& prefix, std::string& out, std::string& error)
+			{
+				if (!ReadRequiredString(v, key, path, prefix, out, error)) { return false; }
+				if (out.empty()) { return Fail(path, prefix + key, "空の文字列です", error); }
+				return true;
+			}
+
+
+			/** 省略できる文字列項目を読む。無ければ out はそのまま */
+			bool ReadOptionalString(const JsonValue& v, const char* key, const std::string& path, const std::string& prefix, std::string& out, std::string& error)
+			{
+				if (!v.Contains(key)) { return true; }
+				return ReadRequiredString(v, key, path, prefix, out, error);
+			}
+
+
+			/** 数値 3 つの配列を読む。checkRange が true なら各要素が 0〜1 であることも調べる */
+			bool ReadFloat3(const JsonValue& v, const char* key, const bool checkRange, const std::string& path, const std::string& prefix, float (&out)[3], std::string& error)
+			{
+				if (!v.Contains(key)) { return Fail(path, prefix + key, "項目がありません", error); }
+				const JsonValue& arr = v[key];
+				if (!arr.IsArray()) { return Fail(path, prefix + key, "配列ではありません", error); }
+				if (arr.Size() != 3) { return Fail(path, prefix + key, "数値 3 つではありません", error); }
+				for (uint32_t i = 0; i < 3; ++i)
+				{
+					const std::string elem = prefix + key + "[" + std::to_string(i) + "]";
+					if (!arr[i].IsNumber()) { return Fail(path, elem, "数値ではありません", error); }
+					const float f = arr[i].AsFloat();
+					if (checkRange && !(f >= 0.0f && f <= 1.0f)) { return Fail(path, elem, "0〜1 の範囲ではありません", error); }
+					out[i] = f;
+				}
+				return true;
+			}
+
+
+			/** model.pattern を読む(03 §5.2)。省略時は out を変えない */
+			bool ReadEnemyPattern(const JsonValue& model, const std::string& path, const std::string& prefix, EnemyPatternDef& out, std::string& error)
+			{
+				if (!model.Contains("pattern")) { return true; }
+				const JsonValue& pattern = model["pattern"];
+				const std::string p = prefix + "pattern.";
+				if (!pattern.IsObject()) { return Fail(path, prefix + "pattern", "オブジェクトではありません", error); }
+
+				static const std::vector<std::string> KEYS = { "color", "strength", "cellSize", "radius", "softness", "flow" };
+				if (!CheckKeys(pattern, KEYS, path, p, error)) { return false; }
+
+				EnemyPatternDef def;
+				if (!ReadFloat3(pattern, "color", true, path, p, def.color, error)) { return false; }
+				if (!ReadRequiredNumber(pattern, "strength", path, p, def.strength, error)) { return false; }
+				if (!ReadRequiredNumber(pattern, "cellSize", path, p, def.cellSize, error)) { return false; }
+				if (!ReadRequiredNumber(pattern, "radius", path, p, def.radius, error)) { return false; }
+				if (!ReadRequiredNumber(pattern, "softness", path, p, def.softness, error)) { return false; }
+				if (!ReadFloat3(pattern, "flow", false, path, p, def.flow, error)) { return false; }
+
+				if (!(def.strength >= 0.0f && def.strength <= 1.0f)) { return Fail(path, p + "strength", "0〜1 の範囲ではありません", error); }
+				if (!(def.cellSize > 0.0f)) { return Fail(path, p + "cellSize", "0 より大きくありません", error); }
+				if (!(def.radius > 0.0f && def.radius <= 0.5f)) { return Fail(path, p + "radius", "0 より大きく 0.5 以下ではありません", error); }
+				if (!(def.softness >= 0.0f && def.softness <= 0.25f)) { return Fail(path, p + "softness", "0〜0.25 の範囲ではありません", error); }
+
+				def.enabled = true;
+				out = def;
+				return true;
+			}
+
+
+			/** model を読む(03 §5.2)。model・anims の中の知らない項目名はエラー */
+			bool ReadEnemyModel(const JsonValue& v, const std::string& path, const std::string& prefix, EnemyModelDef& out, std::string& error)
+			{
+				if (!v.Contains("model")) { return true; }
+				const JsonValue& model = v["model"];
+				const std::string p = prefix + "model.";
+				if (!model.IsObject()) { return Fail(path, prefix + "model", "オブジェクトではありません", error); }
+
+				static const std::vector<std::string> KEYS = { "file", "albedo", "metallicRoughness", "normal", "anims", "pattern", "spring" };
+				if (!CheckKeys(model, KEYS, path, p, error)) { return false; }
+
+				EnemyModelDef def;
+				if (!ReadRequiredNonEmptyString(model, "file", path, p, def.file, error)) { return false; }
+				if (!ReadRequiredNonEmptyString(model, "albedo", path, p, def.albedo, error)) { return false; }
+				if (!ReadOptionalString(model, "metallicRoughness", path, p, def.metallicRoughness, error)) { return false; }
+				if (!ReadOptionalString(model, "normal", path, p, def.normal, error)) { return false; }
+				if (model.Contains("spring") && !ReadRequiredNonEmptyString(model, "spring", path, p, def.spring, error)) { return false; }
+
+				if (!ReadEnemyPattern(model, path, p, def.pattern, error)) { return false; }
+
+				if (!model.Contains("anims")) { return Fail(path, p + "anims", "項目がありません", error); }
+				const JsonValue& anims = model["anims"];
+				const std::string ap = p + "anims.";
+				if (!anims.IsObject()) { return Fail(path, p + "anims", "オブジェクトではありません", error); }
+
+				static const std::vector<std::string> ANIM_KEYS = { "idle", "move", "attack" };
+				if (!CheckKeys(anims, ANIM_KEYS, path, ap, error)) { return false; }
+
+				if (!ReadRequiredNonEmptyString(anims, "idle", path, ap, def.animIdle, error)) { return false; }
+				if (!ReadRequiredNonEmptyString(anims, "move", path, ap, def.animMove, error)) { return false; }
+				if (anims.Contains("attack") && !ReadRequiredNonEmptyString(anims, "attack", path, ap, def.animAttack, error)) { return false; }
+
+				out = std::move(def);
+				return true;
+			}
 		}
 
 
@@ -125,6 +228,7 @@ namespace app
 				if (e.shape != "Sphere" && e.shape != "Box") { return Fail(path, prefix + "shape", "Sphere か Box ではありません('" + e.shape + "')", error); }
 
 				if (!ReadEnemyFx(v, e.windup, path, prefix, e.fx, error)) { return false; }
+				if (!ReadEnemyModel(v, path, prefix, e.model, error)) { return false; }
 
 				table.enemies.push_back(e);
 			}

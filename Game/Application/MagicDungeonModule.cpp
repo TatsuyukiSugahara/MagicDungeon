@@ -7,6 +7,7 @@
 #include "ECS/EffectSystem.h"
 #include "ECS/TelegraphSystem.h"
 #include "ECS/EnemyAISystem.h"
+#include "ECS/EnemyAnimationSystem.h"
 #include "ECS/FloatingTextSystem.h"
 #include "ECS/InteractSystem.h"
 #include "ECS/MovementSystem.h"
@@ -166,7 +167,8 @@ namespace app
 			context.AddSystem<ecs::DoorSystem,            ecs::StairsSystem>();
 			context.AddSystem<ecs::DungeonCameraSystem,   ecs::DoorSystem>();
 			context.AddSystem<ecs::PlayerAnimationSystem, ecs::DungeonCameraSystem>();
-			context.AddSystem<ecs::FloatingTextSystem,    ecs::PlayerAnimationSystem>();
+			context.AddSystem<ecs::EnemyAnimationSystem,  ecs::PlayerAnimationSystem>();   // 09 §14.3(モデルのある敵のアニメ)
+			context.AddSystem<ecs::FloatingTextSystem,    ecs::EnemyAnimationSystem>();
 			context.AddSystem<ecs::EffectSystem,          ecs::FloatingTextSystem>();
 			context.AddSystem<ecs::TelegraphSystem,       ecs::EffectSystem>();
 
@@ -186,13 +188,14 @@ namespace app
 			context.AddDependency<aq::ecs::HierarcicalTransformSystem, ecs::ChestLidSystem>();
 			context.AddDependency<aq::ecs::ParticleSystem,             ecs::EffectSystem>();   // 07 D-10: エミッタの停止を先に決める
 			context.AddDependency<aq::ecs::AnimationSystem,            ecs::PlayerAnimationSystem>();
+			context.AddDependency<aq::ecs::AnimationSystem,            ecs::EnemyAnimationSystem>();
 			context.AddDependency<aq::ecs::RenderSystem,               ecs::TelegraphSystem>();   // 08 §2.5: 予測円の fill を書いてから描画項目を集める
 			context.AddDependency<aq::ecs::RenderSystem,               ecs::DungeonCameraSystem>();
 
 			// 自動確認用(AquaDash の System が混ざっていないこと。02 §9)。
 			aq::StartupMark("[md] 登録した System: PlayerInputSystem -> PlayerControlSystem -> EnemyAISystem -> MovementSystem"
 			                " -> ProjectileSystem -> CombatSystem -> PlayerHealthSystem -> InteractSystem -> StairsSystem"
-			                " -> DoorSystem -> DungeonCameraSystem -> PlayerAnimationSystem -> FloatingTextSystem -> EffectSystem -> TelegraphSystem"
+			                " -> DoorSystem -> DungeonCameraSystem -> PlayerAnimationSystem -> EnemyAnimationSystem -> FloatingTextSystem -> EffectSystem -> TelegraphSystem"
 			                ", DungeonCameraSystem -> TorchLightSystem, InteractSystem -> ChestLidSystem(+ エンジン標準)");
 		}
 	}

@@ -52,6 +52,9 @@
     <ClCompile Include="Application\ECS\PlayerAnimationSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
+    <ClCompile Include="Application\ECS\EnemyAnimationSystem.cpp">
+      <Filter>ECS</Filter>
+    </ClCompile>
     <ClCompile Include="Application\ECS\PlayerControlSystem.cpp">
       <Filter>ECS</Filter>
     </ClCompile>
@@ -194,6 +197,9 @@
       <Filter>ECS</Filter>
     </ClInclude>
     <ClInclude Include="Application\ECS\PlayerAnimationSystem.h">
+      <Filter>ECS</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\ECS\EnemyAnimationSystem.h">
       <Filter>ECS</Filter>
     </ClInclude>
     <ClInclude Include="Application\ECS\FloatingTextSystem.h">

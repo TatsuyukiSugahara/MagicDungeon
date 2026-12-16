@@ -1,4 +1,5 @@
 #pragma once
+#include "ECS/CombatComponents.h"
 
 
 namespace app
@@ -8,10 +9,19 @@ namespace app
 		namespace ecs
 		{
 			/**
-			 * 敵の予備動作の点滅の色(BoxStaticMeshComponent。01 §2.3)。ふだんの色は属性の表示色(GetAttributeColor。01 §3.1)で、
+			 * 敵の予備動作の点滅の色(01 §2.3)。ふだんの色は属性の表示色(GetAttributeColor。01 §3.1)で、
 			 * 予備動作の間は属性色とこの色を交互にする
 			 */
 			static const aq::math::Vector4 ENEMY_FLASH_COLOR = { 1.0f, 0.3f, 0.2f, 1.0f };
+
+
+			/**
+			 * 敵の見た目に色の種類 colorState の色を書く(08 §2.3・09 §14.3)。箱(BoxStaticMeshComponent)なら SetColor、
+			 * モデル(SkeletalMeshComponent)なら SkeletalMesh::SetTintColor で色を重ねる(強さは色の種類ごと)。
+			 * EnemyAISystem と、作った時点の色(Base)を書く DungeonFlow が使い、色と強さの値をここ 1 か所に持つ。
+			 * どちらも持たないエンティティには何もしない。
+			 */
+			void ApplyEnemyColor(const aq::ecs::Entity& entity, EnemyColorState colorState, Attribute attribute, const AttributeTable* attributeTable);
 
 
 

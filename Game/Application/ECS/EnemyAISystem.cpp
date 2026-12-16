@@ -60,6 +60,16 @@ namespace app
 				static const aq::math::Vector4 ENEMY_GUARD_COLOR     = { 0.45f, 0.6f, 1.0f, 1.0f };
 				static const aq::math::Vector4 ENEMY_HIT_COLOR_LIGHT = { 1.0f, 0.85f, 0.4f, 1.0f };
 
+				/**
+				 * モデルの敵の色の重ねの強さ(SkeletalMesh::SetTintColor の a。G-Buffer の色 = lerp(テクスチャの色, 色, a)。09 §14.3)。
+				 * ふだんは属性の表示色を薄く重ね(属性 None は重ねずテクスチャの色のまま)、被弾・無効・点滅・撃破は今の箱と同じ色で見分けられる強さ
+				 */
+				static constexpr float ENEMY_TINT_BASE_ALPHA   = 0.25f;
+				static constexpr float ENEMY_TINT_HIT_ALPHA    = 0.75f;
+				static constexpr float ENEMY_TINT_GUARD_ALPHA  = 0.6f;
+				static constexpr float ENEMY_TINT_FLASH_ALPHA  = 0.5f;
+				static constexpr float ENEMY_TINT_DEFEAT_ALPHA = 0.75f;
+
 
 				/** プレイヤーの今の位置と当たり半径 */
 				struct PlayerTarget
@@ -92,17 +102,18 @@ namespace app
 				}
 
 				/**
-				 * 倒れた敵(Defeated)の縮みと破棄(08 §2.4)。defeatTimer を減らし、見た目を def.scale × t 倍にして明るい色にする。
-				 * 0 になったら破棄を 1 回だけ積む。敵表が引けなくても破棄は積む。
+				 * 倒れた敵(Defeated)の縮みと破棄(08 §2.4)。defeatTimer を減らし、見た目を基準の大きさ × t 倍にして明るい色にする
+				 * (基準は箱なら def.scale、モデルなら 1。09 §14.3)。0 になったら破棄を 1 回だけ積む。敵表が引けなくても破棄は積む。
 				 */
 				void UpdateDefeated(const DungeonSessionComponent* session)
 				{
 					auto&       context = aq::ecs::EntityContext::Get();
 					const float dt      = aq::Engine::GetDeltaTime();
 
-					aq::ecs::Foreach<EnemyComponent, MoverComponent, aq::ecs::TransformComponent, aq::ecs::BoxStaticMeshComponent>(
-						[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover,
-						    aq::ecs::TransformComponent* transform, aq::ecs::BoxStaticMeshComponent* boxMesh)
+					const AttributeTable* attributeTable = (session != nullptr) ? session->attributeTable.get() : nullptr;
+
+					aq::ecs::Foreach<EnemyComponent, MoverComponent, aq::ecs::TransformComponent>(
+						[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover, aq::ecs::TransformComponent* transform)
 						{
 							if (enemy->state != EnemyState::Defeated) { return; }
 
@@ -116,14 +127,15 @@ namespace app
 							}
 
 							if (def != nullptr) {
-								// 縮み(t は 1 → 0)。箱の足元が地面に着くよう y は scale の半分。
-								const float t     = std::fmin(1.0f, enemy->defeatTimer / ENEMY_DEFEAT_TIME);
-								const float scale = def->scale * t;
+								// 縮み(t は 1 → 0)。箱の足元が地面に着くよう y は scale の半分。モデルは底が原点なので y は 0 のまま。
+								const bool  isModel = entity.GetComponent<aq::ecs::SkeletalMeshComponent>() != nullptr;
+								const float t       = std::fmin(1.0f, enemy->defeatTimer / ENEMY_DEFEAT_TIME);
+								const float scale   = (isModel ? 1.0f : def->scale) * t;
 								transform->scale.Set(scale, scale, scale);
-								transform->position.y = scale * 0.5f;
+								transform->position.y = isModel ? 0.0f : scale * 0.5f;
 
 								if (enemy->colorState != EnemyColorState::Defeat) {
-									boxMesh->SetColor(enemy->attribute == Attribute::Light ? ENEMY_HIT_COLOR_LIGHT : ENEMY_HIT_COLOR);
+									ApplyEnemyColor(entity, EnemyColorState::Defeat, enemy->attribute, attributeTable);
 									enemy->colorState = EnemyColorState::Defeat;
 								}
 							}
@@ -136,6 +148,46 @@ namespace app
 								}
 							}
 						});
+				}
+			}
+
+
+			void ApplyEnemyColor(const aq::ecs::Entity& entity, const EnemyColorState colorState, const Attribute attribute,
+			                     const AttributeTable* attributeTable)
+			{
+				aq::math::Vector4 color;
+				float             tintAlpha = 0.0f;
+				switch (colorState) {
+				case EnemyColorState::Hit:
+					color     = (attribute == Attribute::Light) ? ENEMY_HIT_COLOR_LIGHT : ENEMY_HIT_COLOR;
+					tintAlpha = ENEMY_TINT_HIT_ALPHA;
+					break;
+				case EnemyColorState::Guard:
+					color     = ENEMY_GUARD_COLOR;
+					tintAlpha = ENEMY_TINT_GUARD_ALPHA;
+					break;
+				case EnemyColorState::Flash:
+					color     = ENEMY_FLASH_COLOR;
+					tintAlpha = ENEMY_TINT_FLASH_ALPHA;
+					break;
+				case EnemyColorState::Defeat:
+					color     = (attribute == Attribute::Light) ? ENEMY_HIT_COLOR_LIGHT : ENEMY_HIT_COLOR;
+					tintAlpha = ENEMY_TINT_DEFEAT_ALPHA;
+					break;
+				case EnemyColorState::Base:
+				default:
+					// 属性 None はテクスチャの色のまま(重ねない)。箱は今までどおり属性の表示色で塗る
+					color     = GetAttributeColor(attributeTable, attribute);
+					tintAlpha = (attribute == Attribute::None) ? 0.0f : ENEMY_TINT_BASE_ALPHA;
+					break;
+				}
+
+				if (auto* boxMesh = entity.GetComponent<aq::ecs::BoxStaticMeshComponent>()) {
+					boxMesh->SetColor(color);
+					return;
+				}
+				if (auto* skeletalMesh = entity.GetComponent<aq::ecs::SkeletalMeshComponent>()) {
+					skeletalMesh->GetSkeletalMesh()->SetTintColor(aq::math::Vector4(color.x, color.y, color.z, tintAlpha));
 				}
 			}
 
@@ -173,9 +225,9 @@ namespace app
 				}
 
 				// 止まっている敵は考えない・攻撃しない(06 §4)
-				aq::ecs::ForeachActive<EnemyComponent, MoverComponent, AttackIntentComponent, aq::ecs::TransformComponent, aq::ecs::BoxStaticMeshComponent>(
+				aq::ecs::ForeachActive<EnemyComponent, MoverComponent, AttackIntentComponent, aq::ecs::TransformComponent>(
 					[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover, AttackIntentComponent* intent,
-					    aq::ecs::TransformComponent* transform, aq::ecs::BoxStaticMeshComponent* boxMesh)
+					    aq::ecs::TransformComponent* transform)
 					{
 						// 倒れた敵の縮みと破棄は UpdateDefeated が進める(結果が出たあとも動かすため、ここでは何もしない)。
 						if (enemy->state == EnemyState::Defeated) {
@@ -294,6 +346,9 @@ namespace app
 						}
 
 						// 見た目(08 §2.4)。判定(Mover::radius・攻撃の円)は変えず、見た目の scale と位置・色だけを書く。
+						// モデルの敵(09 §14.3)は跳ねる・溜める・体当たりをアニメが出すので、歩き・溜め・攻撃の伸びはかけず、
+						// 被弾の潰れだけを 1 倍の大きさにかける。
+						const bool isModel = entity.GetComponent<aq::ecs::SkeletalMeshComponent>() != nullptr;
 						enemy->hitTimer       = std::fmax(0.0f, enemy->hitTimer - dt);
 						enemy->flourishTimer  = std::fmax(0.0f, enemy->flourishTimer - dt);
 
@@ -323,12 +378,17 @@ namespace app
 						}
 
 						// 被弾の潰れ(t は 1 → 0)。横に広がり縦に縮む。箱の足元が地面に着くよう y は scale.y の半分。
-						// 無効のときは潰さず、青灰色に光るだけ(通ったときの白い光と見分ける)
+						// モデルは底が原点なので y は 0 のまま。無効のときは潰さず、青灰色に光るだけ(通ったときの白い光と見分ける)
 						const float hitRate = enemy->hitGuarded ? 0.0f : std::fmin(1.0f, enemy->hitTimer / ENEMY_HIT_REACT_TIME);
 						const float wide    = 1.0f + HIT_SQUASH_WIDE * hitRate;
 						const float narrow  = 1.0f - HIT_SQUASH_NARROW * hitRate;
-						transform->scale.Set(def.scale * wide * thin, def.scale * narrow * tall, def.scale * wide * thin);
-						transform->position.y = transform->scale.y * 0.5f;
+						if (isModel) {
+							transform->scale.Set(wide, narrow, wide);
+							transform->position.y = 0.0f;
+						} else {
+							transform->scale.Set(def.scale * wide * thin, def.scale * narrow * tall, def.scale * wide * thin);
+							transform->position.y = transform->scale.y * 0.5f;
+						}
 
 						// 色の優先順位は 被弾 > 予備動作の点滅 > 属性色(撃破は先頭で return 済みで、UpdateDefeated が書く)。変わるときだけ書く。
 						EnemyColorState colorState = EnemyColorState::Base;
@@ -339,21 +399,7 @@ namespace app
 							colorState = EnemyColorState::Flash;
 						}
 						if (colorState != enemy->colorState) {
-							switch (colorState) {
-							case EnemyColorState::Hit:
-								boxMesh->SetColor(enemy->attribute == Attribute::Light ? ENEMY_HIT_COLOR_LIGHT : ENEMY_HIT_COLOR);
-								break;
-							case EnemyColorState::Guard:
-								boxMesh->SetColor(ENEMY_GUARD_COLOR);
-								break;
-							case EnemyColorState::Flash:
-								boxMesh->SetColor(ENEMY_FLASH_COLOR);
-								break;
-							case EnemyColorState::Base:
-							default:
-								boxMesh->SetColor(GetAttributeColor(attributeTable, enemy->attribute));
-								break;
-							}
+							ApplyEnemyColor(entity, colorState, enemy->attribute, attributeTable);
 							enemy->colorState = colorState;
 						}
 					});

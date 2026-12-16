@@ -131,6 +131,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
     `BoxStaticMeshComponent::RegisterInstancedMesh` で共有の箱を登録して使う。
     `BoxStaticMeshComponent` を並べるだけではインスタンス描画にならない。
   - 扉・宝箱・階段・敵: 数が少ない(合わせて 40 個以下)ので 1 つずつ `BoxStaticMeshComponent`。
+    ただし敵表に `model` のある敵([03 §5.2](03_データ仕様.md))は `SkeletalMeshComponent` + `AnimationComponent`(09 §14.3)。
 - どの Component も実行時だけに使うので `Reflect` は空にする。Prefab 化と Level エディタ対応は
   プロトタイプの範囲外。
 
@@ -180,7 +181,7 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 |---|---|---|---|
 | 1 | `PlayerInputSystem`(md 版) | `GameInput` → `PlayerInputComponent` | PlayerInput |
 | 2 | `PlayerControlSystem` | 移動の目標速度と向き。物理攻撃 → 自分の `AttackIntent` に扇を書く。魔法 → MP と再使用待ちを確かめ、`Cone` / `Nova` は `AttackIntent` に書き、`Projectile` は弾の作成の遅延コマンドを積む。スロット切り替え。MP 回復。無敵時間。物理攻撃を出したフレームに振りの演出(`meleeSwing`。[08](08_戦闘の手応え設計.md))。プレイヤーが止まった・動き出したフレームのログ([06](06_グループ制御設計.md) §5) | Mover(プレイヤー)、AttackIntent(プレイヤー)、PlayerStats、MagicInventory |
-| 3 | `EnemyAISystem` | 敵の状態機械([01 §2.3](01_ゲームルール設計.md))。攻撃のとき自分の `AttackIntent` に書く。予備動作に入るとき予備動作の演出と攻撃予測円を出す。歩き・予備動作・被弾の見た目(潰れ・伸び・色)。倒れた敵を縮めて、撃破の猶予のあとに破棄を積む(**結果が出たあとの一時停止中も進め、魔法メニュー中だけ止める**。[08](08_戦闘の手応え設計.md) §2.3) | Mover(敵)、AttackIntent(敵)、Enemy(状態)、Transform(敵の見た目)、BoxStaticMesh(敵の色) |
+| 3 | `EnemyAISystem` | 敵の状態機械([01 §2.3](01_ゲームルール設計.md))。攻撃のとき自分の `AttackIntent` に書く。予備動作に入るとき予備動作の演出と攻撃予測円を出す。歩き・予備動作・被弾の見た目(潰れ・伸び・色)。倒れた敵を縮めて、撃破の猶予のあとに破棄を積む(**結果が出たあとの一時停止中も進め、魔法メニュー中だけ止める**。[08](08_戦闘の手応え設計.md) §2.3) | Mover(敵)、AttackIntent(敵)、Enemy(状態)、Transform(敵の見た目)、BoxStaticMesh・SkeletalMesh(敵の色。09 §14.3) |
 | 4 | `MovementSystem` | Mover の速度で動かし、マス目で押し戻す(§4)。敵どうしの押し合い | Transform |
 | 5 | `ProjectileSystem` | 弾を動かす。壁 → 消えた印 + 破棄の遅延コマンド | Projectile、Transform(弾) |
 | 6 | `CombatSystem` | 全員の `AttackIntent` と、消えていない弾の命中を集めてダメージを決める(相性 → 0 / 通る)。HP を減らし、ひるみ・無敵を付け、文字を出す(作成の遅延コマンド)。命中した弾 → 消えた印 + 破棄。撃破 → 倒れた印 + 撃破の猶予(破棄は `EnemyAISystem` が猶予のあとに積む)、経験値を足す(`rules::AddExp`)→ レベルアップの通知。読んだ `AttackIntent` を「なし」に戻す。被弾・無効・撃破・敵の攻撃の演出を出す([08](08_戦闘の手応え設計.md))。ダメージが通った命中でヒットストップを指示する([06](06_グループ制御設計.md) §5) | Enemy(HP・ひるみ・倒れた)、PlayerStats、AttackIntent、Projectile(消えた印)、Notification、DungeonResult(撃破数) |
@@ -190,6 +191,7 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 | 10 | `DoorSystem` | 部屋の敵(倒れた印の無いもの)が 0 になった扉を開く(見た目を下げ、扉の配列を開にする) | Door、Transform(扉) |
 | 11 | `DungeonCameraSystem` | TPS 視点の追従(指数平滑)。視点操作で注視点のまわりを回り、壁にめり込まないよう寄せる。カメラは揺らさない。向き(yaw)は `DungeonCameraComponent` が持ち、`PlayerControlSystem` が移動の向きに使う | カメラ |
 | 12 | `PlayerAnimationSystem` | 速さに応じて待機 / 歩き / 走りを切り替える(`AnimationComponent::Play`) | Animation |
+| 12b | `EnemyAnimationSystem` | モデルのある敵([03 §5.2](03_データ仕様.md))のアニメを、速さと状態で待機 / 移動 / 攻撃に切り替える([09](09_見た目の改装設計.md) §14.3) | Animation(敵)、Enemy(アニメの状態) |
 | 13 | `FloatingTextSystem` | 頭上の文字の残り時間を減らし、少し上へ動かす。0 になったら破棄の遅延コマンドを積む。**一時停止中と結果が出たあとも動かす**(残った文字が消えるように) | FloatingText |
 | 14 | `EffectSystem` | 演出(`EffectComponent`。魔法・敵・物理攻撃)の残り時間を減らし、0 になったら破棄の遅延コマンドを積む(魔法メニュー中だけ寿命を止める)。持ち主のある演出(予備動作・予測円)は、持ち主が予備動作でなくなったら破棄を積む([08](08_戦闘の手応え設計.md) §2.3)。ゲームが動いていない間はすべてのエミッタを `SetPlaying(false)` にする。自動確認用のログ(`fx: alive` / `fx: count`)を出す([07](07_魔法エフェクト設計.md) D-10) | EffectComponent、ParticleEmitter(再生の状態) |
 | 15 | `TelegraphSystem` | 攻撃予測円の塗りを予備動作の経過に合わせて広げる(ゲームが動いている間だけ進める)。ログ `telegraph: count`([08](08_戦闘の手応え設計.md) §2.5)。描画項目を集める `RenderSystem` より先に動く | BoxStaticMesh(予測円の板) |

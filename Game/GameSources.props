@@ -20,6 +20,7 @@
     <ClCompile Include="Application\ECS\DungeonCameraSystem.cpp" />
     <ClCompile Include="Application\ECS\MovementSystem.cpp" />
     <ClCompile Include="Application\ECS\PlayerAnimationSystem.cpp" />
+    <ClCompile Include="Application\ECS\EnemyAnimationSystem.cpp" />
     <ClCompile Include="Application\ECS\PlayerControlSystem.cpp" />
     <ClCompile Include="Application\ECS\PlayerInputSystem.cpp" />
     <ClCompile Include="Application\ECS\StairsSystem.cpp" />
@@ -74,6 +75,7 @@
     <ClInclude Include="Application\ECS\DoorSystem.h" />
     <ClInclude Include="Application\ECS\DungeonCameraSystem.h" />
     <ClInclude Include="Application\ECS\PlayerAnimationSystem.h" />
+    <ClInclude Include="Application\ECS\EnemyAnimationSystem.h" />
     <ClInclude Include="Application\ECS\FloatingTextSystem.h" />
     <ClInclude Include="Application\ECS\EffectSystem.h" />
     <ClInclude Include="Application\ECS\TelegraphSystem.h" />
