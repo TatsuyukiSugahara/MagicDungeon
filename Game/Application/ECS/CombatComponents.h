@@ -117,6 +117,18 @@ namespace app
 				/** 攻撃の伸びの残り時間 [秒](攻撃を出したフレームに EnemyAISystem が立て、dt で減らす。08 §2.4) */
 				float flourishTimer = 0.0f;
 
+				/** 今流しているアニメの登録名のハッシュ(モデルの敵だけ。EnemyAnimationSystem が切り替えるときだけ Play するため。09 §14.3) */
+				uint32_t currentAnimHash = 0;
+
+				/** 前のフレームに EnemyAnimationSystem が見た状態(予備動作に入った瞬間を知るため) */
+				EnemyState lastAnimState = EnemyState::Idle;
+
+				/** 攻撃のアニメを流している最中か(終わり(IsPlaying が false)まで待機・移動へ切り替えない) */
+				bool attackAnimPlaying = false;
+
+				/** 攻撃のアニメを流し始めてからの時間 [秒](クリップが読めないときの打ち切りの上限に使う) */
+				float attackAnimElapsed = 0.0f;
+
 				/** 破棄の遅延コマンドを積んだか(2 回積まないため) */
 				bool removeRequested = false;
 

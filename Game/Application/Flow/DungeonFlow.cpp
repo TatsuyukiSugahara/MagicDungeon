@@ -935,6 +935,7 @@ namespace app
 				enemy->attribute  = attribute;
 				enemy->hp         = std::max(1, static_cast<int32_t>(std::lround(def.hp)));
 				enemy->state      = ecs::EnemyState::Idle;
+				if (def.model.HasModel()) { enemy->currentAnimHash = aqHash32(ecs::ENEMY_ANIM_IDLE); }   // 上で待機を流し始めた
 				enemy->homeX      = x;
 				enemy->homeZ      = z;
 
