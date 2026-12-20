@@ -97,6 +97,7 @@ namespace app
 			uint8_t   menuSlotCursor_  = 0;
 			uint8_t   menuOwnedCursor_ = 0;
 			float prevStickY_      = 0.0f;   // スティック上下のエッジ検出用
+			float prevStickX_      = 0.0f;   // スティック左右のエッジ検出用(魔法メニューのアイコンの並び)
 
 			/** ゲーム終了の確認(11 §6)。開いている間は一時停止(SetGameplayPaused)。開閉とカーソルは QuitConfirm が持つ */
 			QuitConfirm quitConfirm_;

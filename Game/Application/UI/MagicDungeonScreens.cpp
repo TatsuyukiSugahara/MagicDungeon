@@ -408,45 +408,78 @@ namespace app
 		void MagicMenuScreen::OnEnter()
 		{
 			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
-				slotRows_[i] = Resolve(FindHandle("SlotRow" + std::to_string(i)));
-				shownSlotLines_[i].clear();
+				const std::string index = std::to_string(i);
+				slotFrames_[i]    = Resolve(FindHandle("SlotFrame" + index));
+				slotFrameSels_[i] = Resolve(FindHandle("SlotFrameSel" + index));
+				slotIcons_[i]     = Resolve(FindHandle("SlotIcon" + index));
+				slotEmpties_[i]   = Resolve(FindHandle("SlotEmpty" + index));
+				shownSlotIcons_[i] = -2;
 			}
 			for (int32_t i = 0; i < MAGIC_MENU_OWNED_COUNT; ++i) {
-				ownedRows_[i] = Resolve(FindHandle("OwnedRow" + std::to_string(i)));
-				shownOwnedLines_[i].clear();
+				const std::string index = std::to_string(i);
+				ownedFrames_[i]    = Resolve(FindHandle("OwnedFrame" + index));
+				ownedFrameSels_[i] = Resolve(FindHandle("OwnedFrameSel" + index));
+				ownedIcons_[i]     = Resolve(FindHandle("OwnedIcon" + index));
+				ownedBadges_[i]    = Resolve(FindHandle("OwnedBadge" + index));
+				shownOwnedIcons_[i] = -2;
+				shownOwnedSlots_[i] = 0;
 			}
-			hintText_ = Resolve(FindHandle("Hint"));
+			detailName_ = Resolve(FindHandle("DetailName"));
+			detailInfo_ = Resolve(FindHandle("DetailInfo"));
+			hintText_   = Resolve(FindHandle("Hint"));
+			shownDetailName_.clear();
+			shownDetailInfo_.clear();
 			shownHint_.clear();
-			cursor_ = Resolve(FindHandle("Cursor"));
 		}
 
 
 		namespace
 		{
-			/** 魔法メニューの 1 行を更新する。active=false で隠す。selected はカーソル行、dimmed は操作中でない欄 */
-			void SetMenuRow(aq::ui::UIObject* object, std::string& shown, const bool active, const std::string& line,
-			                const aq::math::Vector4& color, const bool selected, const bool dimmed)
+			/** 要素の表示を切り替える */
+			void SetObjectActive(aq::ui::UIObject* object, const bool active)
 			{
 				if (!object) { return; }
+				if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) { transform->active = active; }
+			}
 
-				if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) {
-					transform->active = active;
+			/** 枠(nineSlice)の色を書く */
+			void SetFrameColor(aq::ui::UIObject* object, const aq::math::Vector4& color)
+			{
+				if (!object) { return; }
+				if (auto* nineSlice = object->GetComponent<aq::ui::UINineSliceComponent>()) { nineSlice->color = color; }
+			}
+
+			/** アイコンの画像の切り出し(アトラスの番号)を書く。番号が範囲外なら隠す。shown は出している番号(変わったときだけ書く) */
+			void SetIcon(aq::ui::UIObject* object, int32_t& shown, const int32_t iconIndex)
+			{
+				const bool show = (iconIndex >= 0 && iconIndex < ICON_ATLAS_COLS * ICON_ATLAS_ROWS);
+				SetObjectActive(object, show);
+				if (!show) { shown = -1; return; }
+				if (shown == iconIndex || !object) { return; }
+				if (auto* image = object->GetComponent<aq::ui::UIImageComponent>()) {
+					const float w = 1.0f / static_cast<float>(ICON_ATLAS_COLS);
+					const float h = 1.0f / static_cast<float>(ICON_ATLAS_ROWS);
+					image->uvRect = { w * static_cast<float>(iconIndex % ICON_ATLAS_COLS), h * static_cast<float>(iconIndex / ICON_ATLAS_COLS), w, h };
 				}
-				if (!active) { return; }
+				shown = iconIndex;
+			}
 
+			/** 文字を書く(変わったときだけ) */
+			void SetText(aq::ui::UIObject* object, std::string& shown, const std::string& content, const aq::math::Vector4* color)
+			{
+				if (!object) { return; }
 				auto* text = object->GetComponent<aq::ui::UITextComponent>();
 				if (!text) { return; }
-
-				const std::string content = (selected ? "> " : "  ") + line;
 				if (shown != content) {
 					text->content = content;
 					shown         = content;
 				}
-
-				const float rate = selected ? 1.0f : (dimmed ? 0.45f : 0.75f);
-				text->color = { color.x * rate, color.y * rate, color.z * rate, 1.0f };
-				text->scale = selected ? 1.1f : 1.0f;
+				if (color) { text->color = *color; }
 			}
+
+			/** 操作中でない欄のカーソルの枠の色(暗くする) */
+			static const aq::math::Vector4 MENU_FRAME_SEL_DIM_COLOR = { 0.65f, 0.65f, 0.65f, 1.0f };
+			static const aq::math::Vector4 MENU_FRAME_SEL_COLOR     = { 1.0f, 1.0f, 1.0f, 1.0f };
 		}
 
 
@@ -455,37 +488,40 @@ namespace app
 			const bool slotsFocused = (view.focus == MAGIC_MENU_FOCUS_SLOTS);
 
 			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
-				SetMenuRow(slotRows_[i], shownSlotLines_[i], true, view.slotLines[i], view.slotColors[i],
-				           i == view.slotCursor && slotsFocused, !slotsFocused);
+				const bool selected = (i == view.slotCursor);   // スロット欄のカーソルは操作中でなくても出す
+				SetObjectActive(slotFrames_[i], !selected);
+				SetObjectActive(slotFrameSels_[i], selected);
+				SetFrameColor(slotFrameSels_[i], slotsFocused ? MENU_FRAME_SEL_COLOR : MENU_FRAME_SEL_DIM_COLOR);
+				SetIcon(slotIcons_[i], shownSlotIcons_[i], view.slotIcons[i]);
+				SetObjectActive(slotEmpties_[i], view.slotIcons[i] < 0);
 			}
+
 			for (int32_t i = 0; i < MAGIC_MENU_OWNED_COUNT; ++i) {
-				SetMenuRow(ownedRows_[i], shownOwnedLines_[i], i < view.ownedCount, view.ownedLines[i], view.ownedColors[i],
-				           i == view.ownedCursor && !slotsFocused, slotsFocused);
+				const bool valid    = (i < view.ownedCount);
+				const bool selected = valid && !slotsFocused && (i == view.ownedCursor);
+				SetObjectActive(ownedFrames_[i], valid && !selected);
+				SetObjectActive(ownedFrameSels_[i], selected);
+				SetIcon(ownedIcons_[i], shownOwnedIcons_[i], valid ? view.ownedIcons[i] : -1);
+
+				// 入っているスロットの番号(未装備は出さない)
+				const uint8_t slotNumber = valid ? view.ownedSlots[i] : 0;
+				SetObjectActive(ownedBadges_[i], slotNumber > 0);
+				if (slotNumber > 0 && shownOwnedSlots_[i] != slotNumber && ownedBadges_[i]) {
+					if (auto* text = ownedBadges_[i]->GetComponent<aq::ui::UITextComponent>()) {
+						text->content = std::to_string(slotNumber);
+					}
+				}
+				shownOwnedSlots_[i] = slotNumber;
 			}
+
+			// 詳細: カーソルの魔法 1 つだけ文字で出す(11 §11.4)。
+			const aq::math::Vector4 infoColor = { 0.85f, 0.85f, 0.80f, 1.0f };
+			SetText(detailName_, shownDetailName_, view.detailName, &view.detailColor);
+			SetText(detailInfo_, shownDetailInfo_, view.detailInfo, &infoColor);
 
 			if (hintText_ && shownHint_ != view.hint) {
 				if (auto* text = hintText_->GetComponent<aq::ui::UITextComponent>()) { text->content = view.hint; }
 				shownHint_ = view.hint;
-			}
-
-			// カーソルの枠は操作中の欄のカーソル行の後ろにだけ置く(11 §5)。行の位置はレイアウト JSON の値を読む。
-			if (cursor_) {
-				aq::ui::UIObject* row = nullptr;
-				if (slotsFocused) {
-					if (view.slotCursor < HUD_SLOT_COUNT) { row = slotRows_[view.slotCursor]; }
-				} else {
-					if (view.ownedCursor < view.ownedCount && view.ownedCursor < MAGIC_MENU_OWNED_COUNT) { row = ownedRows_[view.ownedCursor]; }
-				}
-
-				auto* cursorTransform = cursor_->GetComponent<aq::ui::UITransformComponent>();
-				auto* rowTransform    = row ? row->GetComponent<aq::ui::UITransformComponent>() : nullptr;
-				if (cursorTransform) {
-					cursorTransform->active = (rowTransform != nullptr);
-					if (rowTransform) {
-						cursorTransform->localPosition.x = rowTransform->localPosition.x;
-						cursorTransform->localPosition.y = rowTransform->localPosition.y;
-					}
-				}
 			}
 		}
 

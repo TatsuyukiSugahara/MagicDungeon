@@ -242,8 +242,11 @@ namespace app
 
 
 
-		/** 魔法メニューの所持魔法欄の行数(MAGIC_OWNED_MAX と同じ。レイアウト JSON の OwnedRow0〜OwnedRow5) */
+		/** 魔法メニューの所持魔法欄のマス数(MAGIC_OWNED_MAX と同じ。3 列 × 2 行。レイアウト JSON の OwnedFrame0〜OwnedFrame5) */
 		static constexpr int32_t MAGIC_MENU_OWNED_COUNT = 6;
+
+		/** 所持魔法欄の列数(上下の移動は列数だけ動く。11 §11.4) */
+		static constexpr int32_t MAGIC_MENU_OWNED_COLS = 3;
 
 		/** 魔法メニューの操作の欄(04 §3) */
 		static constexpr int32_t MAGIC_MENU_FOCUS_SLOTS = 0;   // スロット欄
@@ -255,19 +258,23 @@ namespace app
 		 */
 		struct MagicMenuView
 		{
-			/** スロット欄の行(「[1] ファイアボール  MP4」「[2] -」)と、その色(属性色。空は灰) */
-			std::string       slotLines[HUD_SLOT_COUNT];
-			aq::math::Vector4 slotColors[HUD_SLOT_COUNT];
+			/** スロット欄のアイコンの番号(MagicIconIndex。-1 は空のスロット) */
+			int32_t slotIcons[HUD_SLOT_COUNT] = { -1, -1, -1 };
 
-			/** 所持魔法欄の行(「ファイアボール  (スロット1)」「ホーリー  (未装備)」)と、その色。先頭 ownedCount 行が有効 */
-			std::string       ownedLines[MAGIC_MENU_OWNED_COUNT];
-			aq::math::Vector4 ownedColors[MAGIC_MENU_OWNED_COUNT];
-			uint8_t               ownedCount = 0;
+			/** 所持魔法欄のアイコンの番号と、入っているスロット(1〜3。0 は未装備)。先頭 ownedCount マスが有効 */
+			int32_t ownedIcons[MAGIC_MENU_OWNED_COUNT] = { -1, -1, -1, -1, -1, -1 };
+			uint8_t ownedSlots[MAGIC_MENU_OWNED_COUNT] = {};
+			uint8_t ownedCount = 0;
 
 			/** どちらの欄を操作中か(MAGIC_MENU_FOCUS_*)と、各欄のカーソル位置 */
 			uint8_t focus        = MAGIC_MENU_FOCUS_SLOTS;
 			uint8_t slotCursor   = 0;
 			uint8_t ownedCursor  = 0;
+
+			/** カーソルの魔法の詳細(名前と「炎  MP 4  威力 12  再使用 0.6 秒」)。空のスロットは名前だけ(「空きスロット」) */
+			std::string       detailName;
+			std::string       detailInfo;
+			aq::math::Vector4 detailColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 			/** 画面下の操作案内 */
 			std::string hint;
@@ -277,29 +284,39 @@ namespace app
 
 
 		/**
-		 * 魔法メニュー(04 §3。見た目は 11 §5)。HUD の上に重ねる。開いている間はゲームが止まる。
-		 * 値は InGameState から SetView で受け取る。要素の名前(レイアウト JSON): SlotRow0〜2、OwnedRow0〜5、Hint、
-		 * Cursor(操作中の欄のカーソル行の後ろに置く枠)
+		 * 魔法メニュー(04 §3。見た目は 11 §11.4)。HUD の上に重ねる。開いている間はゲームが止まる。
+		 * 値は InGameState から SetView で受け取る。要素の名前(レイアウト JSON): SlotFrame / SlotFrameSel / SlotIcon / SlotEmpty{0〜2}、
+		 * OwnedFrame / OwnedFrameSel / OwnedIcon / OwnedBadge{0〜5}、DetailName、DetailInfo、Hint
 		 */
 		class MagicMenuScreen : public aq::ui::UIScreen
 		{
 		private:
-			aq::ui::UIObject* slotRows_[HUD_SLOT_COUNT]            = {};
-			aq::ui::UIObject* ownedRows_[MAGIC_MENU_OWNED_COUNT]   = {};
-			aq::ui::UIObject* hintText_                            = nullptr;
-			aq::ui::UIObject* cursor_                              = nullptr;
+			aq::ui::UIObject* slotFrames_[HUD_SLOT_COUNT]    = {};
+			aq::ui::UIObject* slotFrameSels_[HUD_SLOT_COUNT] = {};
+			aq::ui::UIObject* slotIcons_[HUD_SLOT_COUNT]     = {};
+			aq::ui::UIObject* slotEmpties_[HUD_SLOT_COUNT]   = {};
+			aq::ui::UIObject* ownedFrames_[MAGIC_MENU_OWNED_COUNT]    = {};
+			aq::ui::UIObject* ownedFrameSels_[MAGIC_MENU_OWNED_COUNT] = {};
+			aq::ui::UIObject* ownedIcons_[MAGIC_MENU_OWNED_COUNT]     = {};
+			aq::ui::UIObject* ownedBadges_[MAGIC_MENU_OWNED_COUNT]    = {};
+			aq::ui::UIObject* detailName_ = nullptr;
+			aq::ui::UIObject* detailInfo_ = nullptr;
+			aq::ui::UIObject* hintText_   = nullptr;
 
-			/** 出している文字(変わったときだけ書き直す) */
-			std::string shownSlotLines_[HUD_SLOT_COUNT];
-			std::string shownOwnedLines_[MAGIC_MENU_OWNED_COUNT];
+			/** 出しているアイコン・バッジ・文字(変わったときだけ書き直す。-2 は未設定) */
+			int32_t     shownSlotIcons_[HUD_SLOT_COUNT]            = { -2, -2, -2 };
+			int32_t     shownOwnedIcons_[MAGIC_MENU_OWNED_COUNT]   = { -2, -2, -2, -2, -2, -2 };
+			uint8_t     shownOwnedSlots_[MAGIC_MENU_OWNED_COUNT]   = {};
+			std::string shownDetailName_;
+			std::string shownDetailInfo_;
 			std::string shownHint_;
 
 		public:
 			void OnEnter() override;
 
 			/**
-			 * 欄・カーソル・行を更新する。操作中の欄のカーソル行は明るく大きく、ほかは少し暗くする。
-			 * カーソルの枠(Cursor)を操作中の欄のカーソル行の位置へ動かす(11 §5)
+			 * 欄・カーソル・アイコン・詳細を更新する。カーソルのマスは選択中の枠(md_button_sel)にする。
+			 * 操作中でない欄のカーソルは暗くする(スロット欄のカーソルは常に出す。所持魔法欄は操作中だけ。11 §11.4)
 			 */
 			void SetView(const MagicMenuView& view);
 		};

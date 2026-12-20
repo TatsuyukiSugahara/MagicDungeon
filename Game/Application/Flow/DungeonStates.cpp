@@ -17,6 +17,7 @@
 #include "Rendering/Pipeline/Passes/ShadowPass.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -190,8 +191,8 @@ namespace app
 
 
 			/** 魔法メニューの案内(04 §3。キーボード表記。キーは 11 §5) */
-			static const char* MENU_HINT_SLOTS = "[W/S] 選ぶ   [Space] 決定   [Enter] 外す   [Tab] 閉じる";
-			static const char* MENU_HINT_OWNED = "[W/S] 選ぶ   [Space] このスロットに入れる   [Tab] 戻る";
+			static const char* MENU_HINT_SLOTS = "[A/D] 選ぶ   [Space] 決定   [Enter] 外す   [Tab] 閉じる";
+			static const char* MENU_HINT_OWNED = "[WASD] 選ぶ   [Space] このスロットに入れる   [Tab] 戻る";
 
 
 			/** 魔法の添字から属性色を引く */
@@ -204,48 +205,69 @@ namespace app
 			}
 
 
+			/** 魔法の属性の表示名(詳細欄用。Magic.json の attribute) */
+			const char* AttributeLabel(const std::string& attribute)
+			{
+				if (attribute == "Fire")    { return "炎"; }
+				if (attribute == "Wind")    { return "風"; }
+				if (attribute == "Ice")     { return "氷"; }
+				if (attribute == "Thunder") { return "雷"; }
+				if (attribute == "Light")   { return "光"; }
+				if (attribute == "Dark")    { return "闇"; }
+				return "";
+			}
+
+
 			/**
-			 * 魔法メニューに渡す状態を作る(04 §3)。スロット欄は「[1] 名前  MP n」、所持魔法欄は「名前  (スロット n)」か「(未装備)」
+			 * 魔法メニューに渡す状態を作る(04 §3。見た目は 11 §11.4)。スロット欄・所持魔法欄はアイコンの番号、
+			 * 所持魔法欄はさらに入っているスロットの番号。カーソルの魔法の名前・属性・MP・威力・再使用時間を詳細として渡す
 			 */
 			void BuildMagicMenuView(const rules::MagicInventory& inventory, const ecs::DungeonSessionComponent& session,
 			                        const int32_t focus, const int32_t slotCursor, const int32_t ownedCursor, MagicMenuView& view)
 			{
 				const MagicTable& table = *session.magicTable;
+				const int32_t     count = static_cast<int32_t>(table.magics.size());
 
 				for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 					const int32_t magicIndex = inventory.slots[i];
-					const std::string key = "[" + std::to_string(i + 1) + "] ";
-					if (magicIndex < 0 || magicIndex >= static_cast<int32_t>(table.magics.size())) {
-						view.slotLines[i]  = key + "-";
-						view.slotColors[i] = { 0.6f, 0.6f, 0.6f, 1.0f };
-						continue;
-					}
-					const MagicDef& def = table.magics[static_cast<uint32_t>(magicIndex)];
-					view.slotLines[i]  = key + def.name + "   MP " + std::to_string(static_cast<int32_t>(std::lround(def.mpCost)));
-					view.slotColors[i] = MagicColor(session, magicIndex);
+					view.slotIcons[i] = (magicIndex >= 0 && magicIndex < count) ? MagicIconIndex(table.magics[static_cast<uint32_t>(magicIndex)].id) : -1;
 				}
 
 				view.ownedCount = static_cast<uint8_t>(inventory.ownedCount);
 				for (int32_t i = 0; i < inventory.ownedCount && i < MAGIC_MENU_OWNED_COUNT; ++i) {
 					const int32_t magicIndex = inventory.owned[i];
-					if (magicIndex < 0 || magicIndex >= static_cast<int32_t>(table.magics.size())) {
-						view.ownedLines[i]  = "-";
-						view.ownedColors[i] = { 0.6f, 0.6f, 0.6f, 1.0f };
-						continue;
-					}
-					int32_t slot = -1;
+					view.ownedIcons[i] = (magicIndex >= 0 && magicIndex < count) ? MagicIconIndex(table.magics[static_cast<uint32_t>(magicIndex)].id) : -1;
+					view.ownedSlots[i] = 0;
 					for (int32_t s = 0; s < HUD_SLOT_COUNT; ++s) {
-						if (inventory.slots[s] == magicIndex) { slot = s; }
+						if (inventory.slots[s] == magicIndex) { view.ownedSlots[i] = static_cast<uint8_t>(s + 1); }
 					}
-					view.ownedLines[i]  = table.magics[static_cast<uint32_t>(magicIndex)].name
-					                    + ((slot >= 0) ? "   (スロット" + std::to_string(slot + 1) + ")" : std::string("   (未装備)"));
-					view.ownedColors[i] = MagicColor(session, magicIndex);
 				}
 
 				view.focus       = static_cast<uint8_t>(focus);
 				view.slotCursor  = static_cast<uint8_t>(slotCursor);
 				view.ownedCursor = static_cast<uint8_t>(ownedCursor);
 				view.hint        = (focus == MAGIC_MENU_FOCUS_SLOTS) ? MENU_HINT_SLOTS : MENU_HINT_OWNED;
+
+				// 詳細: 操作中の欄のカーソルの魔法
+				int32_t cursorMagic = -1;
+				if (focus == MAGIC_MENU_FOCUS_SLOTS) {
+					if (slotCursor >= 0 && slotCursor < HUD_SLOT_COUNT) { cursorMagic = inventory.slots[slotCursor]; }
+				} else if (ownedCursor >= 0 && ownedCursor < inventory.ownedCount) {
+					cursorMagic = inventory.owned[ownedCursor];
+				}
+				if (cursorMagic < 0 || cursorMagic >= count) {
+					view.detailName  = "空きスロット";
+					view.detailInfo.clear();
+					view.detailColor = { 0.6f, 0.6f, 0.6f, 1.0f };
+					return;
+				}
+				const MagicDef& def = table.magics[static_cast<uint32_t>(cursorMagic)];
+				char buffer[96];
+				std::snprintf(buffer, sizeof(buffer), "%s   MP %d   威力 %d   再使用 %.1f 秒", AttributeLabel(def.attribute),
+				              static_cast<int32_t>(std::lround(def.mpCost)), static_cast<int32_t>(std::lround(def.power)), def.cooldown);
+				view.detailName  = def.name;
+				view.detailInfo  = buffer;
+				view.detailColor = MagicColor(session, cursorMagic);
 			}
 
 
@@ -567,6 +589,7 @@ namespace app
 			menuSlotCursor_    = 0;
 			menuOwnedCursor_   = 0;
 			prevStickY_        = 0.0f;
+			prevStickX_        = 0.0f;
 			quitConfirm_.Reset();
 		}
 
@@ -644,6 +667,18 @@ namespace app
 			}
 			prevStickY_ = stickY;
 
+			// 左右(A/D・十字キー左右 + 左スティック左右のエッジ。アイコンの並びは横なので左右でも動かす。11 §11.4)。
+			int32_t moveX = 0;
+			if (input.IsTriggered(GameAction::MoveLeft))  { moveX = -1; }
+			if (input.IsTriggered(GameAction::MoveRight)) { moveX = +1; }
+			const float stickX = input.GetStick(GameAction::Move).x;
+			if (prevStickX_ > -STICK_EDGE && stickX <= -STICK_EDGE) {
+				moveX = -1;
+			} else if (prevStickX_ < STICK_EDGE && stickX >= STICK_EDGE) {
+				moveX = +1;
+			}
+			prevStickX_ = stickX;
+
 			if (!menuOpen_) {
 				// 閉じている: MagicMenu で開く(1 回の押下で開くだけ。Menu はゲーム終了の確認を開く。11 §5)。
 				if (!input.IsTriggered(GameAction::MagicMenu)) { return; }
@@ -666,8 +701,9 @@ namespace app
 			const bool back = input.IsTriggered(GameAction::MagicMenu) || input.IsTriggered(GameAction::Menu);
 
 			if (menuFocus_ == MAGIC_MENU_FOCUS_SLOTS) {
-				if (move != 0) {
-					menuSlotCursor_ = static_cast<uint8_t>((static_cast<int32_t>(menuSlotCursor_) + move + HUD_SLOT_COUNT) % HUD_SLOT_COUNT);
+				const int32_t step = (moveX != 0) ? moveX : move;   // スロットは横並びだが、W/S でも動かす
+				if (step != 0) {
+					menuSlotCursor_ = static_cast<uint8_t>((static_cast<int32_t>(menuSlotCursor_) + step + HUD_SLOT_COUNT) % HUD_SLOT_COUNT);
 				}
 				if (input.IsTriggered(GameAction::Confirm) && inventory.ownedCount > 0) {
 					// そのスロットの魔法がある位置から始める(無ければ先頭)。
@@ -688,8 +724,13 @@ namespace app
 				}
 			} else {
 				const int32_t count = inventory.ownedCount;
-				if (move != 0 && count > 0) {
-					menuOwnedCursor_ = static_cast<uint8_t>((static_cast<int32_t>(menuOwnedCursor_) + move + count) % count);
+				if (moveX != 0 && count > 0) {
+					// 左右: 1 マス(端は回り込む)
+					menuOwnedCursor_ = static_cast<uint8_t>((static_cast<int32_t>(menuOwnedCursor_) + moveX + count) % count);
+				} else if (move != 0 && count > 0) {
+					// 上下: 1 行(列数だけ動く。行の先が無ければ動かない)
+					const int32_t target = static_cast<int32_t>(menuOwnedCursor_) + move * MAGIC_MENU_OWNED_COLS;
+					if (target >= 0 && target < count) { menuOwnedCursor_ = static_cast<uint8_t>(target); }
 				}
 				if (input.IsTriggered(GameAction::Confirm) && count > 0) {
 					const int32_t magicIndex = inventory.owned[menuOwnedCursor_];
