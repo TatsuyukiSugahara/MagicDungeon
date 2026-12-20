@@ -588,8 +588,8 @@ namespace app
 			menuFocus_         = MAGIC_MENU_FOCUS_SLOTS;
 			menuSlotCursor_    = 0;
 			menuOwnedCursor_   = 0;
-			prevStickY_        = 0.0f;
-			prevStickX_        = 0.0f;
+			menuRepeatX_.Reset();
+			menuRepeatY_.Reset();
 			quitConfirm_.Reset();
 		}
 
@@ -647,7 +647,7 @@ namespace app
 		}
 
 
-		void InGameState::UpdateMagicMenu(DungeonFlow& flow, const ecs::DungeonSessionComponent& session)
+		void InGameState::UpdateMagicMenu(DungeonFlow& flow, const ecs::DungeonSessionComponent& session, const float dt)
 		{
 			auto& input   = GameInput::Get();
 			auto& screens = aq::ui::UIContext::Get().Screens();
@@ -655,29 +655,21 @@ namespace app
 			if (holder == nullptr || !session.magicTable) { return; }
 			rules::MagicInventory& inventory = holder->inventory;
 
-			// カーソル移動(W/S・十字キー上下 + 左スティック上下のエッジ。ResultMenuState と同じ)。
-			int32_t move = 0;
-			if (input.IsTriggered(GameAction::MoveBackward)) { move = +1; }
-			if (input.IsTriggered(GameAction::MoveForward))  { move = -1; }
-			const float stickY = input.GetStick(GameAction::Move).y;
-			if (prevStickY_ < STICK_EDGE && stickY >= STICK_EDGE) {
-				move = -1;
-			} else if (prevStickY_ > -STICK_EDGE && stickY <= -STICK_EDGE) {
-				move = +1;
-			}
-			prevStickY_ = stickY;
-
-			// 左右(A/D・十字キー左右 + 左スティック左右のエッジ。アイコンの並びは横なので左右でも動かす。11 §11.4)。
-			int32_t moveX = 0;
-			if (input.IsTriggered(GameAction::MoveLeft))  { moveX = -1; }
-			if (input.IsTriggered(GameAction::MoveRight)) { moveX = +1; }
-			const float stickX = input.GetStick(GameAction::Move).x;
-			if (prevStickX_ > -STICK_EDGE && stickX <= -STICK_EDGE) {
-				moveX = -1;
-			} else if (prevStickX_ < STICK_EDGE && stickX >= STICK_EDGE) {
-				moveX = +1;
-			}
-			prevStickX_ = stickX;
+			// カーソル移動。押している向きを長押し(MenuRepeat)に渡す: 押した瞬間に 1 回、押し続けると繰り返す。
+			// 繰り返しは端で止め、押し直したときだけ端から反対の端へ回り込む(11 §12.3)。
+			// 上下は W/S・十字キー + 左スティック、左右は A/D・十字キー + 左スティック。
+			const auto heldAxis = [](const bool negative, const bool positive, const float stick) {
+				int32_t dir = 0;
+				if (negative || stick <= -STICK_EDGE) { dir -= 1; }
+				if (positive || stick >=  STICK_EDGE) { dir += 1; }
+				return dir;
+			};
+			const aq::math::Vector2 stickValue = input.GetStick(GameAction::Move);
+			bool repeatY = false;
+			bool repeatX = false;
+			// 上(MoveForward / スティック上 = +Y)は -1、下は +1(行の並びの向き)。
+			const int32_t move  = menuRepeatY_.Update(heldAxis(input.IsPressed(GameAction::MoveForward), input.IsPressed(GameAction::MoveBackward), -stickValue.y), dt, repeatY);
+			const int32_t moveX = menuRepeatX_.Update(heldAxis(input.IsPressed(GameAction::MoveLeft),    input.IsPressed(GameAction::MoveRight),    stickValue.x),  dt, repeatX);
 
 			if (!menuOpen_) {
 				// 閉じている: MagicMenu で開く(1 回の押下で開くだけ。Menu はゲーム終了の確認を開く。11 §5)。
@@ -701,9 +693,14 @@ namespace app
 			const bool back = input.IsTriggered(GameAction::MagicMenu) || input.IsTriggered(GameAction::Menu);
 
 			if (menuFocus_ == MAGIC_MENU_FOCUS_SLOTS) {
-				const int32_t step = (moveX != 0) ? moveX : move;   // スロットは横並びだが、W/S でも動かす
+				const bool    byX  = (moveX != 0);   // スロットは横並びだが、W/S でも動かす
+				const int32_t step = byX ? moveX : move;
 				if (step != 0) {
-					menuSlotCursor_ = static_cast<uint8_t>((static_cast<int32_t>(menuSlotCursor_) + step + HUD_SLOT_COUNT) % HUD_SLOT_COUNT);
+					const int32_t next = static_cast<int32_t>(menuSlotCursor_) + step;
+					// 長押しの繰り返しは端で止める。押し直しだけ回り込む。
+					if (!((byX ? repeatX : repeatY) && (next < 0 || next >= HUD_SLOT_COUNT))) {
+						menuSlotCursor_ = static_cast<uint8_t>((next + HUD_SLOT_COUNT) % HUD_SLOT_COUNT);
+					}
 				}
 				if (input.IsTriggered(GameAction::Confirm) && inventory.ownedCount > 0) {
 					// そのスロットの魔法がある位置から始める(無ければ先頭)。
@@ -725,8 +722,11 @@ namespace app
 			} else {
 				const int32_t count = inventory.ownedCount;
 				if (moveX != 0 && count > 0) {
-					// 左右: 1 マス(端は回り込む)
-					menuOwnedCursor_ = static_cast<uint8_t>((static_cast<int32_t>(menuOwnedCursor_) + moveX + count) % count);
+					// 左右: 1 マス(端は、押し直しなら回り込み、長押しの繰り返しなら止まる)
+					const int32_t next = static_cast<int32_t>(menuOwnedCursor_) + moveX;
+					if (!(repeatX && (next < 0 || next >= count))) {
+						menuOwnedCursor_ = static_cast<uint8_t>((next + count) % count);
+					}
 				} else if (move != 0 && count > 0) {
 					// 上下: 1 行(列数だけ動く。行の先が無ければ動かない)
 					const int32_t target = static_cast<int32_t>(menuOwnedCursor_) + move * MAGIC_MENU_OWNED_COLS;
@@ -773,7 +773,7 @@ namespace app
 				// ゲーム終了の確認を先に処理し、扱ったフレームは魔法メニューの入力を読まない(1 回の押下で 1 段だけ。11 §6.1)。
 				const bool resultDecided = (result != nullptr && result->result != ecs::DungeonResult::None);
 				if (!UpdateQuitConfirm(flow, resultDecided)) {
-					UpdateMagicMenu(flow, *session);
+					UpdateMagicMenu(flow, *session, dt);
 				}
 
 				// 魔法メニューか終了の確認を開いている間は、経過時間・波ゲージの時間を進めない(11 §4.3・§6.3)。

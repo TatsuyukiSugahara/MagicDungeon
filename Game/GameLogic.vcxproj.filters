@@ -34,6 +34,9 @@
     <ClCompile Include="Application\Flow\DungeonStates.cpp">
       <Filter>Flow</Filter>
     </ClCompile>
+    <ClCompile Include="Application\Flow\MenuRepeat.cpp">
+      <Filter>Flow</Filter>
+    </ClCompile>
     <ClCompile Include="Application\Flow\QuitConfirm.cpp">
       <Filter>Flow</Filter>
     </ClCompile>
@@ -146,6 +149,9 @@
       <Filter>Flow</Filter>
     </ClInclude>
     <ClInclude Include="Application\Flow\DungeonStates.h">
+      <Filter>Flow</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Flow\MenuRepeat.h">
       <Filter>Flow</Filter>
     </ClInclude>
     <ClInclude Include="Application\Flow\QuitConfirm.h">

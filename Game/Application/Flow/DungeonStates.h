@@ -1,5 +1,6 @@
 #pragma once
 #include "Flow/DungeonFlow.h"
+#include "Flow/MenuRepeat.h"
 #include "Flow/QuitConfirm.h"
 #include "Data/AttributeTable.h"
 #include "Data/DungeonData.h"
@@ -96,8 +97,8 @@ namespace app
 			uint8_t   menuFocus_       = MAGIC_MENU_FOCUS_SLOTS;
 			uint8_t   menuSlotCursor_  = 0;
 			uint8_t   menuOwnedCursor_ = 0;
-			float prevStickY_      = 0.0f;   // スティック上下のエッジ検出用
-			float prevStickX_      = 0.0f;   // スティック左右のエッジ検出用(魔法メニューのアイコンの並び)
+			MenuRepeat menuRepeatX_;         // 魔法メニューのカーソル移動の長押し(左右。11 §12.3)
+			MenuRepeat menuRepeatY_;         // 同(上下)
 
 			/** ゲーム終了の確認(11 §6)。開いている間は一時停止(SetGameplayPaused)。開閉とカーソルは QuitConfirm が持つ */
 			QuitConfirm quitConfirm_;
@@ -130,7 +131,7 @@ namespace app
 			 * `MagicMenu` で開く。中では `MagicMenu` と `Menu` のどちらも「戻る / 閉じる」に効く(11 §5)。
 			 * 開閉と戻るの処理はここの 1 か所だけ(1 回の押下で 1 段だけ進む)。スロットの書き換えは rules:: を呼ぶだけ
 			 */
-			void UpdateMagicMenu(DungeonFlow& flow, const ecs::DungeonSessionComponent& session);
+			void UpdateMagicMenu(DungeonFlow& flow, const ecs::DungeonSessionComponent& session, const float dt);
 		};
 
 
