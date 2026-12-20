@@ -1,12 +1,12 @@
 #pragma once
 #include "Flow/DungeonFlow.h"
-#include "Flow/MenuRepeat.h"
 #include "Flow/QuitConfirm.h"
 #include "Data/AttributeTable.h"
 #include "Data/DungeonData.h"
 #include "Data/EnemyTable.h"
 #include "Data/GrowthTable.h"
 #include "Data/MagicTable.h"
+#include "UI/Input/UIRepeat.h"
 #include "UI/MagicDungeonScreens.h"
 #include <memory>
 #include <string>
@@ -97,8 +97,8 @@ namespace app
 			uint8_t   menuFocus_       = MAGIC_MENU_FOCUS_SLOTS;
 			uint8_t   menuSlotCursor_  = 0;
 			uint8_t   menuOwnedCursor_ = 0;
-			MenuRepeat menuRepeatX_;         // 魔法メニューのカーソル移動の長押し(左右。11 §12.3)
-			MenuRepeat menuRepeatY_;         // 同(上下)
+			aq::ui::UIRepeat menuRepeatX_;  // 魔法メニューのカーソル移動の長押し(左右。11 §12.3)
+			aq::ui::UIRepeat menuRepeatY_;  // 同(上下)
 
 			/** ゲーム終了の確認(11 §6)。開いている間は一時停止(SetGameplayPaused)。開閉とカーソルは QuitConfirm が持つ */
 			QuitConfirm quitConfirm_;

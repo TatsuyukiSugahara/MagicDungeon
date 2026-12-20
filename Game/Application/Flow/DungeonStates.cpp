@@ -655,21 +655,15 @@ namespace app
 			if (holder == nullptr || !session.magicTable) { return; }
 			rules::MagicInventory& inventory = holder->inventory;
 
-			// カーソル移動。押している向きを長押し(MenuRepeat)に渡す: 押した瞬間に 1 回、押し続けると繰り返す。
+			// カーソル移動。押している向きを長押し(aq::ui::UIRepeat。エンジン)に渡す: 押した瞬間に 1 回、押し続けると繰り返す。
 			// 繰り返しは端で止め、押し直したときだけ端から反対の端へ回り込む(11 §12.3)。
 			// 上下は W/S・十字キー + 左スティック、左右は A/D・十字キー + 左スティック。
-			const auto heldAxis = [](const bool negative, const bool positive, const float stick) {
-				int32_t dir = 0;
-				if (negative || stick <= -STICK_EDGE) { dir -= 1; }
-				if (positive || stick >=  STICK_EDGE) { dir += 1; }
-				return dir;
-			};
 			const aq::math::Vector2 stickValue = input.GetStick(GameAction::Move);
 			bool repeatY = false;
 			bool repeatX = false;
 			// 上(MoveForward / スティック上 = +Y)は -1、下は +1(行の並びの向き)。
-			const int32_t move  = menuRepeatY_.Update(heldAxis(input.IsPressed(GameAction::MoveForward), input.IsPressed(GameAction::MoveBackward), -stickValue.y), dt, repeatY);
-			const int32_t moveX = menuRepeatX_.Update(heldAxis(input.IsPressed(GameAction::MoveLeft),    input.IsPressed(GameAction::MoveRight),    stickValue.x),  dt, repeatX);
+			const int32_t move  = menuRepeatY_.Update(aq::ui::UIRepeat::DirectionOf(input.IsPressed(GameAction::MoveForward), input.IsPressed(GameAction::MoveBackward), -stickValue.y, STICK_EDGE), dt, repeatY);
+			const int32_t moveX = menuRepeatX_.Update(aq::ui::UIRepeat::DirectionOf(input.IsPressed(GameAction::MoveLeft),    input.IsPressed(GameAction::MoveRight),    stickValue.x, STICK_EDGE), dt, repeatX);
 
 			if (!menuOpen_) {
 				// 閉じている: MagicMenu で開く(1 回の押下で開くだけ。Menu はゲーム終了の確認を開く。11 §5)。
