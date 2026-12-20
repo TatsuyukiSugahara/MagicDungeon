@@ -3,6 +3,7 @@
 #include "UI/UIObject.h"
 #include "UI/Component/UICanvasComponent.h"
 #include "UI/Component/UICircleGaugeComponent.h"
+#include "UI/Component/UIImageComponent.h"
 #include "UI/Component/UINineSliceComponent.h"
 #include "UI/Component/UITextComponent.h"
 #include "UI/Component/UITransformComponent.h"
@@ -16,6 +17,17 @@ namespace app
 {
 	namespace md
 	{
+		int32_t MagicIconIndex(const std::string& magicId)
+		{
+			// 並びは Tools/GenerateMagicIcons.py のアトラス(上段 左から、下段 左から)と同じ
+			static const char* const IDS[] = { "FireBall", "WindCutter", "IceLance", "Thunder", "Holy", "DarkOrb" };
+			for (int32_t i = 0; i < static_cast<int32_t>(sizeof(IDS) / sizeof(IDS[0])); ++i) {
+				if (magicId == IDS[i]) { return i; }
+			}
+			return -1;
+		}
+
+
 		namespace
 		{
 			/** 遅れて減る分(11 §4.2): 下がってから動かし始めるまでの待ち [秒] と、下げる速さ [ゲージ全体に対する割合 / 秒] */
@@ -32,22 +44,18 @@ namespace app
 			/** 空のスロットの枠の色(選んでいない枠の color に掛ける。11 §4.4) */
 			static const aq::math::Vector4 SLOT_EMPTY_COLOR = { 0.45f, 0.45f, 0.45f, 1.0f };
 
-			/** 選んでいないスロットの魔法名の色(通常・MP が足りない・空) */
-			static const aq::math::Vector4 SLOT_NAME_COLOR       = { 1.0f, 1.0f, 1.0f, 1.0f };
-			static const aq::math::Vector4 SLOT_NAME_LACK_COLOR  = { 1.0f, 0.3f, 0.3f, 1.0f };
-			static const aq::math::Vector4 SLOT_NAME_EMPTY_COLOR = { 0.6f, 0.6f, 0.6f, 1.0f };
+			/** MP が足りない魔法のスロット(11 §11.3): アイコンを灰色に寄せ、枠を赤くする */
+			static const aq::math::Vector4 SLOT_ICON_LACK_COLOR       = { 0.45f, 0.45f, 0.50f, 1.0f };
+			static const aq::math::Vector4 SLOT_FRAME_LACK_COLOR      = { 0.85f, 0.20f, 0.20f, 1.0f };
+			static const aq::math::Vector4 SLOT_FRAME_SEL_LACK_COLOR  = { 1.00f, 0.45f, 0.45f, 1.0f };
 
-			/** 選択中のスロットの魔法名の色(地が真鍮色なので暗くする。11 §4.4) */
-			static const aq::math::Vector4 SLOT_NAME_SELECTED_COLOR       = { 0.10f, 0.08f, 0.06f, 1.0f };
-			static const aq::math::Vector4 SLOT_NAME_SELECTED_LACK_COLOR  = { 0.55f, 0.05f, 0.05f, 1.0f };
-			static const aq::math::Vector4 SLOT_NAME_SELECTED_EMPTY_COLOR = { 0.35f, 0.33f, 0.30f, 1.0f };
+			/** 魔法のアイコンのアトラス(Tools/GenerateMagicIcons.py の md_icons.png)の列数と行数 */
+			static constexpr int32_t ICON_ATLAS_COLS = 3;
+			static constexpr int32_t ICON_ATLAS_ROWS = 2;
 
 			/** ゲーム終了の確認のボタンの文字の色(選んでいない方は明るく、選択中は地が真鍮色なので暗くする。11 §6.2) */
 			static const aq::math::Vector4 QUIT_TEXT_COLOR          = { 0.92f, 0.88f, 0.80f, 1.0f };
 			static const aq::math::Vector4 QUIT_TEXT_SELECTED_COLOR = { 0.10f, 0.08f, 0.06f, 1.0f };
-
-			/** 空のスロットに出す文字(atlas に U+2212 の「−」が無いので ASCII のハイフン) */
-			static const char* SLOT_EMPTY_TEXT = "-";
 
 
 			/** 割合を [0, 1] で求める。分母が 0 以下なら 0 */
@@ -95,10 +103,11 @@ namespace app
 				const std::string index = std::to_string(i);
 				slotFrames_[i]    = Resolve(FindHandle("SlotFrame" + index));
 				slotFrameSels_[i] = Resolve(FindHandle("SlotFrameSel" + index));
-				slotNames_[i]     = Resolve(FindHandle("SlotName" + index));
+				slotIcons_[i]     = Resolve(FindHandle("SlotIcon" + index));
+				slotEmpties_[i]   = Resolve(FindHandle("SlotEmpty" + index));
 				slotDims_[i]      = Resolve(FindHandle("SlotDim" + index));
 				slotCooldowns_[i] = Resolve(FindHandle("SlotCool" + index));
-				shownSlotNames_[i].clear();
+				shownSlotIcons_[i] = -2;
 				shownSlotCooldownTenths_[i] = -1;
 			}
 
@@ -218,7 +227,9 @@ namespace app
 						transform->active = !selected;
 					}
 					if (auto* nineSlice = slotFrames_[i]->GetComponent<aq::ui::UINineSliceComponent>()) {
-						aq::math::Vector4 color = slot.hasMagic ? slot.color : SLOT_EMPTY_COLOR;
+						aq::math::Vector4 color = !slot.hasMagic ? SLOT_EMPTY_COLOR
+						                        : slot.lackMp    ? SLOT_FRAME_LACK_COLOR
+						                                         : slot.color;
 						color.w          = 1.0f;
 						nineSlice->color = color;
 					}
@@ -227,26 +238,31 @@ namespace app
 					if (auto* transform = slotFrameSels_[i]->GetComponent<aq::ui::UITransformComponent>()) {
 						transform->active = selected;
 					}
+					if (auto* nineSlice = slotFrameSels_[i]->GetComponent<aq::ui::UINineSliceComponent>()) {
+						nineSlice->color = (slot.hasMagic && slot.lackMp) ? SLOT_FRAME_SEL_LACK_COLOR : aq::math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+					}
 				}
 
-				// 魔法名(空は「-」)。MP が足りなければ赤くする。
-				if (slotNames_[i]) {
-					if (auto* text = slotNames_[i]->GetComponent<aq::ui::UITextComponent>()) {
-						const std::string& name = slot.hasMagic ? slot.name : std::string(SLOT_EMPTY_TEXT);
-						if (shownSlotNames_[i] != name) {
-							text->content      = name;
-							shownSlotNames_[i] = name;
+				// アイコン(アトラスの uvRect を切り替える。MP が足りなければ灰色に寄せる)と、空のスロットの「+」。
+				const bool showIcon = slot.hasMagic && slot.iconIndex >= 0 && slot.iconIndex < ICON_ATLAS_COLS * ICON_ATLAS_ROWS;
+				if (slotIcons_[i]) {
+					if (auto* transform = slotIcons_[i]->GetComponent<aq::ui::UITransformComponent>()) {
+						transform->active = showIcon;
+					}
+					if (auto* image = slotIcons_[i]->GetComponent<aq::ui::UIImageComponent>()) {
+						if (showIcon && shownSlotIcons_[i] != slot.iconIndex) {
+							const float w = 1.0f / static_cast<float>(ICON_ATLAS_COLS);
+							const float h = 1.0f / static_cast<float>(ICON_ATLAS_ROWS);
+							image->uvRect = { w * static_cast<float>(slot.iconIndex % ICON_ATLAS_COLS),
+							                  h * static_cast<float>(slot.iconIndex / ICON_ATLAS_COLS), w, h };
 						}
-						// 選択中は地が明るいので暗い色にする。
-						if (selected) {
-							text->color = !slot.hasMagic ? SLOT_NAME_SELECTED_EMPTY_COLOR
-							            : slot.lackMp    ? SLOT_NAME_SELECTED_LACK_COLOR
-							                             : SLOT_NAME_SELECTED_COLOR;
-						} else {
-							text->color = !slot.hasMagic ? SLOT_NAME_EMPTY_COLOR
-							            : slot.lackMp    ? SLOT_NAME_LACK_COLOR
-							                             : SLOT_NAME_COLOR;
-						}
+						image->color = slot.lackMp ? SLOT_ICON_LACK_COLOR : aq::math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+					}
+					shownSlotIcons_[i] = showIcon ? slot.iconIndex : -1;
+				}
+				if (slotEmpties_[i]) {
+					if (auto* transform = slotEmpties_[i]->GetComponent<aq::ui::UITransformComponent>()) {
+						transform->active = !showIcon;
 					}
 				}
 

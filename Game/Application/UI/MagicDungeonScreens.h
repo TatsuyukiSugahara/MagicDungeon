@@ -96,12 +96,20 @@ namespace app
 		 */
 		struct HudSlot
 		{
-			bool              hasMagic = false;                         // false は空のスロット(「-」)
+			bool              hasMagic = false;                         // false は空のスロット(「+」)
 			std::string       name;                                     // 魔法名
+			int32_t           iconIndex = -1;                           // アイコンのアトラスの番号(MagicIconIndex。-1 は絵なし)
 			aq::math::Vector4 color    = { 0.6f, 0.6f, 0.6f, 1.0f };   // 属性色(枠の色)
 			float             cooldown = 0.0f;                          // 再使用待ちの残り [秒]。0 より大きい間は暗くして秒数を出す
-			bool              lackMp   = false;                         // MP が足りない(名前を赤くする)
+			bool              lackMp   = false;                         // MP が足りない(アイコンを灰色に、枠を赤くする)
 		};
+
+
+		/**
+		 * 魔法の id からアイコンのアトラス(md_icons.png。3 列 × 2 行)の番号を引く。知らない id は -1
+		 * (並びは Tools/GenerateMagicIcons.py と同じ。11 §11)
+		 */
+		int32_t MagicIconIndex(const std::string& magicId);
 
 
 
@@ -152,15 +160,16 @@ namespace app
 			/** 波ゲージの時間 [秒](Tick で進める。3 本に同じ値を書く) */
 			float gaugeTime_ = 0.0f;
 
-			/** スロット欄の要素(上から順にレイアウト JSON の SlotFrame / SlotFrameSel / SlotName / SlotDim / SlotCool) */
+			/** スロット欄の要素(上から順にレイアウト JSON の SlotFrame / SlotFrameSel / SlotIcon / SlotEmpty / SlotDim / SlotCool) */
 			aq::ui::UIObject* slotFrames_[HUD_SLOT_COUNT]    = {};
 			aq::ui::UIObject* slotFrameSels_[HUD_SLOT_COUNT] = {};
-			aq::ui::UIObject* slotNames_[HUD_SLOT_COUNT]     = {};
+			aq::ui::UIObject* slotIcons_[HUD_SLOT_COUNT]     = {};
+			aq::ui::UIObject* slotEmpties_[HUD_SLOT_COUNT]   = {};
 			aq::ui::UIObject* slotDims_[HUD_SLOT_COUNT]      = {};
 			aq::ui::UIObject* slotCooldowns_[HUD_SLOT_COUNT] = {};
 
-			/** スロット欄に出している文字(変わったときだけ書き直す)。秒数は 0.1 秒単位の整数で、-1 は未表示 */
-			std::string shownSlotNames_[HUD_SLOT_COUNT];
+			/** スロット欄に出しているアイコンと文字(変わったときだけ書き直す)。秒数は 0.1 秒単位の整数で、-1 は未表示 */
+			int32_t     shownSlotIcons_[HUD_SLOT_COUNT] = { -2, -2, -2 };   // 出しているアイコンの番号(-1 は隠している、-2 は未設定)
 			int32_t     shownSlotCooldownTenths_[HUD_SLOT_COUNT] = { -1, -1, -1 };
 
 			/** 画面下の案内(「[Space] 開ける」など)と、出している文字 */
@@ -206,8 +215,8 @@ namespace app
 
 			/**
 			 * スロット欄を更新する(04 §2。見た目は 11 §4.4)。slots は HUD_SLOT_COUNT 個、selectedSlot は選択中のスロット(0〜2)。
-			 * 選んでいない枠は属性色を掛けた枠(SlotFrame)、選択中は真鍮で塗った枠(SlotFrameSel)に出し分け、魔法名の色を変える。
-			 * 空は「-」。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。MP が足りない魔法は名前を赤くする
+			 * 選んでいない枠は属性色を掛けた枠(SlotFrame)、選択中は真鍮で塗った枠(SlotFrameSel)に出し分ける。魔法はアイコン(SlotIcon)で示し、
+			 * 空は「+」(SlotEmpty)。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。MP が足りない魔法はアイコンを灰色にし枠を赤くする(11 §11.3)
 			 */
 			void SetSlots(const HudSlot* slots, const int32_t selectedSlot);
 
