@@ -77,23 +77,58 @@
             }
         },
         {
+            "name": "TitleBanner",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        -400,
+                        0
+                    ],
+                    "sizeDelta": [
+                        640,
+                        80
+                    ]
+                },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_title_banner.png",
+                    "border": {
+                        "left": 80,
+                        "right": 80,
+                        "top": 16,
+                        "bottom": 16
+                    },
+                    "textureSize": [
+                        256,
+                        80
+                    ],
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
             "name": "Title",
             "components": {
                 "transform": {
                     "position": [
                         0,
-                        -340,
+                        -404,
                         0
                     ],
                     "sizeDelta": [
-                        1000,
-                        70
+                        560,
+                        60
                     ]
                 },
                 "text": {
                     "content": "魔法メニュー",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 52,
+                    "fontSize": 48,
                     "alignH": "Center",
                     "alignV": "Middle",
                     "color": [
