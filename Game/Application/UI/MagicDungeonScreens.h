@@ -127,13 +127,14 @@ namespace app
 
 
 		/**
-		 * インゲームの画面(04 §2。見た目は 11 §4)。Lv・HP / MP / 経験値の波ゲージ(数字もラベルも出さない)・スロット欄・
-		 * 画面下の案内・通知欄・敵の頭上の文字・操作説明。
+		 * インゲームの画面(04 §2。見た目は 11 §4)。Lv・HP / MP / 経験値の波ゲージ(数字もラベルも出さない)・左下の魔法ホイール(11 §15)・
+		 * 通知欄・敵の頭上の文字・宝箱と階段の頭上の操作ガイド。
 		 * 値は InGameState から SetHud / SetSlots / SetActionPrompt / SetNotifications / SetFloatingTexts で受け取り、
 		 * Tick で波ゲージの時間と遅れて減る分を進める(画面クラスは ECS を読まない。02 §7)。
 		 * 要素の名前(レイアウト JSON): LevelText(レベルの数字)、HpBarFill・MpBarFill・ExpBarFill(波ゲージ)、
-		 * スロット i(0〜2)ごとに SlotFrame{i}(選んでいない枠。属性色を掛ける)・SlotFrameSel{i}(選択中の枠)・
-		 * SlotName{i}・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)、ActGlyph / ActKeycap / ActKeyText / ActLabel(宝箱・階段の頭上の操作ガイド。11 §14)、
+		 * 魔法ホイールの WheelRing(スロットを結ぶ輪)・SlotGlow(選択中の後ろの光)・WheelMarker(選択中を指す三角)・SelName(選択中の魔法名)、
+		 * スロット i(0〜2)ごとに SlotFrame{i}(選んでいない丸。属性色を掛ける)・SlotFrameSel{i}(選択中の丸)・SlotIcon{i}・SlotEmpty{i}・
+		 * SlotKey{i}(キーボードの番号)・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)、ActGlyph / ActKeycap / ActKeyText / ActLabel(宝箱・階段の頭上の操作ガイド。11 §14)、
 		 * Notice0〜Notice2、Float0〜Float15、ChestGaugeBack・ChestGauge(宝箱の長押しの円形ゲージ。下地と進み。10 §2.3)
 		 */
 		class HudScreen : public aq::ui::UIScreen
@@ -172,13 +173,29 @@ namespace app
 			/** 波ゲージの時間 [秒](Tick で進める。3 本に同じ値を書く) */
 			float gaugeTime_ = 0.0f;
 
-			/** スロット欄の要素(上から順にレイアウト JSON の SlotFrame / SlotFrameSel / SlotIcon / SlotEmpty / SlotDim / SlotCool) */
+			/** スロット欄の要素(上から順にレイアウト JSON の SlotFrame / SlotFrameSel / SlotIcon / SlotEmpty / SlotKey / SlotDim / SlotCool) */
 			aq::ui::UIObject* slotFrames_[HUD_SLOT_COUNT]    = {};
 			aq::ui::UIObject* slotFrameSels_[HUD_SLOT_COUNT] = {};
 			aq::ui::UIObject* slotIcons_[HUD_SLOT_COUNT]     = {};
 			aq::ui::UIObject* slotEmpties_[HUD_SLOT_COUNT]   = {};
+			aq::ui::UIObject* slotKeys_[HUD_SLOT_COUNT]      = {};
 			aq::ui::UIObject* slotDims_[HUD_SLOT_COUNT]      = {};
 			aq::ui::UIObject* slotCooldowns_[HUD_SLOT_COUNT] = {};
+
+			/** 魔法ホイールの飾りと選択中の魔法名(11 §15) */
+			aq::ui::UIObject* wheelRing_   = nullptr;
+			aq::ui::UIObject* slotGlow_    = nullptr;
+			aq::ui::UIObject* wheelMarker_ = nullptr;
+			aq::ui::UIObject* selName_     = nullptr;
+
+			/**
+			 * ホイールの回り具合(スロット単位。整数のときスロット wheel_ が上に来る)。wheelTarget_ へ Tick でなめらかに近づける。
+			 * 選択が 1 つ進むと wheelTarget_ を +1、戻ると -1 する(3 つなので常に近い向きへ回る)
+			 */
+			float   wheel_         = 0.0f;
+			float   wheelTarget_   = 0.0f;
+			int32_t shownSelected_ = -1;   // 前回の選択中のスロット(-1 は未表示。最初はなめらかにせず合わせる)
+			std::string shownSelName_;     // SelName に出している文字
 
 			/** スロット欄に出しているアイコンと文字(変わったときだけ書き直す)。秒数は 0.1 秒単位の整数で、-1 は未表示 */
 			int32_t     shownSlotIcons_[HUD_SLOT_COUNT] = { -2, -2, -2 };   // 出しているアイコンの番号(-1 は隠している、-2 は未設定)
@@ -211,6 +228,14 @@ namespace app
 		public:
 			void OnEnter() override;
 
+		private:
+			/**
+			 * 魔法ホイールの丸・アイコン・番号・暗幕・秒数と輪・光・三角を、今の回り具合(wheel_)で置く(11 §15)。
+			 * スロットは中心のまわりに 120 度おきに並び、上に来たものほど大きく描く
+			 */
+			void LayoutWheel();
+
+		public:
 			/**
 			 * レベルの数字(変わったときだけ書く)を更新し、HP・MP・経験値の割合を計算して覚える(11 §4.3)。
 			 * 経験値は今のレベルの必要量に対する割合で、最大レベル(nextExp ≤ 0)は 1。
@@ -220,14 +245,16 @@ namespace app
 
 			/**
 			 * 波ゲージの時間と遅れて減る分を dt [秒] 進め、3 本の波ゲージに fillAmount・trailAmount・time を書く(11 §4.2・§4.3)。
+			 * 魔法ホイールの回転も進める(11 §15)。
 			 * SetHud の後に毎フレーム呼ぶ。ゲームを止めている間は dt に 0 を渡す
 			 */
 			void Tick(const float dt);
 
 			/**
-			 * スロット欄を更新する(04 §2。見た目は 11 §4.4)。slots は HUD_SLOT_COUNT 個、selectedSlot は選択中のスロット(0〜2)。
-			 * 選んでいない枠は属性色を掛けた枠(SlotFrame)、選択中は真鍮で塗った枠(SlotFrameSel)に出し分ける。魔法はアイコン(SlotIcon)で示し、
-			 * 空は「+」(SlotEmpty)。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。MP が足りない魔法はアイコンを灰色にし枠を赤くする(11 §11.3)
+			 * 魔法ホイールを更新する(04 §2。見た目は 11 §15)。slots は HUD_SLOT_COUNT 個、selectedSlot は選択中のスロット(0〜2)。
+			 * 選択が変わったらホイールの回る先を決め(回すのは Tick)、選択中の魔法名を SelName に出す。
+			 * 選んでいない丸は属性色を掛けた丸(SlotFrame)、選択中は真鍮で塗った丸(SlotFrameSel)に出し分ける。魔法はアイコン(SlotIcon)で示し、
+			 * 空は「+」(SlotEmpty)。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。MP が足りない魔法はアイコンを灰色にし丸を赤くする(11 §11.3)
 			 */
 			void SetSlots(const HudSlot* slots, const int32_t selectedSlot);
 

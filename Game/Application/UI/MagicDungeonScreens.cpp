@@ -50,6 +50,45 @@ namespace app
 			static const aq::math::Vector4 SLOT_FRAME_LACK_COLOR      = { 0.85f, 0.20f, 0.20f, 1.0f };
 			static const aq::math::Vector4 SLOT_FRAME_SEL_LACK_COLOR  = { 1.00f, 0.45f, 0.45f, 1.0f };
 
+			/**
+			 * 魔法ホイール(11 §15)。中心(キャンバスの中央からのずれ。y は下が正)と、スロットの中心が並ぶ円の半径 [px]。
+			 * 輪の画像(md_wheel_ring.png。256 px で線の半径 116 px)は、線がスロットの中心を通る大きさで描く
+			 */
+			static constexpr float WHEEL_CENTER_X     = -775.0f;
+			static constexpr float WHEEL_CENTER_Y     = 382.0f;
+			static constexpr float WHEEL_RADIUS       = 118.0f;
+			static constexpr float WHEEL_RING_SIZE    = WHEEL_RADIUS * 2.0f * 128.0f / 116.0f;
+
+			/** スロットの丸の直径 [px]。上(選択中の位置)と、そこから 120 度離れた位置。間は角度で補間する */
+			static constexpr float WHEEL_SLOT_SIZE_TOP  = 136.0f;
+			static constexpr float WHEEL_SLOT_SIZE_SIDE = 100.0f;
+
+			/** 丸の直径に対するアイコン・暗幕の大きさ(アイコンは角丸の四角なので、丸の内側に収まる大きさにする) */
+			static constexpr float WHEEL_ICON_RATE = 0.64f;
+			static constexpr float WHEEL_DIM_RATE  = 0.86f;
+
+			/** キーボードの番号を置く向き(スロットの外向きから反時計回りに 55 度)と、丸の縁からの距離 [px] */
+			static constexpr float WHEEL_KEY_TURN_DEG = -55.0f;
+			static constexpr float WHEEL_KEY_GAP      = 8.0f;
+
+			/** 回る速さ [1 / 秒](残りが毎秒 e^-速さ 倍に縮む)と、これより近づいたら合わせる差 [スロット] */
+			static constexpr float WHEEL_TURN_SPEED = 12.0f;
+			static constexpr float WHEEL_TURN_SNAP  = 0.002f;
+
+			/** 選択中の後ろの光の直径 [px] と、明るさの揺れ(不透明度の中心・幅・速さ [ラジアン / 秒]) */
+			static constexpr float WHEEL_GLOW_SIZE        = 290.0f;
+			static constexpr float WHEEL_GLOW_ALPHA       = 0.80f;
+			static constexpr float WHEEL_GLOW_ALPHA_SWING = 0.20f;
+			static constexpr float WHEEL_GLOW_PULSE_SPEED = 3.0f;
+
+			/** 選択中を指す三角と丸の上端の間 [px]、選択中の魔法名と丸の右端の間 [px] */
+			static constexpr float WHEEL_MARKER_GAP = 14.0f;
+			static constexpr float WHEEL_NAME_GAP   = 22.0f;
+
+			/** 選択中のスロットが空のときの名前と、MP が足りないときの名前の色(ふだんは文字の様式の金のグラデーション) */
+			static const char* const       WHEEL_EMPTY_NAME     = "(空き)";
+			static const aq::math::Vector4 WHEEL_NAME_LACK_COLOR = { 0.95f, 0.42f, 0.40f, 1.0f };
+
 			/** 魔法のアイコンのアトラス(Tools/GenerateMagicIcons.py の md_icons.png)の列数と行数 */
 			static constexpr int32_t ICON_ATLAS_COLS = 3;
 			static constexpr int32_t ICON_ATLAS_ROWS = 2;
@@ -63,6 +102,18 @@ namespace app
 			float Ratio(const int32_t value, const int32_t maxValue)
 			{
 				return (maxValue > 0) ? std::clamp(static_cast<float>(value) / static_cast<float>(maxValue), 0.0f, 1.0f) : 0.0f;
+			}
+
+
+			/** 要素を中心 (x, y)・一辺 size の正方形に置く(大きさが 0 以下なら大きさは変えない) */
+			void PlaceSquare(aq::ui::UIObject* object, const float x, const float y, const float size)
+			{
+				if (!object) { return; }
+
+				if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) {
+					transform->localPosition = { x, y, 0.0f };
+					if (size > 0.0f) { transform->sizeDelta = { size, size }; }
+				}
 			}
 
 
@@ -159,6 +210,14 @@ namespace app
 			actionPrompt_.label   = Resolve(FindHandle("ActLabel"));
 			chestGaugeBack_ = Resolve(FindHandle("ChestGaugeBack"));
 			chestGauge_     = Resolve(FindHandle("ChestGauge"));
+			wheelRing_      = Resolve(FindHandle("WheelRing"));
+			slotGlow_       = Resolve(FindHandle("SlotGlow"));
+			wheelMarker_    = Resolve(FindHandle("WheelMarker"));
+			selName_        = Resolve(FindHandle("SelName"));
+			wheel_          = 0.0f;
+			wheelTarget_    = 0.0f;
+			shownSelected_  = -1;
+			shownSelName_.clear();
 			shownLevel_  = -1;
 			hpGauge_     = TrailGauge();
 			mpGauge_     = TrailGauge();
@@ -172,6 +231,7 @@ namespace app
 				slotFrameSels_[i] = Resolve(FindHandle("SlotFrameSel" + index));
 				slotIcons_[i]     = Resolve(FindHandle("SlotIcon" + index));
 				slotEmpties_[i]   = Resolve(FindHandle("SlotEmpty" + index));
+				slotKeys_[i]      = Resolve(FindHandle("SlotKey" + index));
 				slotDims_[i]      = Resolve(FindHandle("SlotDim" + index));
 				slotCooldowns_[i] = Resolve(FindHandle("SlotCool" + index));
 				shownSlotIcons_[i] = -2;
@@ -273,6 +333,12 @@ namespace app
 				gauge->trail = std::max(gauge->trail, gauge->fill);
 			}
 
+			// 魔法ホイール: 回る先へ指数的に近づける(11 §15)。
+			if (wheel_ != wheelTarget_) {
+				wheel_ += (wheelTarget_ - wheel_) * (1.0f - std::exp(-WHEEL_TURN_SPEED * dt));
+				if (std::fabs(wheelTarget_ - wheel_) < WHEEL_TURN_SNAP) { wheel_ = wheelTarget_; }
+			}
+
 			WriteWaveGauge(hpBarFill_, hpGauge_.fill, hpGauge_.trail, gaugeTime_);
 			WriteWaveGauge(mpBarFill_, mpGauge_.fill, mpGauge_.trail, gaugeTime_);
 			WriteWaveGauge(expBarFill_, expGauge_.fill, expGauge_.fill, gaugeTime_);   // 経験値は遅れて減る分を持たない
@@ -283,30 +349,60 @@ namespace app
 		{
 			if (slots == nullptr) { return; }
 
+			// 回る先: 最初は合わせる。1 つ先へ進んだら +1、1 つ戻ったら -1(3 つなので、どの選び方でも近い向きへ 120 度回る)。
+			if (selectedSlot >= 0 && selectedSlot < HUD_SLOT_COUNT && selectedSlot != shownSelected_) {
+				if (shownSelected_ < 0) {
+					wheelTarget_ = static_cast<float>(selectedSlot);
+					wheel_       = wheelTarget_;
+				} else {
+					const int32_t step = (selectedSlot - shownSelected_ + HUD_SLOT_COUNT) % HUD_SLOT_COUNT;
+					wheelTarget_ += (step * 2 <= HUD_SLOT_COUNT) ? static_cast<float>(step) : static_cast<float>(step - HUD_SLOT_COUNT);
+				}
+				shownSelected_ = selectedSlot;
+				// 回り具合が大きくなりすぎないよう、1 周ぶん(スロット数)ずつ戻す(見た目は変わらない)。
+				const float turns = std::floor(wheelTarget_ / static_cast<float>(HUD_SLOT_COUNT)) * static_cast<float>(HUD_SLOT_COUNT);
+				wheelTarget_ -= turns;
+				wheel_       -= turns;
+			}
+
+			// 選択中の魔法名(空は「(空き)」。MP が足りなければ赤く)。
+			if (selName_ && selectedSlot >= 0 && selectedSlot < HUD_SLOT_COUNT) {
+				const HudSlot&     slot = slots[selectedSlot];
+				const std::string& name = slot.hasMagic ? slot.name : std::string(WHEEL_EMPTY_NAME);
+				if (auto* text = selName_->GetComponent<aq::ui::UITextComponent>()) {
+					if (name != shownSelName_) {
+						text->content = name;
+						shownSelName_ = name;
+					}
+					// 色の不透明度が 0 なら文字の様式のグラデーションを使う。
+					text->color = (slot.hasMagic && slot.lackMp) ? WHEEL_NAME_LACK_COLOR : aq::math::Vector4(0.0f, 0.0f, 0.0f, 0.0f);
+				}
+			}
+
 			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 				const HudSlot& slot     = slots[i];
 				const bool     selected = (i == selectedSlot);
 				const bool     cooling  = slot.hasMagic && slot.cooldown > 0.0f;
 
-				// 枠: 選んでいない枠(属性色を掛ける。空は灰)と選択中の枠(真鍮で塗った地)を active で出し分ける(11 §4.4)。
+				// 丸: 選んでいない丸(属性色を掛ける。空は灰)と選択中の丸(真鍮で塗った地)を active で出し分ける(11 §15)。
 				if (slotFrames_[i]) {
 					if (auto* transform = slotFrames_[i]->GetComponent<aq::ui::UITransformComponent>()) {
 						transform->active = !selected;
 					}
-					if (auto* nineSlice = slotFrames_[i]->GetComponent<aq::ui::UINineSliceComponent>()) {
+					if (auto* image = slotFrames_[i]->GetComponent<aq::ui::UIImageComponent>()) {
 						aq::math::Vector4 color = !slot.hasMagic ? SLOT_EMPTY_COLOR
 						                        : slot.lackMp    ? SLOT_FRAME_LACK_COLOR
 						                                         : slot.color;
-						color.w          = 1.0f;
-						nineSlice->color = color;
+						color.w      = 1.0f;
+						image->color = color;
 					}
 				}
 				if (slotFrameSels_[i]) {
 					if (auto* transform = slotFrameSels_[i]->GetComponent<aq::ui::UITransformComponent>()) {
 						transform->active = selected;
 					}
-					if (auto* nineSlice = slotFrameSels_[i]->GetComponent<aq::ui::UINineSliceComponent>()) {
-						nineSlice->color = (slot.hasMagic && slot.lackMp) ? SLOT_FRAME_SEL_LACK_COLOR : aq::math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+					if (auto* image = slotFrameSels_[i]->GetComponent<aq::ui::UIImageComponent>()) {
+						image->color = (slot.hasMagic && slot.lackMp) ? SLOT_FRAME_SEL_LACK_COLOR : aq::math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 					}
 				}
 
@@ -352,6 +448,75 @@ namespace app
 						}
 					}
 					shownSlotCooldownTenths_[i] = tenths;
+				}
+			}
+
+			LayoutWheel();
+		}
+
+
+		void HudScreen::LayoutWheel()
+		{
+			constexpr float PI       = 3.14159265f;
+			constexpr float STEP_RAD = 2.0f * PI / static_cast<float>(HUD_SLOT_COUNT);
+			const bool      showKeys = !GameInput::Get().IsPadLastUsed();   // 番号はキーボードの 1〜3。パッドでは出さない
+
+			// 輪は回り具合に合わせて回す(画面の y が下向きなので、正の角度は時計回り)。
+			if (wheelRing_) {
+				PlaceSquare(wheelRing_, WHEEL_CENTER_X, WHEEL_CENTER_Y, WHEEL_RING_SIZE);
+				if (auto* transform = wheelRing_->GetComponent<aq::ui::UITransformComponent>()) {
+					transform->rotation = -wheel_ * 360.0f / static_cast<float>(HUD_SLOT_COUNT);
+				}
+			}
+
+			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
+				// 上(-90 度)からの角度。スロット wheel_ が上に来る。
+				const float offset = (static_cast<float>(i) - wheel_) * STEP_RAD;
+				const float angle  = -0.5f * PI + offset;
+				const float x      = WHEEL_CENTER_X + std::cos(angle) * WHEEL_RADIUS;
+				const float y      = WHEEL_CENTER_Y + std::sin(angle) * WHEEL_RADIUS;
+
+				// 上からのずれ(-π〜π)が小さいほど大きく。120 度で横の大きさ(なめらかに補間)。
+				const float wrapped = std::remainder(offset, 2.0f * PI);
+				float       k       = std::clamp(1.0f - std::fabs(wrapped) / STEP_RAD, 0.0f, 1.0f);
+				k                   = k * k * (3.0f - 2.0f * k);
+				const float size    = WHEEL_SLOT_SIZE_SIDE + (WHEEL_SLOT_SIZE_TOP - WHEEL_SLOT_SIZE_SIDE) * k;
+
+				PlaceSquare(slotFrames_[i], x, y, size);
+				PlaceSquare(slotFrameSels_[i], x, y, size);
+				PlaceSquare(slotIcons_[i], x, y, size * WHEEL_ICON_RATE);
+				PlaceSquare(slotDims_[i], x, y, size * WHEEL_DIM_RATE);
+				PlaceSquare(slotEmpties_[i], x, y, 0.0f);
+				PlaceSquare(slotCooldowns_[i], x, y, 0.0f);
+
+				if (slotKeys_[i]) {
+					const float keyAngle = angle + WHEEL_KEY_TURN_DEG * PI / 180.0f;
+					const float keyDist  = size * 0.5f + WHEEL_KEY_GAP;
+					PlaceSquare(slotKeys_[i], x + std::cos(keyAngle) * keyDist, y + std::sin(keyAngle) * keyDist, 0.0f);
+					if (auto* transform = slotKeys_[i]->GetComponent<aq::ui::UITransformComponent>()) {
+						transform->active = showKeys;
+					}
+				}
+			}
+
+			// 選択中の位置(上)の光・三角・魔法名は動かさない。光はゆっくり明滅させる。
+			const float topY = WHEEL_CENTER_Y - WHEEL_RADIUS;
+			PlaceSquare(slotGlow_, WHEEL_CENTER_X, topY, WHEEL_GLOW_SIZE);
+			if (slotGlow_) {
+				if (auto* image = slotGlow_->GetComponent<aq::ui::UIImageComponent>()) {
+					image->color.w = WHEEL_GLOW_ALPHA + WHEEL_GLOW_ALPHA_SWING * std::sin(gaugeTime_ * WHEEL_GLOW_PULSE_SPEED);
+				}
+			}
+			if (wheelMarker_) {
+				if (auto* transform = wheelMarker_->GetComponent<aq::ui::UITransformComponent>()) {
+					transform->localPosition = { WHEEL_CENTER_X, topY - WHEEL_SLOT_SIZE_TOP * 0.5f - WHEEL_MARKER_GAP - transform->sizeDelta.y * 0.5f, 0.0f };
+				}
+			}
+			if (selName_) {
+				if (auto* transform = selName_->GetComponent<aq::ui::UITransformComponent>()) {
+					// 左揃えの文字なので、箱の左端を丸の右端の少し右に合わせる。
+					const float left = WHEEL_CENTER_X + WHEEL_SLOT_SIZE_TOP * 0.5f + WHEEL_NAME_GAP;
+					transform->localPosition = { left + transform->sizeDelta.x * 0.5f, topY, 0.0f };
 				}
 			}
 		}

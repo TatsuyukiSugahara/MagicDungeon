@@ -155,61 +155,65 @@
             }
         },
         {
+            "name": "WheelRing",
+            "components": {
+                "transform": { "position": [-775, 382, 0], "sizeDelta": [260, 260] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_wheel_ring.png", "color": [1, 1, 1, 1] }
+            }
+        },
+        {
+            "name": "SlotGlow",
+            "components": {
+                "transform": { "position": [-775, 264, 0], "sizeDelta": [290, 290] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_slot_glow.png", "color": [1.0, 0.78, 0.35, 0.7] }
+            }
+        },
+        {
             "name": "SlotFrame0",
             "components": {
-                "transform": { "position": [-140, 420, 0], "sizeDelta": [120, 120] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_button.png",
-                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
-                    "textureSize": [96, 48],
-                    "color": [0.45, 0.45, 0.45, 1.0]
-                }
+                "transform": { "position": [-775, 382, 0], "sizeDelta": [100, 100] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_level.png", "color": [0.45, 0.45, 0.45, 1.0] }
             }
         },
         {
             "name": "SlotFrameSel0",
             "components": {
-                "transform": { "active": false, "position": [-140, 420, 0], "sizeDelta": [120, 120] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_button_sel.png",
-                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
-                    "textureSize": [96, 48],
-                    "color": [1.0, 1.0, 1.0, 1.0]
-                }
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [136, 136] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_slot_sel.png", "color": [1, 1, 1, 1] }
             }
         },
         {
             "name": "SlotIcon0",
             "components": {
-                "transform": { "active": false, "position": [-140, 420, 0], "sizeDelta": [88, 88] },
-                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1.0, 1.0, 1.0, 1.0], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [64, 64] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
             }
         },
         {
             "name": "SlotDim0",
             "components": {
-                "transform": { "active": false, "position": [-140, 420, 0], "sizeDelta": [88, 88] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.0, 0.0, 0.0, 0.6] }
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [86, 86] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_disc.png", "color": [0.0, 0.0, 0.0, 0.6] }
             }
         },
         {
             "name": "SlotEmpty0",
             "components": {
-                "transform": { "position": [-140, 420, 0], "sizeDelta": [100, 100] },
+                "transform": { "position": [-775, 382, 0], "sizeDelta": [80, 80] },
                 "text": {
                     "content": "+",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 64,
+                    "fontSize": 56,
                     "alignH": "Center",
                     "alignV": "Middle",
-                    "color": [0.45, 0.43, 0.40, 1.0]
+                    "color": [0.45, 0.43, 0.4, 1.0]
                 }
             }
         },
         {
             "name": "SlotKey0",
             "components": {
-                "transform": { "position": [-180, 382, 0], "sizeDelta": [30, 30] },
+                "transform": { "position": [-775, 382, 0], "sizeDelta": [30, 30] },
                 "text": {
                     "content": "1",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -223,7 +227,7 @@
         {
             "name": "SlotCool0",
             "components": {
-                "transform": { "active": false, "position": [-140, 420, 0], "sizeDelta": [100, 50] },
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [100, 50] },
                 "text": {
                     "content": "0.0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -237,59 +241,49 @@
         {
             "name": "SlotFrame1",
             "components": {
-                "transform": { "position": [0, 420, 0], "sizeDelta": [120, 120] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_button.png",
-                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
-                    "textureSize": [96, 48],
-                    "color": [0.45, 0.45, 0.45, 1.0]
-                }
+                "transform": { "position": [-775, 382, 0], "sizeDelta": [100, 100] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_level.png", "color": [0.45, 0.45, 0.45, 1.0] }
             }
         },
         {
             "name": "SlotFrameSel1",
             "components": {
-                "transform": { "active": false, "position": [0, 420, 0], "sizeDelta": [120, 120] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_button_sel.png",
-                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
-                    "textureSize": [96, 48],
-                    "color": [1.0, 1.0, 1.0, 1.0]
-                }
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [136, 136] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_slot_sel.png", "color": [1, 1, 1, 1] }
             }
         },
         {
             "name": "SlotIcon1",
             "components": {
-                "transform": { "active": false, "position": [0, 420, 0], "sizeDelta": [88, 88] },
-                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1.0, 1.0, 1.0, 1.0], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [64, 64] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
             }
         },
         {
             "name": "SlotDim1",
             "components": {
-                "transform": { "active": false, "position": [0, 420, 0], "sizeDelta": [88, 88] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.0, 0.0, 0.0, 0.6] }
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [86, 86] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_disc.png", "color": [0.0, 0.0, 0.0, 0.6] }
             }
         },
         {
             "name": "SlotEmpty1",
             "components": {
-                "transform": { "position": [0, 420, 0], "sizeDelta": [100, 100] },
+                "transform": { "position": [-775, 382, 0], "sizeDelta": [80, 80] },
                 "text": {
                     "content": "+",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 64,
+                    "fontSize": 56,
                     "alignH": "Center",
                     "alignV": "Middle",
-                    "color": [0.45, 0.43, 0.40, 1.0]
+                    "color": [0.45, 0.43, 0.4, 1.0]
                 }
             }
         },
         {
             "name": "SlotKey1",
             "components": {
-                "transform": { "position": [-40, 382, 0], "sizeDelta": [30, 30] },
+                "transform": { "position": [-775, 382, 0], "sizeDelta": [30, 30] },
                 "text": {
                     "content": "2",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -303,7 +297,7 @@
         {
             "name": "SlotCool1",
             "components": {
-                "transform": { "active": false, "position": [0, 420, 0], "sizeDelta": [100, 50] },
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [100, 50] },
                 "text": {
                     "content": "0.0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -317,59 +311,49 @@
         {
             "name": "SlotFrame2",
             "components": {
-                "transform": { "position": [140, 420, 0], "sizeDelta": [120, 120] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_button.png",
-                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
-                    "textureSize": [96, 48],
-                    "color": [0.45, 0.45, 0.45, 1.0]
-                }
+                "transform": { "position": [-775, 382, 0], "sizeDelta": [100, 100] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_level.png", "color": [0.45, 0.45, 0.45, 1.0] }
             }
         },
         {
             "name": "SlotFrameSel2",
             "components": {
-                "transform": { "active": false, "position": [140, 420, 0], "sizeDelta": [120, 120] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_button_sel.png",
-                    "border": { "left": 16, "right": 16, "top": 16, "bottom": 16 },
-                    "textureSize": [96, 48],
-                    "color": [1.0, 1.0, 1.0, 1.0]
-                }
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [136, 136] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_slot_sel.png", "color": [1, 1, 1, 1] }
             }
         },
         {
             "name": "SlotIcon2",
             "components": {
-                "transform": { "active": false, "position": [140, 420, 0], "sizeDelta": [88, 88] },
-                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1.0, 1.0, 1.0, 1.0], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [64, 64] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
             }
         },
         {
             "name": "SlotDim2",
             "components": {
-                "transform": { "active": false, "position": [140, 420, 0], "sizeDelta": [88, 88] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.0, 0.0, 0.0, 0.6] }
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [86, 86] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_disc.png", "color": [0.0, 0.0, 0.0, 0.6] }
             }
         },
         {
             "name": "SlotEmpty2",
             "components": {
-                "transform": { "position": [140, 420, 0], "sizeDelta": [100, 100] },
+                "transform": { "position": [-775, 382, 0], "sizeDelta": [80, 80] },
                 "text": {
                     "content": "+",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 64,
+                    "fontSize": 56,
                     "alignH": "Center",
                     "alignV": "Middle",
-                    "color": [0.45, 0.43, 0.40, 1.0]
+                    "color": [0.45, 0.43, 0.4, 1.0]
                 }
             }
         },
         {
             "name": "SlotKey2",
             "components": {
-                "transform": { "position": [100, 382, 0], "sizeDelta": [30, 30] },
+                "transform": { "position": [-775, 382, 0], "sizeDelta": [30, 30] },
                 "text": {
                     "content": "3",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -383,7 +367,7 @@
         {
             "name": "SlotCool2",
             "components": {
-                "transform": { "active": false, "position": [140, 420, 0], "sizeDelta": [100, 50] },
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [100, 50] },
                 "text": {
                     "content": "0.0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -391,6 +375,27 @@
                     "alignH": "Center",
                     "alignV": "Middle",
                     "color": [1.0, 0.95, 0.6, 1.0]
+                }
+            }
+        },
+        {
+            "name": "WheelMarker",
+            "components": {
+                "transform": { "position": [-775, 178, 0], "sizeDelta": [36, 24] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_wheel_marker.png", "color": [1, 1, 1, 1] }
+            }
+        },
+        {
+            "name": "SelName",
+            "components": {
+                "transform": { "position": [-400, 264, 0], "sizeDelta": [600, 60] },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonTitle.textstyle.json",
+                    "fontSize": 40,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [0.0, 0.0, 0.0, 0.0]
                 }
             }
         },
@@ -469,7 +474,7 @@
         {
             "name": "Notice0",
             "components": {
-                "transform": { "active": false, "position": [-480, 160, 0], "sizeDelta": [900, 50] },
+                "transform": { "active": false, "position": [-480, -60, 0], "sizeDelta": [900, 50] },
                 "text": {
                     "content": "",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -483,7 +488,7 @@
         {
             "name": "Notice1",
             "components": {
-                "transform": { "active": false, "position": [-480, 210, 0], "sizeDelta": [900, 50] },
+                "transform": { "active": false, "position": [-480, -10, 0], "sizeDelta": [900, 50] },
                 "text": {
                     "content": "",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -497,7 +502,7 @@
         {
             "name": "Notice2",
             "components": {
-                "transform": { "active": false, "position": [-480, 260, 0], "sizeDelta": [900, 50] },
+                "transform": { "active": false, "position": [-480, 40, 0], "sizeDelta": [900, 50] },
                 "text": {
                     "content": "",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
