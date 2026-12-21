@@ -276,8 +276,8 @@ namespace app
 			/**
 			 * 魔法ホイールを更新する(04 §2。見た目は 11 §15)。slots は HUD_SLOT_COUNT 個、selectedSlot は選択中のスロット(0〜2)。
 			 * 選択が変わったらホイールの回る先を決める(回すのは Tick)。
-			 * 選んでいない丸は属性色を掛けた丸(SlotFrame)、選択中は真鍮で塗った丸(SlotFrameSel)に出し分ける。魔法はアイコン(SlotIcon)で示し、
-			 * 空は「+」(SlotEmpty)。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。MP が足りない魔法はアイコンを灰色にし丸を赤くする(11 §11.3)
+			 * 選んでいない丸は属性色を掛けた丸(SlotFrame)、選択中は真鍮の輪の丸(SlotFrameSel)に出し分ける。魔法はアイコン(SlotIcon)で示し、
+			 * 空は「+」(SlotEmpty)。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。MP が足りない魔法はアイコンを灰色にし、丸の輪を沈める(選択中は赤くする。11 §11.3)
 			 */
 			void SetSlots(const HudSlot* slots, const int32_t selectedSlot);
 

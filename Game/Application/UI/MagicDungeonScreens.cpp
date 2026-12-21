@@ -45,10 +45,11 @@ namespace app
 			/** 空のスロットの枠の色(選んでいない枠の color に掛ける。11 §4.4) */
 			static const aq::math::Vector4 SLOT_EMPTY_COLOR = { 0.45f, 0.45f, 0.45f, 1.0f };
 
-			/** MP が足りない魔法のスロット(11 §11.3): アイコンを灰色に寄せ、枠を赤くする */
-			static const aq::math::Vector4 SLOT_ICON_LACK_COLOR       = { 0.45f, 0.45f, 0.50f, 1.0f };
-			static const aq::math::Vector4 SLOT_FRAME_LACK_COLOR      = { 0.85f, 0.20f, 0.20f, 1.0f };
-			static const aq::math::Vector4 SLOT_FRAME_SEL_LACK_COLOR  = { 1.00f, 0.45f, 0.45f, 1.0f };
+			/** MP が足りない魔法のスロット(11 §11.3): アイコンを灰色に寄せる。選んでいない丸の輪は属性色を暗く沈め
+			 * (赤にすると炎の属性色と紛れる)、選択中の丸の輪は赤くする */
+			static const aq::math::Vector4 SLOT_ICON_LACK_COLOR      = { 0.45f, 0.45f, 0.50f, 1.0f };
+			static constexpr float SLOT_FRAME_LACK_RATE = 0.35f;
+			static const aq::math::Vector4 SLOT_FRAME_SEL_LACK_COLOR = { 1.00f, 0.45f, 0.45f, 1.0f };
 
 			/**
 			 * 魔法ホイール(11 §15)。中心(キャンバスの中央からのずれ。y は下が正)と、スロットの中心が並ぶ円の半径 [px]。
@@ -389,6 +390,9 @@ namespace app
 			SetNotifications(nullptr, 0);
 			SetActionPrompt(false, 0.0f, 0.0f, GameAction::Confirm, "");
 			SetChestGauge(false, 0.0f, 0.0f, 0.0f);
+
+			// JSON では全部が輪の中心にあるので、最初の SetSlots を待たずに並べる(待つ間、番号と「+」が重なって見えるため)。
+			LayoutWheel();
 		}
 
 
@@ -505,7 +509,7 @@ namespace app
 					}
 					if (auto* image = slotFrames_[i]->GetComponent<aq::ui::UIImageComponent>()) {
 						aq::math::Vector4 color = !slot.hasMagic ? SLOT_EMPTY_COLOR
-						                        : slot.lackMp    ? SLOT_FRAME_LACK_COLOR
+						                        : slot.lackMp    ? slot.color * SLOT_FRAME_LACK_RATE
 						                                         : slot.color;
 						color.w      = 1.0f;
 						image->color = color;
