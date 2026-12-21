@@ -1,0 +1,34 @@
+{
+    "name": "UI 確認用(クリア。魔法 6 種を持ち、隣の階段で Space)",
+    "tileSize": 2.0,
+    "wallHeight": 5.0,
+    "map": [
+        "##########",
+        "#........#",
+        "#SG......#",
+        "#........#",
+        "##########"
+    ],
+    "rooms": [
+        {
+            "id": "R1",
+            "rect": [
+                1,
+                1,
+                8,
+                3
+            ]
+        }
+    ],
+    "doors": [],
+    "chests": [],
+    "enemies": [],
+    "startMagics": [
+        "FireBall",
+        "WindCutter",
+        "IceLance",
+        "Thunder",
+        "Holy",
+        "DarkOrb"
+    ]
+}

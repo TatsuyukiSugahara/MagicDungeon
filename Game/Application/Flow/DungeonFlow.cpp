@@ -1045,7 +1045,13 @@ namespace app
 				stats->meleeCooldown   = 0.0f;
 
 				// 魔法は持たずに始める(所持もスロットも空。選択中はスロット 1)。
-				entity.GetComponent<ecs::MagicInventoryComponent>()->inventory = rules::MagicInventory();
+				// 評価用の startMagics があれば、宝箱と同じ割り当て(rules::AcquireMagic)で最初から持たせる。
+				auto& startInventory = entity.GetComponent<ecs::MagicInventoryComponent>()->inventory;
+				startInventory = rules::MagicInventory();
+				for (const std::string& magicId : data.startMagics) {
+					const int32_t magicIndex = magicTable->IndexOf(magicId);
+					if (magicIndex >= 0) { rules::AcquireMagic(startInventory, magicIndex); }
+				}
 				entity.GetComponent<ecs::InteractComponent>()->stairsTriggered = false;
 
 				entity.GetComponent<ecs::AttackIntentComponent>()->owner = ecs::AttackOwner::Player;

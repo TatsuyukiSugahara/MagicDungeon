@@ -52,6 +52,7 @@ namespace app
 			std::vector<Door>        doors;
 			std::vector<Chest>       chests;
 			std::vector<Enemy>       enemies;
+			std::vector<std::string> startMagics;     // 評価用: 最初から持っている魔法 ID(省略できる。03 §4)
 
 			/** マスの文字。範囲外は '#'(壁)として返す */
 			char TileAt(int32_t x, int32_t y) const

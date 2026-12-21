@@ -245,6 +245,16 @@ namespace app
 				d.enemies.push_back(enemy);
 			}
 
+			// ---- startMagics(評価用。魔法 ID の配列。存在確認は魔法表を読む側) ----
+			const JsonValue* startMagics = nullptr;
+			if (!GetOptionalArray(root, "startMagics", path, startMagics, error)) { return false; }
+			for (uint32_t i = 0; startMagics && i < startMagics->Size(); ++i)
+			{
+				const JsonValue& v = (*startMagics)[i];
+				if (!v.IsString() || v.AsString().empty()) { return Fail(path, "startMagics[" + std::to_string(i) + "]", "空でない文字列ではありません", error); }
+				d.startMagics.push_back(v.AsString());
+			}
+
 			out = std::move(d);
 			return true;
 		}
