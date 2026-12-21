@@ -34,12 +34,32 @@ namespace app
 			/** ゲーム終了の確認(タイトルには止めるものが無いので、ゲームは止めない) */
 			QuitConfirm quitConfirm_;
 
+			/** 背景の 3D の場面(11 §16.4)の読み込み */
+			std::shared_ptr<DungeonData> dungeon_;
+			ArtLoader                    artLoader_;
+			std::string                  mapError_;       // マップが読めなかった理由(空なら読めた)
+			bool                         mapLoaded_ = false;
+
+			/** 進行(読み込みが終わって画面を見せてよい / 3D を作れた / 開始の演出中) */
+			bool ready_    = false;
+			bool has3D_    = false;
+			bool starting_ = false;
+
+			/** 魔女の足元と前向き(XZ の単位ベクトル。カメラの基準) */
+			aq::math::Vector3 witchFoot_    = aq::math::Vector3(0.0f, 0.0f, 0.0f);
+			aq::math::Vector3 witchForward_ = aq::math::Vector3(0.0f, 0.0f, 1.0f);
+
 
 		public:
 			const char* GetName() const override { return "Title"; }
 
 			void OnEnter (DungeonFlow& flow)                 override;
 			void OnUpdate(DungeonFlow& flow, const float dt) override;
+
+
+		private:
+			/** メインカメラへ t 秒目の位置と注視点を書く(11 §16.5。今は t = 0 の形だけ) */
+			void WriteCamera(const float t);
 		};
 
 

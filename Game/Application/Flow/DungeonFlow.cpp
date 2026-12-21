@@ -1152,6 +1152,77 @@ namespace app
 		}
 
 
+		bool DungeonFlow::CreateTitleWorld(const std::shared_ptr<const DungeonData>& dungeon,
+		                                   const std::vector<std::shared_ptr<aq::res::ResourceBase>>& artResources)
+		{
+			if (!dungeon) { return false; }
+
+			auto& context = aq::ecs::EntityContext::Get();
+
+			auto* session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_);
+			auto* result  = context.GetComponent<ecs::DungeonResultComponent>(sessionHandle_);
+			if (session == nullptr || result == nullptr) { return false; }
+
+			const DungeonData& data = *dungeon;
+
+			// 床と壁と天井 → 壁の松明 → 部屋の隅のがれき(ログの接頭辞はタイトル用)
+			BuildStage(data, "title");
+
+			// 魔女(S のマスの中心に立ち、G の方を向く。TransformComponent は CreateEntity が既定で付ける)。
+			// 向きの取り決めは松明と同じ(Y 軸回りに +θ 回すと (0, 0, 1) は (sinθ, 0, cosθ) へ向く)
+			aq::ecs::EntityHandle witchHandle;
+			{
+				const float dirX = data.TileCenterX(data.stairsX) - data.TileCenterX(data.startX);
+				const float dirZ = data.TileCenterZ(data.stairsY) - data.TileCenterZ(data.startY);
+				const float yaw  = std::atan2(dirX, dirZ);
+
+				auto entity = context.CreateEntity<
+					aq::ecs::SkeletalMeshComponent,
+					aq::ecs::AnimationComponent,
+					aq::ecs::SpringBoneComponent>();
+
+				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+				transform->position = aq::math::Vector3(data.TileCenterX(data.startX), 0.0f, data.TileCenterZ(data.startY));
+				transform->rotation.SetRotation(aq::math::Vector3::Up, yaw);
+				SetupWitchModel(entity);
+#ifdef AQ_DEBUG_IMGUI
+				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDTitleWitch");
+#endif
+				witchHandle = entity.GetHandle();
+				worldEntities_.push_back(witchHandle);
+			}
+
+			// カメラ。DungeonCameraComponent は作らない(位置は TitleState が同じフレームのうちに書く)
+			ecs::DungeonCameraSystem::SetupMainCamera();
+
+			// ライト(CreateWorld と同じ。メインスレッドの System の外なので System を直接触ってよい)
+			SetupLights();
+			if (auto* torchLightSystem = context.GetSystem<ecs::TorchLightSystem>()) {
+				torchLightSystem->ResetSlots();
+			}
+
+			// セッションと結果(IsGameplayActive() を true にするため)。CreateEntity でチャンクが動いていることがあるので、ポインタは取り直す。
+			session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_);
+			result  = context.GetComponent<ecs::DungeonResultComponent>(sessionHandle_);
+			context.SetPausedMask(0);
+			if (session == nullptr || result == nullptr) { return false; }
+
+			session->dungeon      = dungeon;
+			session->playerHandle = witchHandle;
+			BuildBlockedTiles(data, session->blockedTiles);
+			if (auto* doorGrid = context.GetComponent<ecs::DoorGridComponent>(sessionHandle_)) {
+				doorGrid->blockedTiles = session->blockedTiles;   // タイトルのマップに扉は無い
+			}
+			artResources_ = artResources;   // ワールドの間だけ持つ(DestroyWorld で放す)
+
+			result->result    = ecs::DungeonResult::None;
+			result->killCount = 0;
+
+			aq::StartupMarkf("[md] title: world created entities=%d", static_cast<int32_t>(worldEntities_.size()));
+			return true;
+		}
+
+
 		void DungeonFlow::DestroyWorld()
 		{
 			if (worldEntities_.empty()) { return; }

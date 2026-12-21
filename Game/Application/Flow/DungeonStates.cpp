@@ -33,6 +33,15 @@ namespace app
 			/** どのダンジョンを読むか(03 §1) */
 			static const char* DUNGEON_LIST_PATH = "Assets/MagicDungeon/Dungeons/DungeonList.json";
 
+			/** タイトルの背景の 3D の場面のマップ(11 §16.4.1) */
+			static const char* TITLE_DUNGEON_PATH = "Assets/MagicDungeon/Dungeons/Title.dungeon.json";
+
+			/** タイトルのカメラ(11 §16.5。t = 0 の形) */
+			static constexpr float TITLE_CAMERA_DISTANCE_START = 4.2f;   // 魔女の後ろへの距離 [m]
+			static constexpr float TITLE_CAMERA_HEIGHT         = 1.5f;   // 魔女の足元からの高さ [m]
+			static constexpr float TITLE_CAMERA_LOOK_AHEAD     = 6.0f;   // 注視点の前への距離 [m]
+			static constexpr float TITLE_CAMERA_TARGET_HEIGHT  = 1.2f;   // 注視点の足元からの高さ [m]
+
 			/** 敵表・成長表・魔法表・相性表(03 §1) */
 			static const char* ENEMY_TABLE_PATH     = "Assets/MagicDungeon/Data/Enemy.json";
 			static const char* GROWTH_TABLE_PATH    = "Assets/MagicDungeon/Data/Growth.json";
@@ -319,22 +328,112 @@ namespace app
 			// 前のワールドが残っていれば壊す(02 §2・§8.3)。
 			flow.DestroyWorld();
 			quitConfirm_.Reset();
+
+			mapLoaded_ = false;
+			ready_     = false;
+			has3D_     = false;
+			starting_  = false;
+			mapError_.clear();
+			dungeon_.reset();
+
+			// 背景の 3D の場面: マップを読み、読めたら絵のアセットの読み込みを始める(11 §16.4.4)
+			auto dungeon = std::make_shared<DungeonData>();
+			if (LoadDungeonData(TITLE_DUNGEON_PATH, *dungeon, mapError_)) {
+				dungeon_   = dungeon;
+				mapLoaded_ = true;
+
+				// 魔女の足元(S のマスの中心)と前向き(S から G の XZ の単位ベクトル。CreateTitleWorld と同じ式)
+				witchFoot_ = aq::math::Vector3(dungeon_->TileCenterX(dungeon_->startX), 0.0f, dungeon_->TileCenterZ(dungeon_->startY));
+				const float dirX   = dungeon_->TileCenterX(dungeon_->stairsX) - witchFoot_.x;
+				const float dirZ   = dungeon_->TileCenterZ(dungeon_->stairsY) - witchFoot_.z;
+				const float length = std::sqrt(dirX * dirX + dirZ * dirZ);
+				witchForward_ = (length > 0.0f) ? aq::math::Vector3(dirX / length, 0.0f, dirZ / length) : aq::math::Vector3(0.0f, 0.0f, 1.0f);
+
+				artLoader_.Start();
+			} else if (mapError_.empty()) {
+				mapError_ = "読み込めません";
+			}
 		}
 
 
 		void TitleState::OnUpdate(DungeonFlow& flow, const float /*dt*/)
 		{
-			// 画面の入りを始める(11 §16.4.4)。Replace の反映待ち・終了確認の間は Top が別の画面なので、Top がタイトルのフレームに毎回呼ぶ
-			// (SetReady は 2 回目以降何もしない)。3D はまだ無い(T1)。
-			if (auto* title = dynamic_cast<TitleScreen*>(aq::ui::UIContext::Get().Screens().Top())) { title->SetReady(false); }
+			auto* title = dynamic_cast<TitleScreen*>(aq::ui::UIContext::Get().Screens().Top());
 
-			// ゲーム終了の確認を扱ったフレームは、決定入力でゲームを始めない(「いいえ」を決めた Confirm など。11 §6.1)。
+			// 1. 読み込みと画面の準備(終了確認より前。終了確認を扱ったフレームでも進める。11 §16.4.4)
+			if (!ready_) {
+				if (!mapLoaded_) {
+					aq::StartupMarkf("[md] title: no 3d (map: %s)", mapError_.c_str());
+					ready_ = true;
+				} else if (artLoader_.HasError()) {
+					const char* failedPath = artLoader_.GetFailedPath();
+					aq::StartupMarkf("[md] title: no 3d (art: %s)", (failedPath != nullptr) ? failedPath : "");
+					artLoader_.Clear();
+					ready_ = true;
+				} else if (artLoader_.IsDone()) {
+					has3D_ = flow.CreateTitleWorld(dungeon_, artLoader_.Take());
+					if (!has3D_) { aq::StartupMark("[md] title: no 3d (world)"); }
+					ready_ = true;
+				}
+				if (ready_) {
+					aq::StartupMarkf("[md] title: ready has3d=%d", has3D_ ? 1 : 0);
+				}
+			}
+
+			// 画面への呼び出しは Top がタイトルのフレームに毎回行う(Replace の反映待ち・終了確認の間は Top が別の画面。
+			// SetReady / BeginStart は 2 回目以降何もしない)
+			if (ready_ && title != nullptr) {
+				title->SetReady(has3D_);
+				if (starting_) { title->BeginStart(); }
+			}
+
+			if (has3D_) {
+				WriteCamera(0.0f);
+				FollowShadowCenter(witchFoot_);
+			}
+
+			// 2. 開始の演出中は、終わったらローディングへ。終了確認も入力も扱わない
+			if (starting_) {
+				if (title != nullptr && title->IsStartFinished()) {
+					aq::ui::UIContext::Get().Screens().Replace(SCREEN_LOADING);
+					flow.ChangeState(std::make_unique<LoadingState>());
+				}
+				return;
+			}
+
+			// 3. ゲーム終了の確認を扱ったフレームは、決定入力でゲームを始めない(「いいえ」を決めた Confirm など。11 §6.1)。
 			if (quitConfirm_.Update(true, nullptr)) { return; }
 
+			// 4. 決定入力(Top がタイトルのときだけ受ける)
+			if (title == nullptr) { return; }
 			if (!GameInput::Get().IsTriggered(GameAction::Confirm)) { return; }
 
-			aq::ui::UIContext::Get().Screens().Replace(SCREEN_LOADING);
-			flow.ChangeState(std::make_unique<LoadingState>());
+			if (ready_) {
+				starting_ = true;
+				title->BeginStart();
+				aq::StartupMark("[md] title: start");
+			} else {
+				// まだ黒い間は、演出を省いてすぐローディングへ
+				aq::ui::UIContext::Get().Screens().Replace(SCREEN_LOADING);
+				flow.ChangeState(std::make_unique<LoadingState>());
+			}
+		}
+
+
+		void TitleState::WriteCamera(const float /*t*/)
+		{
+			aq::Camera* const camera = aq::CameraManager::Get().GetCamera(aq::CameraType::Main);
+			if (camera == nullptr) { return; }
+
+			// 位置 = 足元 + 後ろ向き × 距離 + 上 × 高さ。注視点 = 足元 + 前向き × 先 + 上 × 高さ(11 §16.5 の t = 0)
+			const aq::math::Vector3 eye(witchFoot_.x - witchForward_.x * TITLE_CAMERA_DISTANCE_START,
+			                            witchFoot_.y + TITLE_CAMERA_HEIGHT,
+			                            witchFoot_.z - witchForward_.z * TITLE_CAMERA_DISTANCE_START);
+			const aq::math::Vector3 target(witchFoot_.x + witchForward_.x * TITLE_CAMERA_LOOK_AHEAD,
+			                               witchFoot_.y + TITLE_CAMERA_TARGET_HEIGHT,
+			                               witchFoot_.z + witchForward_.z * TITLE_CAMERA_LOOK_AHEAD);
+			camera->SetPosition(eye);
+			camera->SetTarget(target);
 		}
 
 

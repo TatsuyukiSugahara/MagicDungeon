@@ -98,6 +98,15 @@ namespace app
 			                 const std::vector<std::shared_ptr<aq::res::ResourceBase>>& artResources);
 
 			/**
+			 * タイトル画面の背景の 3D の場面を作る(11 §16.4.3)。床・壁・松明・がれきと、ゴールの方を向く魔女の後ろ姿だけ。
+			 * 前のワールドは呼ぶ前に DestroyWorld で壊しておくこと。artResources は呼ぶ前に ArtLoader で全部読み終えておくこと。
+			 * カメラの位置は書かない(呼び出し側が同じフレームのうちにメインカメラへ書く)。
+			 * 作れなかったら false(作りかけのエンティティは worldEntities_ にあり、DestroyWorld で壊れる)。
+			 */
+			bool CreateTitleWorld(const std::shared_ptr<const DungeonData>& dungeon,
+			                      const std::vector<std::shared_ptr<aq::res::ResourceBase>>& artResources);
+
+			/**
 			 * ワールドを壊す(02 §8.3)。一覧のエンティティと、System が途中で作った頭上の文字・弾・演出の破棄を積み、
 			 * セッションを空にし、レンダースレッドと GPU を待ってから確定する。
 			 * ワールドが無ければ何もしない。

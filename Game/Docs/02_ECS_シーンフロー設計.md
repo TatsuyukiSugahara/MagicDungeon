@@ -1,6 +1,6 @@
 # 02. ECS・シーンフロー設計
 
-> 対象コミット: e118fbf / 最終更新: 2026-11-29
+> 対象コミット: e118fbf / 最終更新: 2026-12-22
 > 対応要求: R-14〜R-18([00_企画概要.md](00_企画概要.md))。ルールは [01](01_ゲームルール設計.md)、数値は [03](03_データ仕様.md)
 > ⚠ 鮮度: `gameplayPaused` の記述(§2・§3.1・§6・§7)は、[06 グループ制御設計](06_グループ制御設計.md) の G1 で停止マスク(`PauseGroups`)へ置き換える予定で、まだ反映していない(実装と同時に直す)。
 
@@ -65,7 +65,7 @@ registry.Register("MagicDungeon", [] { return std::make_unique<md::MagicDungeonM
 
 | 状態 | 入るとき | 毎フレーム | 出るとき |
 |---|---|---|---|
-| `TitleState` | 前のワールドが残っていれば壊す(§8.3)。タイトル画面を出す | 決定入力で Loading へ | 画面を閉じる |
+| `TitleState` | 前のワールドが残っていれば壊す(§8.3)。タイトル画面を出す。タイトル用のマップを読み、絵のアセットの読み込みを始める | 読み終えたらタイトルの 3D のワールド(`CreateTitleWorld`)を作る。決定入力で開始の演出をして Loading へ([11 §16.4](11_UI改装設計.md)) | 画面を閉じる |
 | `LoadingState` | **前のワールドが残っていれば壊す(§8.3)**。データ JSON 5 種を読むジョブを出す | ジョブが終わったらワールドを作り(§8)、InGame へ | ロード画面を閉じる |
 | `InGameState` | HUD を出す。一時停止を解く(`SetGameplayPaused(false)`) | `DungeonResultComponent` を読み、結果が出ていれば Clear / GameOver へ。System の結果を読んで HUD を更新。魔法メニューの開閉と操作([04 §3](04_UI設計.md)) | HUD を閉じる |
 | `ClearState` | 一時停止する(`SetGameplayPaused(true)`)。クリア画面を出す | 選択 | 画面を閉じる |
@@ -75,6 +75,7 @@ registry.Register("MagicDungeon", [] { return std::make_unique<md::MagicDungeonM
   AquaDash の `ReactivateAll` のような「状態だけ戻す」方式は採らない。プロトタイプでは作り直す方が
   漏れが無く、ワールドが小さいので遅くもならない。
 - ワールドを壊すのは「Loading に入るとき」と「Title に入るとき」の 2 か所で、どちらも §8.3 の同じ関数を呼ぶ。
+  タイトルの 3D(通路と魔女。2026-12-22〜)も同じ一覧に入り、Loading に入るときに壊れる([11 §16.4.3](11_UI改装設計.md))。
 - **結果が出たフレームの次のフレームから、ゲームの System は止まる**(§6 の実行条件)。
   `ChangeState` は更新の境界で適用され、`ClearState::OnEnter` で一時停止しても System には
   1 フレーム遅れて効く(§0)。そのため一時停止だけには頼らず、System 自身が結果欄を見て止まる。
@@ -176,6 +177,8 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 `PlayerInputSystem` と `DungeonCameraSystem` と `FloatingTextSystem` と `EffectSystem` 以外すべて何もしない(`IsGameplayActive`)。
 一時停止はエンジンのグループ制御で行い、止まっている間に仕事の無い System は `Update` も呼ばれない。どの System が止まるかと、
 ヒットストップ(1 体だけを短く止める)は [06](06_グループ制御設計.md) が一次資料。
+タイトルでも、3D のワールドがあるあいだは `IsGameplayActive()` が true になる(松明の炎と灯りの揺れを動かすため。
+主人公の部品・敵・宝箱が無いので、ほかの System は何もしない。[11 §16.4.3](11_UI改装設計.md))。
 
 | # | System | 処理 | 書く Component |
 |---|---|---|---|
@@ -229,6 +232,8 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 ## 8. ワールドの作成と破棄
 
 ### 8.1 読み込み(LoadingState)
+
+絵のアセット(床・壁・松明など)の表と待ち方は `md::ArtLoader`(`Flow/ArtLoader.h/.cpp`)。`LoadingState` と `TitleState` が使う([11 §16.4.2](11_UI改装設計.md))。
 
 1. データ JSON 5 種([03](03_データ仕様.md))を ThreadPool のジョブで読む。完了を待つ間もロード画面は描き続ける
    (AquaDash の `LoadingState` と同じ)。読み込みに失敗したら、ログを出してタイトルへ戻す。
