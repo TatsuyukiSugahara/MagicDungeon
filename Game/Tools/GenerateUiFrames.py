@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-UI の部品の画像(ゲージの地と枠・ウィンドウ・ボタン・レベルの丸)を描く(Game/Docs/11_UI改装設計.md §3)。
+UI の部品の画像(ウィンドウ・ボタン・レベルの丸)を描く(Game/Docs/11_UI改装設計.md §3)。
 
-  uv run --with pillow python Game/Tools/GenerateUiFrames.py   # Game/Assets/MagicDungeon/UI/ へ 6 枚書き出す
+  uv run --with pillow python Game/Tools/GenerateUiFrames.py   # Game/Assets/MagicDungeon/UI/ へ 4 枚書き出す
 
-  md_bar_back.png / md_bar_frame.png / md_window.png / md_button.png / md_button_sel.png / md_level.png
+  md_window.png / md_button.png / md_button_sel.png / md_level.png
 
 面取りした多角形(丸だけ円)の縁からの内向きの距離で、真鍮の 2 本線(外 3 px・間 1 px・内 1 px)と地を塗り分ける。
 線の陰影は最寄りの辺の向きで決める(上辺 +20%、下辺 -25%、横は 0。斜めの面取りは間を補間)。
@@ -172,11 +172,6 @@ def render(name, w, h, kind, chamfer=0.0, fill=None, fill_alpha=1.0, lines=True,
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    # ゲージの地: 線は描かず、枠の外線(3 px)の下に潜る分だけ内側から塗る
-    render("md_bar_back.png", 64, 32, "rect", chamfer=8, fill=GROUND, lines=False,
-           fill_inset=2.0, seed=101)
-    # ゲージの枠: 中は透明。溝は半透明の暗色
-    render("md_bar_frame.png", 64, 32, "rect", chamfer=8, fill=None, gap_alpha=0.85, seed=102)
     # ウィンドウ: 地は 92% 不透明
     render("md_window.png", 128, 128, "rect", chamfer=14, fill=GROUND, fill_alpha=0.92, seed=103)
     # ボタン(通常)と選択中(地を真鍮色。上を少し明るく下を少し暗く)

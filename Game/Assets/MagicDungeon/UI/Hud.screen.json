@@ -13,20 +13,13 @@
             }
         },
         {
-            "name": "LevelBack",
-            "components": {
-                "transform": { "position": [-865, -445, 0], "sizeDelta": [100, 100] },
-                "image": { "texture": "Assets/MagicDungeon/UI/md_level.png", "color": [1.0, 1.0, 1.0, 1.0] }
-            }
-        },
-        {
             "name": "LevelText",
             "components": {
-                "transform": { "position": [-865, -445, 0], "sizeDelta": [100, 100] },
+                "transform": { "position": [-858, -452, 0], "sizeDelta": [80, 80] },
                 "text": {
                     "content": "1",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 42,
+                    "fontSize": 52,
                     "alignH": "Center",
                     "alignV": "Middle",
                     "color": [1.0, 1.0, 1.0, 1.0]
@@ -34,21 +27,29 @@
             }
         },
         {
-            "name": "HpBarBack",
+            "name": "LevelLine",
             "components": {
-                "transform": { "position": [-470, -455, 0], "sizeDelta": [660, 52] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_bar_back.png",
-                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
-                    "textureSize": [64, 32],
-                    "color": [1.0, 1.0, 1.0, 1.0]
+                "transform": { "position": [-812, -452, 0], "sizeDelta": [2, 64] },
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.69, 0.54, 0.29, 1.0] }
+            }
+        },
+        {
+            "name": "HpBarTrack",
+            "components": {
+                "transform": { "position": [-512, -474, 0], "sizeDelta": [560, 14] },
+                "waveGauge": {
+                    "texture": "Assets/UI/Textures/white.png",
+                    "color": [0.0, 0.0, 0.0, 0.55],
+                    "glowColor": [0.0, 0.0, 0.0, 0.0],
+                    "fillAmount": 1.0,
+                    "trailAmount": 0.0
                 }
             }
         },
         {
             "name": "HpBarFill",
             "components": {
-                "transform": { "position": [-470, -455, 0], "sizeDelta": [640, 34] },
+                "transform": { "position": [-512, -474, 0], "sizeDelta": [560, 14] },
                 "waveGauge": {
                     "texture": "Assets/UI/Textures/white.png",
                     "color": [0.50, 0.04, 0.04, 1.0],
@@ -57,39 +58,29 @@
                     "fillAmount": 1.0,
                     "trailAmount": 1.0,
                     "waveAmplitude": 0.28,
-                    "waveFrequency": 0.22,
-                    "streakWidth": 0.09
+                    "waveFrequency": 0.091,
+                    "flowSpeed": 1.46,
+                    "streakWidth": 0.14
                 }
             }
         },
         {
-            "name": "HpBarFrame",
+            "name": "MpBarTrack",
             "components": {
-                "transform": { "position": [-470, -455, 0], "sizeDelta": [660, 52] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_bar_frame.png",
-                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
-                    "textureSize": [64, 32],
-                    "color": [1.0, 1.0, 1.0, 1.0]
-                }
-            }
-        },
-        {
-            "name": "MpBarBack",
-            "components": {
-                "transform": { "position": [-543, -392, 0], "sizeDelta": [514, 40] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_bar_back.png",
-                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
-                    "textureSize": [64, 32],
-                    "color": [1.0, 1.0, 1.0, 1.0]
+                "transform": { "position": [-572, -450, 0], "sizeDelta": [440, 10] },
+                "waveGauge": {
+                    "texture": "Assets/UI/Textures/white.png",
+                    "color": [0.0, 0.0, 0.0, 0.55],
+                    "glowColor": [0.0, 0.0, 0.0, 0.0],
+                    "fillAmount": 1.0,
+                    "trailAmount": 0.0
                 }
             }
         },
         {
             "name": "MpBarFill",
             "components": {
-                "transform": { "position": [-543, -392, 0], "sizeDelta": [494, 24] },
+                "transform": { "position": [-572, -450, 0], "sizeDelta": [440, 10] },
                 "waveGauge": {
                     "texture": "Assets/UI/Textures/white.png",
                     "color": [0.04, 0.12, 0.50, 1.0],
@@ -98,39 +89,29 @@
                     "fillAmount": 1.0,
                     "trailAmount": 1.0,
                     "waveAmplitude": 0.28,
-                    "waveFrequency": 0.22,
-                    "streakWidth": 0.09
+                    "waveFrequency": 0.092,
+                    "flowSpeed": 1.44,
+                    "streakWidth": 0.14
                 }
             }
         },
         {
-            "name": "MpBarFrame",
+            "name": "ExpBarTrack",
             "components": {
-                "transform": { "position": [-543, -392, 0], "sizeDelta": [514, 40] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_bar_frame.png",
-                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
-                    "textureSize": [64, 32],
-                    "color": [1.0, 1.0, 1.0, 1.0]
-                }
-            }
-        },
-        {
-            "name": "ExpBarBack",
-            "components": {
-                "transform": { "position": [-601, -344, 0], "sizeDelta": [398, 26] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_bar_back.png",
-                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
-                    "textureSize": [64, 32],
-                    "color": [1.0, 1.0, 1.0, 1.0]
+                "transform": { "position": [-632, -433, 0], "sizeDelta": [320, 4] },
+                "waveGauge": {
+                    "texture": "Assets/UI/Textures/white.png",
+                    "color": [0.0, 0.0, 0.0, 0.55],
+                    "glowColor": [0.0, 0.0, 0.0, 0.0],
+                    "fillAmount": 1.0,
+                    "trailAmount": 0.0
                 }
             }
         },
         {
             "name": "ExpBarFill",
             "components": {
-                "transform": { "position": [-601, -344, 0], "sizeDelta": [382, 12] },
+                "transform": { "position": [-632, -433, 0], "sizeDelta": [320, 4] },
                 "waveGauge": {
                     "texture": "Assets/UI/Textures/white.png",
                     "color": [0.45, 0.30, 0.02, 1.0],
@@ -138,19 +119,9 @@
                     "fillAmount": 0.0,
                     "trailAmount": 0.0,
                     "waveAmplitude": 0.25,
-                    "streakWidth": 0.12
-                }
-            }
-        },
-        {
-            "name": "ExpBarFrame",
-            "components": {
-                "transform": { "position": [-601, -344, 0], "sizeDelta": [398, 26] },
-                "nineSlice": {
-                    "texture": "Assets/MagicDungeon/UI/md_bar_frame.png",
-                    "border": { "left": 12, "right": 12, "top": 12, "bottom": 12 },
-                    "textureSize": [64, 32],
-                    "color": [1.0, 1.0, 1.0, 1.0]
+                    "waveFrequency": 0.117,
+                    "flowSpeed": 1.8,
+                    "streakWidth": 0.25
                 }
             }
         },
