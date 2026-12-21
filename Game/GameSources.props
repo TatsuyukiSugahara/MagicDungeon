@@ -12,6 +12,7 @@
     <ClCompile Include="Application\GameModule.cpp" />
     <ClCompile Include="Application\GameInput.cpp" />
     <ClCompile Include="Application\MagicDungeonModule.cpp" />
+    <ClCompile Include="Application\Flow\ArtLoader.cpp" />
     <ClCompile Include="Application\Flow\DungeonFlow.cpp" />
     <ClCompile Include="Application\Flow\DungeonStates.cpp" />
     <ClCompile Include="Application\Flow\QuitConfirm.cpp" />
@@ -54,6 +55,7 @@
     <ClInclude Include="Application\GameAction.h" />
     <ClInclude Include="Application\GameInput.h" />
     <ClInclude Include="Application\MagicDungeonModule.h" />
+    <ClInclude Include="Application\Flow\ArtLoader.h" />
     <ClInclude Include="Application\Flow\DungeonFlow.h" />
     <ClInclude Include="Application\Flow\DungeonStates.h" />
     <ClInclude Include="Application\Flow\QuitConfirm.h" />

@@ -86,7 +86,7 @@ namespace app
 			 * ダンジョンの敵の種類と宝箱の中身の魔法は、呼ぶ前に敵表・魔法表にあることを確かめておくこと
 			 * (無い敵は作らない。無い魔法の宝箱は中身なしになる)。敵と魔法の属性の文字列も、呼ぶ前に ParseAttribute で
 			 * 解けることを確かめておくこと(解けなければ None として作る)。
-			 * artResources は床・壁・天井・松明の絵のアセット。呼ぶ前に全部読み終えておくこと(読み終えてからメッシュを登録する)。
+			 * artResources は床・壁・天井・松明の絵のアセット。呼ぶ前に ArtLoader で全部読み終えておくこと(読み終えてからメッシュを登録する)。
 			 * 呼び出し側が先に読み、ここでワールドの間だけ持つ(DestroyWorld で放す)。
 			 */
 			void CreateWorld(const std::shared_ptr<const DungeonData>&    dungeon,
@@ -111,6 +111,19 @@ namespace app
 		private:
 			/** 状態に入る。ログを出してから OnEnter を呼ぶ */
 			void EnterState();
+
+			/**
+			 * 床・壁・天井 → 壁の松明 → 部屋の隅のがれきを作る(11 §16.4.3)。作ったエンティティは worldEntities_ に積む。
+			 * 絵のアセットは ArtLoader で読み終えてから呼ぶこと。
+			 * logPrefix は自動確認用ログの接頭辞(`[md] <logPrefix>: floor=…`。ワールドは "world"、タイトルは "title")。
+			 */
+			void BuildStage(const DungeonData& data, const char* logPrefix);
+
+			/**
+			 * 魔女のモデル・材質・影・トゥーン・アニメの登録と待機の再生・揺れものを設定する(11 §16.4.3)。
+			 * TransformComponent・SkeletalMeshComponent・AnimationComponent・SpringBoneComponent だけを使う(位置は呼ぶ前に決めておく)。
+			 */
+			void SetupWitchModel(aq::ecs::Entity& entity);
 		};
 	}
 }

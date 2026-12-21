@@ -1,4 +1,5 @@
 #pragma once
+#include "Flow/ArtLoader.h"
 #include "Flow/DungeonFlow.h"
 #include "Flow/QuitConfirm.h"
 #include "Data/AttributeTable.h"
@@ -64,8 +65,8 @@ namespace app
 			std::vector<aq::res::RefParticleSystemResource> fxResources_;
 			std::vector<std::string>                        fxFiles_;
 
-			/** 床・壁・天井の絵のアセット(OBJ・PNG)。fx と一緒に読み込みを始め、全部読み終わるまで待つ(09 §11.2。並びは ART_TABLE と同じ) */
-			std::vector<std::shared_ptr<aq::res::ResourceBase>> artResources_;
+			/** 床・壁・天井の絵のアセット(OBJ・PNG)の読み込み。fx と一緒に始め、全部読み終わるまで待つ(09 §11.2。11 §16.4.2) */
+			ArtLoader artLoader_;
 
 
 		public:
