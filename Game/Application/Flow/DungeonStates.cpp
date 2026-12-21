@@ -36,8 +36,12 @@ namespace app
 			/** タイトルの背景の 3D の場面のマップ(11 §16.4.1) */
 			static const char* TITLE_DUNGEON_PATH = "Assets/MagicDungeon/Dungeons/Title.dungeon.json";
 
-			/** タイトルのカメラ(11 §16.5。t = 0 の形) */
-			static constexpr float TITLE_CAMERA_DISTANCE_START = 4.2f;   // 魔女の後ろへの距離 [m]
+			/** タイトルのカメラ(11 §16.5) */
+			static constexpr float TITLE_CAMERA_DISTANCE_START = 4.2f;   // 魔女の後ろへの距離 [m](t = 0)
+			static constexpr float TITLE_CAMERA_DISTANCE_END   = 3.4f;   // 寄りきった距離 [m]
+			static constexpr float TITLE_CAMERA_APPROACH_TIME  = 20.0f;  // 寄りきるまでの秒数(減速しながら寄る)
+			static constexpr float TITLE_CAMERA_SWING_DEG      = 3.0f;   // 左右に振る角度 [度]
+			static constexpr float TITLE_CAMERA_SWING_PERIOD   = 14.0f;  // 振る周期 [秒]
 			static constexpr float TITLE_CAMERA_HEIGHT         = 1.5f;   // 魔女の足元からの高さ [m]
 			static constexpr float TITLE_CAMERA_LOOK_AHEAD     = 6.0f;   // 注視点の前への距離 [m]
 			static constexpr float TITLE_CAMERA_TARGET_HEIGHT  = 1.2f;   // 注視点の足元からの高さ [m]
@@ -333,6 +337,7 @@ namespace app
 			ready_     = false;
 			has3D_     = false;
 			starting_  = false;
+			cameraTime_ = 0.0f;
 			mapError_.clear();
 			dungeon_.reset();
 
@@ -356,7 +361,7 @@ namespace app
 		}
 
 
-		void TitleState::OnUpdate(DungeonFlow& flow, const float /*dt*/)
+		void TitleState::OnUpdate(DungeonFlow& flow, const float dt)
 		{
 			auto* title = dynamic_cast<TitleScreen*>(aq::ui::UIContext::Get().Screens().Top());
 
@@ -388,8 +393,9 @@ namespace app
 			}
 
 			if (has3D_) {
-				WriteCamera(0.0f);
+				WriteCamera(cameraTime_);
 				FollowShadowCenter(witchFoot_);
+				cameraTime_ += dt;   // ready のフレームを t = 0 にする
 			}
 
 			// 2. 開始の演出中は、終わったらローディングへ。終了確認も入力も扱わない
@@ -420,18 +426,32 @@ namespace app
 		}
 
 
-		void TitleState::WriteCamera(const float /*t*/)
+		void TitleState::WriteCamera(const float t)
 		{
 			aq::Camera* const camera = aq::CameraManager::Get().GetCamera(aq::CameraType::Main);
 			if (camera == nullptr) { return; }
 
-			// 位置 = 足元 + 後ろ向き × 距離 + 上 × 高さ。注視点 = 足元 + 前向き × 先 + 上 × 高さ(11 §16.5 の t = 0)
-			const aq::math::Vector3 eye(witchFoot_.x - witchForward_.x * TITLE_CAMERA_DISTANCE_START,
+			// 距離: 4.2 m から 3.4 m へ、減速しながら寄り(1 − (1 − u)^2)、寄りきったら止まる
+			const float u        = std::clamp(t / TITLE_CAMERA_APPROACH_TIME, 0.0f, 1.0f);
+			const float approach = 1.0f - (1.0f - u) * (1.0f - u);
+			const float distance = TITLE_CAMERA_DISTANCE_START + (TITLE_CAMERA_DISTANCE_END - TITLE_CAMERA_DISTANCE_START) * approach;
+
+			// 前向きを Y 軸回りに ±3 度、ゆっくり振る
+			constexpr float TWO_PI = 6.28318531f;
+			const float swing = TITLE_CAMERA_SWING_DEG * (TWO_PI / 360.0f) * std::sin(TWO_PI * t / TITLE_CAMERA_SWING_PERIOD);
+			const float c = std::cos(swing);
+			const float s = std::sin(swing);
+			const float forwardX = witchForward_.x * c + witchForward_.z * s;
+			const float forwardZ = -witchForward_.x * s + witchForward_.z * c;
+
+			// 位置 = 足元 + 後ろ向き × 距離 + 上 × 高さ。注視点 = 足元 + 前向き × 先 + 上 × 高さ(11 §16.5)
+			const aq::math::Vector3 eye(witchFoot_.x - forwardX * distance,
 			                            witchFoot_.y + TITLE_CAMERA_HEIGHT,
-			                            witchFoot_.z - witchForward_.z * TITLE_CAMERA_DISTANCE_START);
-			const aq::math::Vector3 target(witchFoot_.x + witchForward_.x * TITLE_CAMERA_LOOK_AHEAD,
+			                            witchFoot_.z - forwardZ * distance);
+			const aq::math::Vector3 target(witchFoot_.x + forwardX * TITLE_CAMERA_LOOK_AHEAD,
 			                               witchFoot_.y + TITLE_CAMERA_TARGET_HEIGHT,
-			                               witchFoot_.z + witchForward_.z * TITLE_CAMERA_LOOK_AHEAD);
+			                               witchFoot_.z + forwardZ * TITLE_CAMERA_LOOK_AHEAD);
+
 			camera->SetPosition(eye);
 			camera->SetTarget(target);
 		}

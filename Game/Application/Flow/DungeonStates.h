@@ -45,6 +45,9 @@ namespace app
 			bool has3D_    = false;
 			bool starting_ = false;
 
+			/** ready になってからの秒数(カメラの動きの時刻。11 §16.5) */
+			float cameraTime_ = 0.0f;
+
 			/** 魔女の足元と前向き(XZ の単位ベクトル。カメラの基準) */
 			aq::math::Vector3 witchFoot_    = aq::math::Vector3(0.0f, 0.0f, 0.0f);
 			aq::math::Vector3 witchForward_ = aq::math::Vector3(0.0f, 0.0f, 1.0f);
@@ -58,7 +61,7 @@ namespace app
 
 
 		private:
-			/** メインカメラへ t 秒目の位置と注視点を書く(11 §16.5。今は t = 0 の形だけ) */
+			/** メインカメラへ t 秒目の位置と注視点を書く(11 §16.5。寄りながら左右にゆっくり振る) */
 			void WriteCamera(const float t);
 		};
 
