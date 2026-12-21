@@ -36,10 +36,19 @@ namespace app
 
 
 		/**
-		 * ローディング画面。P0 は文字だけの仮画面で、動きは持たない
+		 * ローディング画面(11 §13)。右下に「Now Loading」と、点の数が増えていく「...」、その左に回るリング。
+		 * 左下に遊び方のヒントを 1 行出す(入るたびに次のヒントへ替える)
 		 */
 		class LoadingScreen : public aq::ui::UIScreen
 		{
+		private:
+			aq::ui::UIObject* spinner_ = nullptr;
+			aq::ui::UIObject* text_    = nullptr;
+			float             time_    = 0.0f;   // 入ってからの秒数
+
+		public:
+			void OnEnter() override;
+			void OnUpdate(float dt) override;
 		};
 
 

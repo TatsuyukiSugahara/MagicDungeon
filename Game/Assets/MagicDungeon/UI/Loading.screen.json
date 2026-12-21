@@ -9,21 +9,83 @@
             "name": "Dim",
             "components": {
                 "transform": { "position": [0, 0, 0], "sizeDelta": [1920, 1080] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.0, 0.0, 0.0, 1.0] }
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.02, 0.03, 0.08, 1.0] }
+            }
+        },
+        {
+            "name": "GameName",
+            "components": {
+                "transform": { "position": [-640, -440, 0], "sizeDelta": [600, 80] },
+                "text": {
+                    "content": "MagicDungeon",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonTitle.textstyle.json",
+                    "fontSize": 56,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [0.0, 0.0, 0.0, 0.0]
+                }
+            }
+        },
+        {
+            "name": "GameNameLine",
+            "components": {
+                "transform": { "position": [-840, -392, 0], "sizeDelta": [480, 3] },
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.78, 0.16, 0.16, 1.0] }
+            }
+        },
+        {
+            "name": "Hint",
+            "components": {
+                "transform": { "position": [-380, 400, 0], "sizeDelta": [1000, 50] },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 30,
+                    "alignH": "Left",
+                    "alignV": "Middle",
+                    "color": [0.75, 0.75, 0.8, 1.0]
+                }
+            }
+        },
+        {
+            "name": "Spinner",
+            "components": {
+                "transform": { "position": [330, 392, 0], "sizeDelta": [84, 84] },
+                "circleGauge": {
+                    "texture": "Assets/MagicDungeon/UI/md_ring.png",
+                    "color": [0.9, 0.7, 0.28, 1.0],
+                    "fillAmount": 0.3,
+                    "startAngle": 0,
+                    "clockwise": 1
+                }
             }
         },
         {
             "name": "LoadingText",
             "components": {
-                "transform": { "position": [0, 0, 0], "sizeDelta": [1000, 120] },
+                "transform": { "position": [680, 392, 0], "sizeDelta": [560, 100] },
                 "text": {
-                    "content": "Now Loading...",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 48,
-                    "alignH": "Center",
+                    "content": "Now Loading",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonTitle.textstyle.json",
+                    "fontSize": 64,
+                    "alignH": "Left",
                     "alignV": "Middle",
-                    "color": [1.0, 1.0, 1.0, 1.0]
+                    "color": [0.0, 0.0, 0.0, 0.0]
                 }
+            }
+        },
+        {
+            "name": "LineBrass",
+            "components": {
+                "transform": { "position": [0, 452, 0], "sizeDelta": [1920, 4] },
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.69, 0.54, 0.29, 1.0] }
+            }
+        },
+        {
+            "name": "LineRed",
+            "components": {
+                "transform": { "position": [720, 452, 0], "sizeDelta": [480, 4] },
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.85, 0.2, 0.18, 1.0] }
             }
         }
     ]

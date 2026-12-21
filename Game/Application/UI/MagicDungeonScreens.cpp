@@ -80,6 +80,57 @@ namespace app
 
 
 		/**
+		 * ローディング画面
+		 */
+		void LoadingScreen::OnEnter()
+		{
+			static constexpr const char* HINTS[] = {
+				"宝箱は、長押しで開く",
+				"階段の近くで Space を押すと、次へ進める",
+				"Tab で魔法メニューを開き、スロットの魔法を入れ替えられる",
+				"魔法は MP を使う。MP は時間とともに回復する",
+				"敵を倒して経験値を貯めると、レベルが上がる",
+			};
+			static uint32_t hintCounter = 0;
+
+			spinner_ = Resolve(FindHandle("Spinner"));
+			text_    = Resolve(FindHandle("LoadingText"));
+			time_    = 0.0f;
+
+			if (auto* hint = Resolve(FindHandle("Hint"))) {
+				if (auto* text = hint->GetComponent<aq::ui::UITextComponent>()) {
+					text->content = HINTS[hintCounter % (sizeof(HINTS) / sizeof(HINTS[0]))];
+				}
+			}
+			++hintCounter;
+		}
+
+
+		void LoadingScreen::OnUpdate(const float dt)
+		{
+			time_ += dt;
+
+			// リングは 1 周 1.2 秒で回す(円弧の始まりの角度をずらす)
+			if (spinner_) {
+				if (auto* gauge = spinner_->GetComponent<aq::ui::UICircleGaugeComponent>()) {
+					gauge->startAngle = std::fmod(time_ / 1.2f, 1.0f) * 6.2831853f;
+				}
+			}
+
+			// 「...」は 0.4 秒ごとに点が 1 つずつ増え、3 つのあと 0 に戻る。左揃えなので、文字の位置は動かない
+			if (text_) {
+				if (auto* text = text_->GetComponent<aq::ui::UITextComponent>()) {
+					static constexpr const char* DOTS[] = { "", ".", "..", "..." };
+					text->content = std::string("Now Loading") + DOTS[static_cast<uint32_t>(time_ / 0.4f) % 4];
+				}
+			}
+		}
+
+
+		/************************************/
+
+
+		/**
 		 * インゲームの画面
 		 */
 		void HudScreen::OnEnter()
