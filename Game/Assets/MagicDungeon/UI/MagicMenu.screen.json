@@ -141,12 +141,47 @@
             }
         },
         {
+            "name": "SlotDivider",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        -278,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        16
+                    ]
+                },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_divider.png",
+                    "border": {
+                        "left": 64,
+                        "right": 64,
+                        "top": 4,
+                        "bottom": 4
+                    },
+                    "textureSize": [
+                        256,
+                        16
+                    ],
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
             "name": "SlotHeader",
             "components": {
                 "transform": {
                     "position": [
                         0,
-                        -290,
+                        -308,
                         0
                     ],
                     "sizeDelta": [
@@ -653,12 +688,47 @@
             }
         },
         {
+            "name": "OwnedDivider",
+            "components": {
+                "transform": {
+                    "position": [
+                        0,
+                        -62,
+                        0
+                    ],
+                    "sizeDelta": [
+                        960,
+                        16
+                    ]
+                },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_divider.png",
+                    "border": {
+                        "left": 64,
+                        "right": 64,
+                        "top": 4,
+                        "bottom": 4
+                    },
+                    "textureSize": [
+                        256,
+                        16
+                    ],
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                }
+            }
+        },
+        {
             "name": "OwnedHeader",
             "components": {
                 "transform": {
                     "position": [
                         0,
-                        -70,
+                        -92,
                         0
                     ],
                     "sizeDelta": [
