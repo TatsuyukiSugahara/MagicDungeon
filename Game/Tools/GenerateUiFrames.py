@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-UI の部品の画像(ウィンドウ・ボタン・レベルの丸)を描く(Game/Docs/11_UI改装設計.md §3)。
+UI の部品の画像(ウィンドウ・ボタン)を描く(Game/Docs/11_UI改装設計.md §3)。
 
-  uv run --with pillow python Game/Tools/GenerateUiFrames.py   # Game/Assets/MagicDungeon/UI/ へ 4 枚書き出す
+  uv run --with pillow python Game/Tools/GenerateUiFrames.py   # Game/Assets/MagicDungeon/UI/ へ 3 枚書き出す
 
-  md_window.png / md_button.png / md_button_sel.png / md_level.png
+  md_window.png / md_button.png / md_button_sel.png
 
 面取りした多角形(丸だけ円)の縁からの内向きの距離で、真鍮の 2 本線(外 3 px・間 1 px・内 1 px)と地を塗り分ける。
 線の陰影は最寄りの辺の向きで決める(上辺 +20%、下辺 -25%、横は 0。斜めの面取りは間を補間)。
@@ -177,8 +177,6 @@ def main():
     # ボタン(通常)と選択中(地を真鍮色。上を少し明るく下を少し暗く)
     render("md_button.png", 96, 48, "rect", chamfer=8, fill=GROUND, seed=104)
     render("md_button_sel.png", 96, 48, "rect", chamfer=8, fill=BRASS_FILL, gradient=0.06, seed=105)
-    # レベルの丸
-    render("md_level.png", 128, 128, "circle", fill=GROUND, seed=106)
 
 
 if __name__ == "__main__":

@@ -63,8 +63,8 @@ namespace app
 			static constexpr float WHEEL_SLOT_SIZE_TOP  = 136.0f;
 			static constexpr float WHEEL_SLOT_SIZE_SIDE = 100.0f;
 
-			/** 丸の直径に対するアイコン・暗幕の大きさ(アイコンは角丸の四角なので、丸の内側に収まる大きさにする) */
-			static constexpr float WHEEL_ICON_RATE = 0.64f;
+			/** 丸の直径に対するアイコン・暗幕の大きさ(アイコンは地が透明で、絵はマスの中央寄り 0.88 倍に描いてあるので、四隅が丸の外へ出てもよい) */
+			static constexpr float WHEEL_ICON_RATE = 0.80f;
 			static constexpr float WHEEL_DIM_RATE  = 0.86f;
 
 			/** キーボードの番号を置く向き(スロットの外向きから反時計回りに 55 度)と、丸の縁からの距離 [px] */
@@ -76,9 +76,9 @@ namespace app
 			static constexpr float WHEEL_TURN_SNAP  = 0.002f;
 
 			/** 選択中の後ろの光の直径 [px] と、明るさの揺れ(不透明度の中心・幅・速さ [ラジアン / 秒]) */
-			static constexpr float WHEEL_GLOW_SIZE        = 290.0f;
-			static constexpr float WHEEL_GLOW_ALPHA       = 0.80f;
-			static constexpr float WHEEL_GLOW_ALPHA_SWING = 0.20f;
+			static constexpr float WHEEL_GLOW_SIZE        = 210.0f;
+			static constexpr float WHEEL_GLOW_ALPHA       = 0.40f;
+			static constexpr float WHEEL_GLOW_ALPHA_SWING = 0.10f;
 			static constexpr float WHEEL_GLOW_PULSE_SPEED = 3.0f;
 
 			/** 選択中を指す三角と丸の上端の間 [px] */
@@ -498,7 +498,7 @@ namespace app
 				const bool     selected = (i == selectedSlot);
 				const bool     cooling  = slot.hasMagic && slot.cooldown > 0.0f;
 
-				// 丸: 選んでいない丸(属性色を掛ける。空は灰)と選択中の丸(真鍮で塗った地)を active で出し分ける(11 §15)。
+				// 丸: 選んでいない丸(属性色を掛ける。空は灰)と選択中の丸(真鍮の輪)を active で出し分ける(11 §15)。
 				if (slotFrames_[i]) {
 					if (auto* transform = slotFrames_[i]->GetComponent<aq::ui::UITransformComponent>()) {
 						transform->active = !selected;

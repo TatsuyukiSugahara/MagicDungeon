@@ -135,15 +135,15 @@
         {
             "name": "SlotGlow",
             "components": {
-                "transform": { "position": [-775, 264, 0], "sizeDelta": [290, 290] },
-                "image": { "texture": "Assets/MagicDungeon/UI/md_slot_glow.png", "color": [1.0, 0.78, 0.35, 0.7] }
+                "transform": { "position": [-775, 264, 0], "sizeDelta": [210, 210] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_slot_glow.png", "color": [1.0, 0.78, 0.35, 0.4] }
             }
         },
         {
             "name": "SlotFrame0",
             "components": {
                 "transform": { "position": [-775, 382, 0], "sizeDelta": [100, 100] },
-                "image": { "texture": "Assets/MagicDungeon/UI/md_level.png", "color": [0.45, 0.45, 0.45, 1.0] }
+                "image": { "texture": "Assets/MagicDungeon/UI/md_slot_ring.png", "color": [0.45, 0.45, 0.45, 1.0] }
             }
         },
         {
@@ -156,7 +156,7 @@
         {
             "name": "SlotIcon0",
             "components": {
-                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [64, 64] },
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [80, 80] },
                 "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
             }
         },
@@ -213,7 +213,7 @@
             "name": "SlotFrame1",
             "components": {
                 "transform": { "position": [-775, 382, 0], "sizeDelta": [100, 100] },
-                "image": { "texture": "Assets/MagicDungeon/UI/md_level.png", "color": [0.45, 0.45, 0.45, 1.0] }
+                "image": { "texture": "Assets/MagicDungeon/UI/md_slot_ring.png", "color": [0.45, 0.45, 0.45, 1.0] }
             }
         },
         {
@@ -226,7 +226,7 @@
         {
             "name": "SlotIcon1",
             "components": {
-                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [64, 64] },
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [80, 80] },
                 "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
             }
         },
@@ -283,7 +283,7 @@
             "name": "SlotFrame2",
             "components": {
                 "transform": { "position": [-775, 382, 0], "sizeDelta": [100, 100] },
-                "image": { "texture": "Assets/MagicDungeon/UI/md_level.png", "color": [0.45, 0.45, 0.45, 1.0] }
+                "image": { "texture": "Assets/MagicDungeon/UI/md_slot_ring.png", "color": [0.45, 0.45, 0.45, 1.0] }
             }
         },
         {
@@ -296,7 +296,7 @@
         {
             "name": "SlotIcon2",
             "components": {
-                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [64, 64] },
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [80, 80] },
                 "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
             }
         },

@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-HUD の魔法ホイール(Game/Docs/11_UI改装設計.md §15)の画像を描く。標準ライブラリだけ。GenerateTitleBanner.py の PNG 書き出しを使う。
+HUD の魔法ホイール(Game/Docs/11_UI改装設計.md §15・§17.3)の画像を描く。標準ライブラリだけ。GenerateTitleBanner.py の PNG 書き出しを使う。
 
   python Game/Tools/GenerateMagicWheel.py
-    -> Game/Assets/MagicDungeon/UI/md_wheel_ring.png   (256x256。スロットを結ぶ真鍮の輪。スロットの間に赤い石の飾り)
-    -> Game/Assets/MagicDungeon/UI/md_slot_sel.png     (128x128。選択中のスロットの丸。真鍮の 2 本線と真鍮の地)
+    -> Game/Assets/MagicDungeon/UI/md_wheel_ring.png   (256x256。スロットを結ぶ真鍮の細い線。スロットの丸に入る所は切る)
+    -> Game/Assets/MagicDungeon/UI/md_slot_ring.png    (128x128。選んでいないスロットの丸。白い輪と透ける黒の地。輪の色は UI の color で付ける)
+    -> Game/Assets/MagicDungeon/UI/md_slot_sel.png     (128x128。選択中のスロットの丸。暗い地と真鍮の輪)
     -> Game/Assets/MagicDungeon/UI/md_slot_glow.png    (128x128。選択中のスロットの後ろの光。白で、色は UI の color で付ける)
-    -> Game/Assets/MagicDungeon/UI/md_wheel_marker.png (48x32。選択中のスロットを上から指す真鍮の三角)
+    -> Game/Assets/MagicDungeon/UI/md_wheel_marker.png (48x32。選択中のスロットを上から指す細い山形)
     -> Game/Assets/MagicDungeon/UI/md_disc.png         (64x64。白い円。再使用待ちの暗幕に使う)
 
-選んでいないスロットの丸は md_level.png(GenerateUiFrames.py)を使う。再実行で同じバイト列になる。
+再実行で同じバイト列になる。
 """
 import math
 import os
@@ -20,95 +21,78 @@ from GenerateTitleBanner import GAME, write_png
 UI_DIR = os.path.join(GAME, "Assets", "MagicDungeon", "UI")
 
 BRASS = (176, 138, 74)
-BRASS_FILL = (160, 124, 64)
-GAP = (7, 6, 5)
-RED = (190, 44, 44)
+BRASS_LIGHT = (236, 204, 142)
 WHITE = (255, 255, 255)
+CLEAR = (0, 0, 0, 0)
 
 RING_SIZE = 256
-RING_RADIUS = 116.0   # 輪の線の中心の半径 [px](C++ の WHEEL_RING_LINE_RATE = 116 / 128 と合わせる)
+RING_RADIUS = 116.0     # 輪の線の中心の半径 [px](C++ の WHEEL_RING_SIZE の 128 / 116 と合わせる)
+RING_HALF_WIDTH = 0.8   # 線の太さの半分 [px]
+RING_CUT_DEG = 24.3     # スロットの中心から左右へ、線を切る角度(直径 100 px の丸の縁。C++ の WHEEL_SLOT_SIZE_SIDE)
+
+GLOW_PEAK = 0.62        # 光が一番明るい半径(画像の半幅に対する割合。直径 210 px で描くと、選択中の丸の縁に当たる)
 
 
 def mix(a, b, t):
     return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 
 
+def smoothstep(t):
+    t = min(1.0, max(0.0, t))
+    return t * t * (3.0 - 2.0 * t)
+
+
 def ring_shade(px, py):
-    """スロットを結ぶ輪。外 2.5 px の真鍮・溝 1 px・内 1 px の真鍮。上を 0 度として 60・180・300 度に菱形の飾り"""
-    c = RING_SIZE / 2.0
-    x, y = px - c, py - c
-    r = math.hypot(x, y)
-    # 飾り(スロットの間): 真鍮の菱形の中に赤い石
-    for deg in (60.0, 180.0, 300.0):
-        a = math.radians(deg)
-        cx, cy = math.sin(a) * RING_RADIUS, -math.cos(a) * RING_RADIUS
-        # 輪の接線方向に長い菱形
-        tx, ty = math.cos(a), math.sin(a)
-        u = (x - cx) * tx + (y - cy) * ty
-        v = (x - cx) * (-ty) + (y - cy) * tx
-        d = abs(u) / 9.0 + abs(v) / 6.0
-        if d <= 1.0:
-            if d <= 0.5:
-                return mix(RED, (255, 150, 140), max(0.0, 0.5 - v / 6.0) * 0.6) + (255,)
-            if d <= 0.62:
-                return GAP + (255,)
-            return BRASS + (255,)
-    dr = r - RING_RADIUS
-    if 0.0 <= dr < 2.5:
-        k = 1.08 if y < 0 else 0.86
-        return tuple(min(255, ch * k) for ch in BRASS) + (255,)
-    if -1.0 <= dr < 0.0:
-        return GAP + (200,)
-    if -2.0 <= dr < -1.0:
-        return tuple(ch * 0.85 for ch in BRASS) + (255,)
-    return (0, 0, 0, 0)
+    """スロットを結ぶ線。スロットの間(60・180・300 度)で明るく、スロットへ向けて薄くする"""
+    x, y = px - RING_SIZE / 2.0, py - RING_SIZE / 2.0
+    if abs(math.hypot(x, y) - RING_RADIUS) > RING_HALF_WIDTH:
+        return CLEAR
+    a = math.atan2(x, -y)
+    if abs(math.remainder(a, math.tau / 3.0)) < math.radians(RING_CUT_DEG):
+        return CLEAR
+    k = 0.5 - 0.5 * math.cos(3.0 * a)
+    return mix(BRASS, BRASS_LIGHT, k * 0.5) + (110 + 120 * k,)
+
+
+def slot_ring_shade(px, py):
+    """選んでいないスロット: 白い輪 2 px と、縁へ向けて濃くなる黒の地"""
+    r = math.hypot(px - 64.0, py - 64.0)
+    if r > 62.0:
+        return CLEAR
+    if r > 60.0:
+        return WHITE + (255,)
+    return (0, 0, 0, 255 * (0.42 + 0.26 * smoothstep(r / 60.0)))
 
 
 def slot_sel_shade(px, py):
-    """選択中のスロット: 外 4 px の明るい真鍮・溝 1.5 px・内 2 px の真鍮・中は上が明るい真鍮の地"""
-    c = 64.0
-    x, y = px - c, py - c
-    r = math.hypot(x, y)
-    edge = 62.0 - r
-    if edge < 0:
-        return (0, 0, 0, 0)
-    if edge < 4.0:
-        k = 1.22 if y < 0 else 0.92
-        return tuple(min(255, ch * k) for ch in BRASS) + (255,)
-    if edge < 5.5:
-        return GAP + (255,)
-    if edge < 7.5:
-        return tuple(min(255, ch * 1.1) for ch in BRASS) + (255,)
-    t = (y + 55.0) / 110.0
-    return mix(tuple(min(255, ch * 1.12) for ch in BRASS_FILL), tuple(ch * 0.78 for ch in BRASS_FILL), t) + (255,)
+    """選択中のスロット: 上が明るい真鍮の輪 3 px、内側に細い線、縁が少し温かい暗い地"""
+    y = py - 64.0
+    r = math.hypot(px - 64.0, y)
+    if r > 62.5:
+        return CLEAR
+    if r > 59.5:
+        return mix((255, 232, 180), BRASS, smoothstep((y + 62.0) / 110.0)) + (255,)
+    if 55.4 < r < 56.4:
+        return BRASS + (150,)
+    return mix((12, 10, 9), (200, 150, 70), smoothstep((r - 34.0) / 26.0) * 0.22) + (222,)
 
 
 def glow_shade(px, py):
-    """中心から外へ薄くなる光(縁の近くでいったん少し明るい輪)"""
+    """丸の縁で一番明るく、外へ消える光(内側は丸に隠れるので薄くする)"""
     r = math.hypot(px - 64.0, py - 64.0) / 64.0
     if r >= 1.0:
-        return (0, 0, 0, 0)
-    a = (1.0 - r) ** 1.6 + 0.35 * math.exp(-((r - 0.62) / 0.08) ** 2)
-    return WHITE + (min(255, a * 255),)
+        return CLEAR
+    a = smoothstep((r - 0.45) / 0.17) if r < GLOW_PEAK else (1.0 - (r - GLOW_PEAK) / (1.0 - GLOW_PEAK)) ** 2.4
+    return WHITE + (255 * a,)
 
 
 def marker_shade(px, py):
-    """下を指す三角(頂点 (24, 28)、上辺 y = 4)。暗い縁 2 px と、上が明るい真鍮"""
-    # 三角の内側への距離
-    ax, ay, bx, by, cx, cy = 4.0, 4.0, 44.0, 4.0, 24.0, 28.0
-
-    def side(x0, y0, x1, y1):
-        nx, ny = y1 - y0, -(x1 - x0)
-        ln = math.hypot(nx, ny)
-        return ((px - x0) * nx + (py - y0) * ny) / ln
-
-    d = min(-side(ax, ay, bx, by), -side(bx, by, cx, cy), -side(cx, cy, ax, ay))
-    if d < 0:
-        return (0, 0, 0, 0)
-    if d < 2.0:
-        return GAP + (255,)
-    t = (py - 4.0) / 24.0
-    return mix(tuple(min(255, ch * 1.25) for ch in BRASS), tuple(ch * 0.8 for ch in BRASS), t) + (255,)
+    """下を指す細い山形(頂点 (24, 22))。両端へ消える"""
+    x = abs(px - 24.0)
+    d = py - 22.0 + x * 0.8
+    if x > 17.0 or d < -3.4 or d > 0.0:
+        return CLEAR
+    return mix(BRASS_LIGHT, BRASS, x / 17.0) + (255 * (1.0 - smoothstep((x - 9.0) / 8.0)),)
 
 
 def disc_shade(px, py):
@@ -117,6 +101,7 @@ def disc_shade(px, py):
 
 def main():
     write_png(os.path.join(UI_DIR, "md_wheel_ring.png"), RING_SIZE, RING_SIZE, ring_shade)
+    write_png(os.path.join(UI_DIR, "md_slot_ring.png"), 128, 128, slot_ring_shade)
     write_png(os.path.join(UI_DIR, "md_slot_sel.png"), 128, 128, slot_sel_shade)
     write_png(os.path.join(UI_DIR, "md_slot_glow.png"), 128, 128, glow_shade)
     write_png(os.path.join(UI_DIR, "md_wheel_marker.png"), 48, 32, marker_shade)
