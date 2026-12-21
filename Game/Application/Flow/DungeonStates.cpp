@@ -110,12 +110,15 @@ namespace app
 			static const char* MAGIC_TABLE_PATH     = "Assets/MagicDungeon/Data/Magic.json";
 			static const char* ATTRIBUTE_TABLE_PATH = "Assets/MagicDungeon/Data/Attribute.json";
 
-			/** 画面下の案内(04 §2。キーは 01 §1 の割り当て) */
-			static const char* PROMPT_OPEN_CHEST = "[Space / R2] 長押しで開ける";
-			static const char* PROMPT_STAIRS     = "[Space] 降りる";
+			/** 宝箱・階段の頭上の操作ガイドの動作名(11 §14。ボタンの絵は GameAction から引く) */
+			static const char* PROMPT_OPEN_CHEST = "長押しで開ける";
+			static const char* PROMPT_STAIRS     = "降りる";
 
-			/** 長押しゲージを置く高さ: 宝箱の位置からの上向きのずれ [m](10 §4) */
+			/** 長押しゲージと頭上の操作ガイドを置く高さ: 宝箱・階段の位置からの上向きのずれ [m](10 §4) */
 			static constexpr float CHEST_GAUGE_HEIGHT = 1.2f;
+
+			/** 階段の頭上の操作ガイドを置く高さ [m]。階段の上にはプレイヤーが立つので、頭より上に出す(11 §14) */
+			static constexpr float STAIRS_PROMPT_HEIGHT = 1.9f;
 
 			/** スティック上下をカーソル移動として拾うしきい値 */
 			static constexpr float STICK_EDGE = 0.5f;
@@ -303,19 +306,25 @@ namespace app
 					hud.SetSlots(slots, magicInventory->inventory.selectedSlot);
 				}
 
-				// 画面下の案内。InteractSystem と同じ条件(ecs::FindInteractTarget)で、調べる入力が何に効くかを出す。
+				// 頭上の操作ガイド。InteractSystem と同じ条件(ecs::FindInteractTarget)で、調べる入力が何に効くかを、対象の上に出す(11 §14)。
 				const char*           prompt         = "";
+				GameAction            promptAction   = GameAction::Confirm;
+				aq::math::Vector3     promptPosition = { 0.0f, 0.0f, 0.0f };
 				aq::ecs::EntityHandle gaugeChest;
 				if (const auto* transform = context.GetComponent<aq::ecs::TransformComponent>(session.playerHandle)) {
 					const ecs::InteractQuery query = ecs::FindInteractTarget(session, transform->position.x, transform->position.z);
 					if (query.target == ecs::InteractTarget::Chest) {
-						prompt     = PROMPT_OPEN_CHEST;
-						gaugeChest = query.chest;
+						prompt       = PROMPT_OPEN_CHEST;
+						promptAction = GameAction::OpenChest;
+						gaugeChest   = query.chest;
 					} else if (query.target == ecs::InteractTarget::Stairs) {
-						prompt = PROMPT_STAIRS;
+						prompt       = PROMPT_STAIRS;
+						promptAction = GameAction::Confirm;
 					}
+					promptPosition    = query.position;
+					promptPosition.y += (query.target == ecs::InteractTarget::Stairs) ? STAIRS_PROMPT_HEIGHT : CHEST_GAUGE_HEIGHT;
 				}
-				hud.SetPrompt(prompt);
+				bool promptVisible = false;
 
 				HudFloatingText texts[HUD_FLOATING_TEXT_COUNT];
 				int32_t             count = 0;
@@ -327,7 +336,17 @@ namespace app
 					aq::Camera camera = *mainCamera;
 					camera.Update();
 
-					// 宝箱の長押しゲージ。数えている宝箱が、今届いている宝箱のときだけ出す(InteractSystem の状態を読むだけ)。
+					// 頭上の操作ガイド。メニューを開いている間(paused)は出さない。
+					if (!paused && prompt[0] != '\0') {
+						float u = 0.0f;
+						float v = 0.0f;
+						if (ProjectToViewport(camera, promptPosition, u, v)) {
+							hud.SetActionPrompt(true, u, v, promptAction, prompt);
+							promptVisible = true;
+						}
+					}
+
+					// 宝箱の長押しゲージ(操作ガイドのボタンの周りに重なる)。数えている宝箱が、今届いている宝箱のときだけ出す(InteractSystem の状態を読むだけ)。
 					const auto* interact = context.GetComponent<ecs::InteractComponent>(session.playerHandle);
 					if (!paused && interact != nullptr && context.IsValid(gaugeChest)
 					    && interact->chestHoldTime > 0.0f && interact->chestHoldTarget == gaugeChest) {
@@ -358,6 +377,7 @@ namespace app
 				}
 				hud.SetFloatingTexts(texts, count);
 				if (!gaugeVisible) { hud.SetChestGauge(false, 0.0f, 0.0f, 0.0f); }
+				if (!promptVisible) { hud.SetActionPrompt(false, 0.0f, 0.0f, GameAction::Confirm, ""); }
 			}
 		}
 

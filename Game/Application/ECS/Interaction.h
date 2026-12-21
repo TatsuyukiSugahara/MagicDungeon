@@ -25,6 +25,7 @@ namespace app
 			{
 				InteractTarget        target = InteractTarget::None;
 				aq::ecs::EntityHandle chest;   // target が Chest のときの宝箱
+				aq::math::Vector3     position = { 0.0f, 0.0f, 0.0f };   // 対象(宝箱・階段)の位置。HUD の操作ガイドを頭上に出すため(11 §14)
 			};
 
 

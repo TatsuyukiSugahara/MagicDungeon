@@ -21,9 +21,8 @@ namespace app
 			constexpr float KEYCAP_PAD   = 30.0f;    // キーキャップの文字の左右の余白の合計
 			constexpr float KEY_FONT     = 26.0f;
 			constexpr float LABEL_FONT   = 34.0f;
-			constexpr float LABEL_GAP    = 12.0f;    // ボタンと動作名の間
 			constexpr float ENTRY_GAP    = 44.0f;    // 項目と項目の間
-			constexpr float PAD_CELL_COUNT = 5.0f;   // md_buttons.png のマスの数
+			constexpr float PAD_CELL_COUNT = 6.0f;   // md_buttons.png のマスの数
 
 			/** GameAction ごとの絵(パッドは md_buttons.png の列。キーボードはキーの名前。GameInput.cpp の割り当てと同じ) */
 			struct GlyphInfo
@@ -39,6 +38,7 @@ namespace app
 				{ GameAction::Attack,    2, "Enter" },   // パッド X
 				{ GameAction::MagicMenu, 3, "Tab"   },   // パッド Y
 				{ GameAction::Menu,      4, "Esc"   },   // パッド Start(メニューの絵)
+				{ GameAction::OpenChest, 5, "Space" },   // パッド R2(L2 でもよいが、絵は R2。10 §2.1)
 			};
 
 			const GlyphInfo* FindGlyph(const GameAction action)
@@ -75,9 +75,74 @@ namespace app
 			void SetText(aq::ui::UIObject* object, const char* content)
 			{
 				if (!object) { return; }
-				if (auto* text = object->GetComponent<aq::ui::UITextComponent>()) { text->content = content; }
+				if (auto* text = object->GetComponent<aq::ui::UITextComponent>()) {
+					if (text->content != content) { text->content = content; }
+				}
 			}
+
+			void Hide(aq::ui::UIObject* object) { SetBox(object, false, 0.0f, 0.0f, 0.0f, 0.0f); }
 		}
+
+
+		float PromptGlyphWidth(const GameAction action, const bool pad)
+		{
+			if (pad) { return GLYPH_SIZE; }
+			const GlyphInfo* info  = FindGlyph(action);
+			const float      width = EstimateWidth(info ? info->keyName : "", KEY_FONT) + KEYCAP_PAD;
+			return (width > GLYPH_SIZE) ? width : GLYPH_SIZE;
+		}
+
+
+		float PromptLabelWidth(const char* label)
+		{
+			return EstimateWidth(label, LABEL_FONT) + 8.0f;
+		}
+
+
+		void PlacePromptGlyph(const PromptParts& parts, const GameAction action, const bool pad, const float centerX, const float centerY)
+		{
+			const GlyphInfo* info = FindGlyph(action);
+			if (pad) {
+				SetBox(parts.glyph, info != nullptr, centerX, centerY, GLYPH_SIZE, GLYPH_SIZE);
+				Hide(parts.keycap);
+				Hide(parts.keyText);
+				if (info && parts.glyph) {
+					if (auto* image = parts.glyph->GetComponent<aq::ui::UIImageComponent>()) {
+						const float w = 1.0f / PAD_CELL_COUNT;
+						image->uvRect = { w * static_cast<float>(info->padCell), 0.0f, w, 1.0f };
+					}
+				}
+				return;
+			}
+
+			const float width = PromptGlyphWidth(action, false);
+			Hide(parts.glyph);
+			SetBox(parts.keycap, info != nullptr, centerX, centerY, width, GLYPH_SIZE);
+			SetBox(parts.keyText, info != nullptr, centerX, centerY - 2.0f, width, GLYPH_SIZE);
+			SetText(parts.keyText, info ? info->keyName : "");
+		}
+
+
+		void PlacePromptLabel(const PromptParts& parts, const char* label, const float left, const float centerY)
+		{
+			const float width = PromptLabelWidth(label);
+			SetBox(parts.label, true, left + width * 0.5f, centerY, width, 50.0f);
+			SetText(parts.label, label);
+		}
+
+
+		void HidePrompt(const PromptParts& parts)
+		{
+			Hide(parts.glyph);
+			Hide(parts.keycap);
+			Hide(parts.keyText);
+			Hide(parts.label);
+		}
+
+
+		/************************************/
+
+
 
 
 		void PromptedScreen::OnEnter()
@@ -125,46 +190,22 @@ namespace app
 			dirty_    = false;
 			shownPad_ = GameInput::Get().IsPadLastUsed();
 
+			// 右の項目から順に、右端から左へ詰めて置く
 			float right = RIGHT_EDGE;
 			for (int32_t i = PROMPT_MAX - 1; i >= 0; --i) {
-				Slot& slot = slots_[i];
+				const PromptParts& parts = slots_[i];
 				if (static_cast<uint32_t>(i) >= count_) {
-					SetBox(slot.glyph, false, 0, 0, 0, 0);
-					SetBox(slot.keycap, false, 0, 0, 0, 0);
-					SetBox(slot.keyText, false, 0, 0, 0, 0);
-					SetBox(slot.label, false, 0, 0, 0, 0);
+					HidePrompt(parts);
 					continue;
 				}
 
-				const PromptEntry& entry = entries_[i];
-				const GlyphInfo*   info  = FindGlyph(entry.action);
+				const PromptEntry& entry      = entries_[i];
+				const float        labelWidth = PromptLabelWidth(entry.label);
+				const float        glyphWidth = PromptGlyphWidth(entry.action, shownPad_);
 
-				const float labelWidth = EstimateWidth(entry.label, LABEL_FONT) + 8.0f;
-				SetBox(slot.label, true, right - labelWidth * 0.5f, CENTER_Y, labelWidth, 50.0f);
-				SetText(slot.label, entry.label);
-				right -= labelWidth + LABEL_GAP;
-
-				float glyphWidth = GLYPH_SIZE;
-				if (shownPad_) {
-					glyphWidth = GLYPH_SIZE;
-					SetBox(slot.glyph, info != nullptr, right - glyphWidth * 0.5f, CENTER_Y, GLYPH_SIZE, GLYPH_SIZE);
-					SetBox(slot.keycap, false, 0, 0, 0, 0);
-					SetBox(slot.keyText, false, 0, 0, 0, 0);
-					if (info && slot.glyph) {
-						if (auto* image = slot.glyph->GetComponent<aq::ui::UIImageComponent>()) {
-							const float w = 1.0f / PAD_CELL_COUNT;
-							image->uvRect = { w * static_cast<float>(info->padCell), 0.0f, w, 1.0f };
-						}
-					}
-				} else {
-					const char* keyName = info ? info->keyName : "";
-					const float textWidth = EstimateWidth(keyName, KEY_FONT);
-					glyphWidth = textWidth + KEYCAP_PAD > GLYPH_SIZE ? textWidth + KEYCAP_PAD : GLYPH_SIZE;
-					SetBox(slot.glyph, false, 0, 0, 0, 0);
-					SetBox(slot.keycap, info != nullptr, right - glyphWidth * 0.5f, CENTER_Y, glyphWidth, GLYPH_SIZE);
-					SetBox(slot.keyText, info != nullptr, right - glyphWidth * 0.5f, CENTER_Y - 2.0f, glyphWidth, GLYPH_SIZE);
-					SetText(slot.keyText, keyName);
-				}
+				PlacePromptLabel(parts, entry.label, right - labelWidth, CENTER_Y);
+				right -= labelWidth + PROMPT_LABEL_GAP;
+				PlacePromptGlyph(parts, entry.action, shownPad_, right - glyphWidth * 0.5f, CENTER_Y);
 				right -= glyphWidth + ENTRY_GAP;
 			}
 		}

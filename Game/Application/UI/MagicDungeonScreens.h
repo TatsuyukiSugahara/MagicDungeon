@@ -129,11 +129,11 @@ namespace app
 		/**
 		 * インゲームの画面(04 §2。見た目は 11 §4)。Lv・HP / MP / 経験値の波ゲージ(数字もラベルも出さない)・スロット欄・
 		 * 画面下の案内・通知欄・敵の頭上の文字・操作説明。
-		 * 値は InGameState から SetHud / SetSlots / SetPrompt / SetNotifications / SetFloatingTexts で受け取り、
+		 * 値は InGameState から SetHud / SetSlots / SetActionPrompt / SetNotifications / SetFloatingTexts で受け取り、
 		 * Tick で波ゲージの時間と遅れて減る分を進める(画面クラスは ECS を読まない。02 §7)。
 		 * 要素の名前(レイアウト JSON): LevelText(レベルの数字)、HpBarFill・MpBarFill・ExpBarFill(波ゲージ)、
 		 * スロット i(0〜2)ごとに SlotFrame{i}(選んでいない枠。属性色を掛ける)・SlotFrameSel{i}(選択中の枠)・
-		 * SlotName{i}・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)、Prompt(画面下の案内)、
+		 * SlotName{i}・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)、ActGlyph / ActKeycap / ActKeyText / ActLabel(宝箱・階段の頭上の操作ガイド。11 §14)、
 		 * Notice0〜Notice2、Float0〜Float15、ChestGaugeBack・ChestGauge(宝箱の長押しの円形ゲージ。下地と進み。10 §2.3)
 		 */
 		class HudScreen : public aq::ui::UIScreen
@@ -184,9 +184,8 @@ namespace app
 			int32_t     shownSlotIcons_[HUD_SLOT_COUNT] = { -2, -2, -2 };   // 出しているアイコンの番号(-1 は隠している、-2 は未設定)
 			int32_t     shownSlotCooldownTenths_[HUD_SLOT_COUNT] = { -1, -1, -1 };
 
-			/** 画面下の案内(「[Space] 開ける」など)と、出している文字 */
-			aq::ui::UIObject* promptText_ = nullptr;
-			std::string       shownPrompt_;
+			/** 宝箱・階段の頭上の操作ガイド(「(A) 降りる」など。11 §14) */
+			PromptParts actionPrompt_;
 
 			/** 宝箱の長押しゲージ(下地と進み。進みは UICircleGaugeComponent の fillAmount を書く) */
 			aq::ui::UIObject* chestGaugeBack_ = nullptr;
@@ -232,8 +231,11 @@ namespace app
 			 */
 			void SetSlots(const HudSlot* slots, const int32_t selectedSlot);
 
-			/** 画面下の案内を出す。空文字なら隠す */
-			void SetPrompt(const char* text);
+			/**
+			 * 宝箱・階段の頭上の操作ガイドを出す / 隠す(11 §14)。(u, v) は画面の割合(左上 (0, 0)・右下 (1, 1))で、ボタンの絵の中心。
+			 * 絵は最後に使った入力(パッドの丸ボタンかキーキャップ)で、動作名は絵の右に置く。visible が false なら隠す
+			 */
+			void SetActionPrompt(const bool visible, const float u, const float v, const GameAction action, const char* label);
 
 			/**
 			 * 通知欄を更新する。lines は古い順に count 行(HUD_NOTIFICATION_COUNT まで)。

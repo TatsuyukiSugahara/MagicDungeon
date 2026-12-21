@@ -1,11 +1,11 @@
 {
-    "name": "UI 確認用(クリア。魔法 6 種を持ち、隣の階段で Space)",
+    "name": "UI 確認用(クリア。魔法 6 種を持ち、隣の階段で Space。階段の 2 マス先に宝箱)",
     "tileSize": 2.0,
     "wallHeight": 5.0,
     "map": [
         "##########",
         "#........#",
-        "#SG......#",
+        "#SG.a....#",
         "#........#",
         "##########"
     ],
@@ -21,7 +21,9 @@
         }
     ],
     "doors": [],
-    "chests": [],
+    "chests": [
+        { "id": "a", "magic": "FireBall" }
+    ],
     "enemies": [],
     "startMagics": [
         "FireBall",

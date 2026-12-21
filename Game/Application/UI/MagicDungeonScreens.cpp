@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "MagicDungeonScreens.h"
+#include "GameInput.h"
 #include "UI/UIObject.h"
 #include "UI/Component/UICanvasComponent.h"
 #include "UI/Component/UICircleGaugeComponent.h"
@@ -152,7 +153,10 @@ namespace app
 			hpBarFill_   = Resolve(FindHandle("HpBarFill"));
 			mpBarFill_   = Resolve(FindHandle("MpBarFill"));
 			expBarFill_  = Resolve(FindHandle("ExpBarFill"));
-			promptText_  = Resolve(FindHandle("Prompt"));
+			actionPrompt_.glyph   = Resolve(FindHandle("ActGlyph"));
+			actionPrompt_.keycap  = Resolve(FindHandle("ActKeycap"));
+			actionPrompt_.keyText = Resolve(FindHandle("ActKeyText"));
+			actionPrompt_.label   = Resolve(FindHandle("ActLabel"));
 			chestGaugeBack_ = Resolve(FindHandle("ChestGaugeBack"));
 			chestGauge_     = Resolve(FindHandle("ChestGauge"));
 			shownLevel_  = -1;
@@ -161,7 +165,6 @@ namespace app
 			expGauge_    = TrailGauge();
 			hasStatus_   = false;
 			gaugeTime_   = 0.0f;
-			shownPrompt_.clear();
 
 			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 				const std::string index = std::to_string(i);
@@ -196,7 +199,7 @@ namespace app
 			// 入場時は頭上の文字・通知・案内を出さない。
 			SetFloatingTexts(nullptr, 0);
 			SetNotifications(nullptr, 0);
-			SetPrompt("");
+			SetActionPrompt(false, 0.0f, 0.0f, GameAction::Confirm, "");
 			SetChestGauge(false, 0.0f, 0.0f, 0.0f);
 		}
 
@@ -354,22 +357,20 @@ namespace app
 		}
 
 
-		void HudScreen::SetPrompt(const char* text)
+		void HudScreen::SetActionPrompt(const bool visible, const float u, const float v, const GameAction action, const char* label)
 		{
-			if (!promptText_) { return; }
-
-			const bool show = (text != nullptr && text[0] != '\0');
-			if (auto* transform = promptText_->GetComponent<aq::ui::UITransformComponent>()) {
-				transform->active = show;
+			if (!visible) {
+				HidePrompt(actionPrompt_);
+				return;
 			}
-			if (!show) { return; }
 
-			if (shownPrompt_ != text) {
-				if (auto* component = promptText_->GetComponent<aq::ui::UITextComponent>()) {
-					component->content = text;
-				}
-				shownPrompt_ = text;
-			}
+			// 要素は画面の中央を基点にしている(SetFloatingTexts と同じ)ので、中央からのずれで置く。
+			const bool  pad = GameInput::Get().IsPadLastUsed();
+			const float x   = (u - 0.5f) * canvasSize_.x;
+			const float y   = (v - 0.5f) * canvasSize_.y;
+			PlacePromptGlyph(actionPrompt_, action, pad, x, y);
+			// 動作名は、宝箱の長押しゲージの輪(絵より片側 14 px 大きい)にかからない位置から置く。
+			PlacePromptLabel(actionPrompt_, label, x + PromptGlyphWidth(action, pad) * 0.5f + 14.0f + PROMPT_LABEL_GAP, y);
 		}
 
 
@@ -438,6 +439,10 @@ namespace app
 
 		void HudScreen::SetChestGauge(const bool visible, const float u, const float v, const float fill)
 		{
+			// 輪は操作ガイドのボタンの絵(丸ボタンかキーキャップ)を囲む大きさにする(11 §14)。
+			const float glyphWidth = PromptGlyphWidth(GameAction::OpenChest, GameInput::Get().IsPadLastUsed());
+			const float ringSize   = (glyphWidth + 28.0f > 84.0f) ? glyphWidth + 28.0f : 84.0f;
+
 			aq::ui::UIObject* objects[2] = { chestGaugeBack_, chestGauge_ };
 			for (aq::ui::UIObject* object : objects) {
 				if (!object) { continue; }
@@ -451,6 +456,7 @@ namespace app
 				// 要素は画面の中央を基点にしている(レイアウト JSON のアンカーが既定の中央)ので、中央からのずれで置く(SetFloatingTexts と同じ)。
 				transform->localPosition.x = (u - 0.5f) * canvasSize_.x;
 				transform->localPosition.y = (v - 0.5f) * canvasSize_.y;
+				transform->sizeDelta       = { ringSize, ringSize };
 			}
 
 			if (chestGauge_) {

@@ -16,6 +16,35 @@ namespace app
 		};
 
 
+		/** 操作ガイドの 1 項目を作る要素(丸ボタン・キーキャップ・キーの文字・動作名)。どれかが nullptr でもよい */
+		struct PromptParts
+		{
+			aq::ui::UIObject* glyph   = nullptr;
+			aq::ui::UIObject* keycap  = nullptr;
+			aq::ui::UIObject* keyText = nullptr;
+			aq::ui::UIObject* label   = nullptr;
+		};
+
+
+		/** ボタンの絵の幅(パッドは丸ボタン、キーボードはキーの名前に合わせたキーキャップ)。キャンバスの px */
+		float PromptGlyphWidth(GameAction action, bool pad);
+
+		/** 動作名の幅の見積もり(文字数から。測れないため)。キャンバスの px */
+		float PromptLabelWidth(const char* label);
+
+		/** ボタンの絵を、中心 (centerX, centerY) に置く(使わない方の絵は隠す) */
+		void PlacePromptGlyph(const PromptParts& parts, GameAction action, bool pad, float centerX, float centerY);
+
+		/** 動作名を、左端 left・中心の高さ centerY に置く */
+		void PlacePromptLabel(const PromptParts& parts, const char* label, float left, float centerY);
+
+		/** 1 項目の要素をすべて隠す */
+		void HidePrompt(const PromptParts& parts);
+
+		/** ボタンの絵と動作名の間 [px] */
+		static constexpr float PROMPT_LABEL_GAP = 12.0f;
+
+
 		/** 操作ガイドの同時に出せる項目の数(レイアウト JSON の PGlyph / PKeycap / PKeyText / PLabel の 0〜2) */
 		static constexpr int32_t PROMPT_MAX = 3;
 
@@ -29,15 +58,7 @@ namespace app
 		class PromptedScreen : public aq::ui::UIScreen
 		{
 		private:
-			struct Slot
-			{
-				aq::ui::UIObject* glyph   = nullptr;
-				aq::ui::UIObject* keycap  = nullptr;
-				aq::ui::UIObject* keyText = nullptr;
-				aq::ui::UIObject* label   = nullptr;
-			};
-
-			Slot        slots_[PROMPT_MAX];
+			PromptParts slots_[PROMPT_MAX];
 			PromptEntry entries_[PROMPT_MAX];
 			uint32_t    count_    = 0;
 			bool        shownPad_ = false;

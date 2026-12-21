@@ -136,6 +136,7 @@ namespace app
 						nearestDistSq = distSq;
 						foundChest    = true;
 						query.chest   = entity.GetHandle();
+						query.position = transform->position;
 					});
 				if (foundChest) {
 					query.target = InteractTarget::Chest;
@@ -151,7 +152,10 @@ namespace app
 					{
 						const int32_t cellX = static_cast<int32_t>(std::floor(transform->position.x / tileSize));
 						const int32_t cellZ = static_cast<int32_t>(std::floor(transform->position.z / tileSize));
-						if (cellX == playerCellX && cellZ == playerCellZ) { onStairs = true; }
+						if (cellX == playerCellX && cellZ == playerCellZ) {
+							onStairs       = true;
+							query.position = transform->position;
+						}
 					});
 				if (onStairs) {
 					query.target = InteractTarget::Stairs;
