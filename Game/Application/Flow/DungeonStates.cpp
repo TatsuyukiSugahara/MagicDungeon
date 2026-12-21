@@ -395,6 +395,10 @@ namespace app
 
 		void TitleState::OnUpdate(DungeonFlow& flow, const float /*dt*/)
 		{
+			// 画面の入りを始める(11 §16.4.4)。Replace の反映待ち・終了確認の間は Top が別の画面なので、Top がタイトルのフレームに毎回呼ぶ
+			// (SetReady は 2 回目以降何もしない)。3D はまだ無い(T1)。
+			if (auto* title = dynamic_cast<TitleScreen*>(aq::ui::UIContext::Get().Screens().Top())) { title->SetReady(false); }
+
 			// ゲーム終了の確認を扱ったフレームは、決定入力でゲームを始めない(「いいえ」を決めた Confirm など。11 §6.1)。
 			if (quitConfirm_.Update(true, nullptr)) { return; }
 

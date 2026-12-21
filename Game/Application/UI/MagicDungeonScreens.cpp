@@ -92,6 +92,27 @@ namespace app
 			static const aq::math::Vector4 QUIT_TEXT_COLOR          = { 0.92f, 0.88f, 0.80f, 1.0f };
 			static const aq::math::Vector4 QUIT_TEXT_SELECTED_COLOR = { 0.10f, 0.08f, 0.06f, 1.0f };
 
+			/** タイトルの Dim の不透明度(11 §16.3): 3D があるとき・無いとき */
+			static constexpr float TITLE_DIM_WITH_3D    = 0.0f;
+			static constexpr float TITLE_DIM_WITHOUT_3D = 0.55f;
+
+			/** タイトルの入り(11 §16.3): 暗転が明ける秒数、ロゴが出始めるまでの秒数・出きるまでの秒数・下からずれる量 [px] */
+			static constexpr float TITLE_FADE_IN_SECONDS   = 0.8f;
+			static constexpr float TITLE_LOGO_DELAY        = 0.3f;
+			static constexpr float TITLE_LOGO_SECONDS      = 1.0f;
+			static constexpr float TITLE_LOGO_RISE         = 12.0f;
+
+			/** 「PRESS START」の明滅: 出始めてから明るくなるまでの秒数、不透明度の下限・上限、周期 [秒] */
+			static constexpr float TITLE_PRESS_APPEAR_SECONDS = 0.6f;
+			static constexpr float TITLE_PRESS_ALPHA_MIN      = 0.35f;
+			static constexpr float TITLE_PRESS_ALPHA_MAX      = 1.0f;
+			static constexpr float TITLE_PRESS_PERIOD         = 2.4f;
+
+			/** 開始の演出: 「PRESS START」を大きくする秒数・倍率と、暗転する秒数 */
+			static constexpr float TITLE_START_PULSE_SECONDS = 0.15f;
+			static constexpr float TITLE_START_PULSE_SCALE   = 1.05f;
+			static constexpr float TITLE_START_FADE_SECONDS  = 0.45f;
+
 
 			/** 割合を [0, 1] で求める。分母が 0 以下なら 0 */
 			float Ratio(const int32_t value, const int32_t maxValue)
@@ -123,6 +144,23 @@ namespace app
 					gauge->time        = time;
 				}
 			}
+
+
+			/** 画像の不透明度(color の a)を書く */
+			void SetImageAlpha(aq::ui::UIObject* object, const float alpha)
+			{
+				if (!object) { return; }
+
+				if (auto* image = object->GetComponent<aq::ui::UIImageComponent>()) { image->color.w = alpha; }
+			}
+
+
+			/** 0〜1 に収めた割合を、減速の曲線(1 − (1 − t)^3)へ直す */
+			float EaseOut(const float t)
+			{
+				const float u = 1.0f - std::clamp(t, 0.0f, 1.0f);
+				return 1.0f - u * u * u;
+			}
 		}
 
 
@@ -133,6 +171,96 @@ namespace app
 		{
 			PromptedScreen::OnEnter();
 			SetPrompts({ { GameAction::Confirm, "決定" } });
+
+			dim_   = Resolve(FindHandle("Dim"));
+			logo_  = Resolve(FindHandle("Logo"));
+			press_ = Resolve(FindHandle("Press"));
+			fade_  = Resolve(FindHandle("Fade"));
+
+			logoBaseY_ = 0.0f;
+			if (logo_) {
+				if (auto* transform = logo_->GetComponent<aq::ui::UITransformComponent>()) { logoBaseY_ = transform->localPosition.y; }
+			}
+
+			ready_         = false;
+			starting_      = false;
+			startFinished_ = false;
+			readyTime_     = 0.0f;
+			startTime_     = 0.0f;
+
+			// SetReady までは暗転したまま(11 §16.3)
+			SetImageAlpha(dim_, TITLE_DIM_WITHOUT_3D);
+			SetImageAlpha(logo_, 0.0f);
+			SetImageAlpha(press_, 0.0f);
+			SetImageAlpha(fade_, 1.0f);
+		}
+
+
+		void TitleScreen::SetReady(const bool has3D)
+		{
+			if (ready_) { return; }
+
+			ready_     = true;
+			readyTime_ = 0.0f;
+			SetImageAlpha(dim_, has3D ? TITLE_DIM_WITH_3D : TITLE_DIM_WITHOUT_3D);
+		}
+
+
+		void TitleScreen::BeginStart()
+		{
+			if (starting_) { return; }
+
+			starting_  = true;
+			startTime_ = 0.0f;
+		}
+
+
+		void TitleScreen::OnUpdate(const float dt)
+		{
+			PromptedScreen::OnUpdate(dt);
+
+			if (!ready_) { return; }
+
+			readyTime_ += dt;
+
+			// 入り: 暗転が明け、ロゴが下から浮かぶ
+			float fade = 1.0f - std::clamp(readyTime_ / TITLE_FADE_IN_SECONDS, 0.0f, 1.0f);
+
+			const float logoRate = EaseOut((readyTime_ - TITLE_LOGO_DELAY) / TITLE_LOGO_SECONDS);
+			SetImageAlpha(logo_, logoRate);
+			if (logo_) {
+				if (auto* transform = logo_->GetComponent<aq::ui::UITransformComponent>()) {
+					transform->localPosition.y = logoBaseY_ + TITLE_LOGO_RISE * (1.0f - logoRate);
+				}
+			}
+
+			// 「PRESS START」はロゴが出きってから、ゆっくり明滅する(最初は明るい側から)
+			const float pressTime = readyTime_ - (TITLE_LOGO_DELAY + TITLE_LOGO_SECONDS);
+			float pressAlpha = 0.0f;
+			if (pressTime > 0.0f) {
+				constexpr float TWO_PI = 6.28318531f;
+				const float wave   = 0.5f + 0.5f * std::cos(TWO_PI * pressTime / TITLE_PRESS_PERIOD);
+				const float appear = std::clamp(pressTime / TITLE_PRESS_APPEAR_SECONDS, 0.0f, 1.0f);
+				pressAlpha = appear * (TITLE_PRESS_ALPHA_MIN + (TITLE_PRESS_ALPHA_MAX - TITLE_PRESS_ALPHA_MIN) * wave);
+			}
+			float pressScale = 1.0f;
+
+			// 開始: 「PRESS START」を一瞬強め、暗転する
+			if (starting_) {
+				startTime_ += dt;
+				pressAlpha = 1.0f;
+				if (startTime_ < TITLE_START_PULSE_SECONDS) { pressScale = TITLE_START_PULSE_SCALE; }
+
+				const float startFade = std::clamp(startTime_ / TITLE_START_FADE_SECONDS, 0.0f, 1.0f);
+				fade = std::max(fade, startFade);
+				if (startTime_ >= TITLE_START_FADE_SECONDS) { startFinished_ = true; }
+			}
+
+			SetImageAlpha(press_, pressAlpha);
+			if (press_) {
+				if (auto* transform = press_->GetComponent<aq::ui::UITransformComponent>()) { transform->localScale = { pressScale, pressScale }; }
+			}
+			SetImageAlpha(fade_, fade);
 		}
 
 

@@ -27,12 +27,36 @@ namespace app
 
 
 		/**
-		 * タイトル画面。P0 は文字だけの仮画面で、動きは持たない
+		 * タイトル画面(11 §16.3)。ロゴ・「PRESS START」・上下の帯・最前面の暗転(Fade)。
+		 * 動きは自分の時間で進める。値を受けるだけで、入力は TitleState が読む。
+		 * 要素の名前: Dim / BandTop / BandBottom / Logo / Press / Fade(操作ガイドは PromptedScreen)
 		 */
 		class TitleScreen : public PromptedScreen
 		{
+		private:
+			aq::ui::UIObject* dim_   = nullptr;
+			aq::ui::UIObject* logo_  = nullptr;
+			aq::ui::UIObject* press_ = nullptr;
+			aq::ui::UIObject* fade_  = nullptr;
+			float logoBaseY_     = 0.0f;    // JSON に書いたロゴの y
+			bool  ready_         = false;
+			bool  starting_      = false;
+			bool  startFinished_ = false;
+			float readyTime_     = 0.0f;    // SetReady からの秒数
+			float startTime_     = 0.0f;    // BeginStart からの秒数
+
 		public:
 			void OnEnter() override;
+			void OnUpdate(float dt) override;
+
+			/** 入りの動きを始める。has3D で Dim の濃さを決める(3D があれば 0、無ければ 0.55)。2 回目以降は何もしない */
+			void SetReady(bool has3D);
+
+			/** 開始の演出(PRESS START を強め、暗転する)を始める。2 回目以降は何もしない */
+			void BeginStart();
+
+			/** 開始の演出が終わった(暗転しきった)ら true */
+			bool IsStartFinished() const { return startFinished_; }
 		};
 
 
