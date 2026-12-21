@@ -18,11 +18,11 @@
                 "transform": { "position": [0, -200, 0], "sizeDelta": [1600, 160] },
                 "text": {
                     "content": "ゲームオーバー",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonTitleRed.textstyle.json",
                     "fontSize": 110,
                     "alignH": "Center",
                     "alignV": "Middle",
-                    "color": [1.0, 0.35, 0.3, 1.0]
+                    "color": [0, 0, 0, 0]
                 }
             }
         },

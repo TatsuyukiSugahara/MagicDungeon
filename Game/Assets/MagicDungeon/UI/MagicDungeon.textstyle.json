@@ -1,6 +1,6 @@
 {
     "name": "MagicDungeon",
-    "fontPath": "Assets/Font/CorporateLogo/atlas.json",
+    "fontPath": "Assets/Font/BIZUDPGothic/atlas.json",
     "fontSize": 48.0,
     "fillColor": [1.0, 1.0, 1.0, 1.0],
     "outline": {

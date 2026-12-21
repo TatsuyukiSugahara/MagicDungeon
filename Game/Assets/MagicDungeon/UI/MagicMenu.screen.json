@@ -191,7 +191,7 @@
                 },
                 "text": {
                     "content": "スロット",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 34,
                     "alignH": "Left",
                     "alignV": "Middle",
@@ -323,7 +323,7 @@
                 },
                 "text": {
                     "content": "+",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 72,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -352,7 +352,7 @@
                 },
                 "text": {
                     "content": "1",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -484,7 +484,7 @@
                 },
                 "text": {
                     "content": "+",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 72,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -513,7 +513,7 @@
                 },
                 "text": {
                     "content": "2",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -645,7 +645,7 @@
                 },
                 "text": {
                     "content": "+",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 72,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -674,7 +674,7 @@
                 },
                 "text": {
                     "content": "3",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -738,7 +738,7 @@
                 },
                 "text": {
                     "content": "所持魔法",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 34,
                     "alignH": "Left",
                     "alignV": "Middle",
@@ -872,7 +872,7 @@
                 },
                 "text": {
                     "content": "1",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -1006,7 +1006,7 @@
                 },
                 "text": {
                     "content": "1",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -1140,7 +1140,7 @@
                 },
                 "text": {
                     "content": "1",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -1274,7 +1274,7 @@
                 },
                 "text": {
                     "content": "1",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -1408,7 +1408,7 @@
                 },
                 "text": {
                     "content": "1",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -1542,7 +1542,7 @@
                 },
                 "text": {
                     "content": "1",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -1571,7 +1571,7 @@
                 },
                 "text": {
                     "content": "",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 44,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -1600,7 +1600,7 @@
                 },
                 "text": {
                     "content": "",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 32,
                     "alignH": "Center",
                     "alignV": "Middle",
@@ -1629,7 +1629,7 @@
                 },
                 "text": {
                     "content": "",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonBody.textstyle.json",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
                     "fontSize": 28,
                     "alignH": "Center",
                     "alignV": "Middle",

@@ -1,0 +1,50 @@
+{
+    "name": "fx tmp",
+    "tileSize": 2.0,
+    "wallHeight": 3.0,
+    "map": [
+        "########",
+        "#......#",
+        "#.b....#",
+        "#.Sa...#",
+        "#.c....#",
+        "#.....G#",
+        "########"
+    ],
+    "rooms": [
+        {
+            "id": "R1",
+            "rect": [
+                1,
+                1,
+                6,
+                5
+            ]
+        }
+    ],
+    "doors": [],
+    "chests": [
+        {
+            "id": "a",
+            "magic": "WindCutter"
+        },
+        {
+            "id": "b",
+            "magic": "Thunder"
+        },
+        {
+            "id": "c",
+            "magic": "Holy"
+        }
+    ],
+    "enemies": [
+        {
+            "type": "Slime",
+            "pos": [
+                6,
+                1
+            ],
+            "room": "R1"
+        }
+    ]
+}

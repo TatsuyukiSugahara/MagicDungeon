@@ -1,6 +1,6 @@
 {
-    "name": "MagicDungeonBody",
-    "fontPath": "Assets/Font/BIZUDPGothic/atlas.json",
+    "name": "MagicDungeonTitleRed",
+    "fontPath": "Assets/Font/ZenAntique/atlas.json",
     "fontSize": 48.0,
     "fillColor": [
         1.0,
@@ -11,39 +11,39 @@
     "outline": {
         "enabled": true,
         "color": [
+            0.1,
             0.0,
             0.0,
-            0.0,
-            0.85
+            0.95
         ],
-        "width": 0.1
+        "width": 0.14
     },
     "shadow": {
-        "enabled": false,
+        "enabled": true,
         "color": [
             0.0,
             0.0,
             0.0,
-            0.0
+            0.6
         ],
         "offset": [
-            0.0,
-            0.0
+            0.04,
+            -0.06
         ],
-        "softness": 0.05
+        "softness": 0.08
     },
     "gradient": {
-        "enabled": false,
+        "enabled": true,
         "topColor": [
             1.0,
-            1.0,
-            1.0,
+            0.55,
+            0.45,
             1.0
         ],
         "bottomColor": [
-            1.0,
-            1.0,
-            1.0,
+            0.8,
+            0.12,
+            0.12,
             1.0
         ]
     }
