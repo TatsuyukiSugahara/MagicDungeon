@@ -37,6 +37,7 @@ namespace app
 			aq::ui::UIObject* dim_   = nullptr;
 			aq::ui::UIObject* logo_  = nullptr;
 			aq::ui::UIObject* press_ = nullptr;
+			aq::ui::UIObject* pressBg_ = nullptr;   // 「PRESS START」の後ろの帯(これが明滅する)
 			aq::ui::UIObject* fade_  = nullptr;
 			float logoBaseY_     = 0.0f;    // JSON に書いたロゴの y
 			bool  ready_         = false;

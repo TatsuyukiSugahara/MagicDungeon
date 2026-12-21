@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 タイトルのロゴ md_title_logo.png(1536x320)、「PRESS START」md_title_press.png(512x64)、
-画面の上下の帯 md_band_fade.png(4x256)を描く(Game/Docs/11_UI改装設計.md §16.2)。Pillow を使う。
+画面の上下の帯 md_band_fade.png(4x256)、「PRESS START」の後ろの帯 md_title_press_bg.png(1024x128)を描く(Game/Docs/11_UI改装設計.md §16.2)。Pillow を使う。
 
   uv run --with pillow python Game/Tools/GenerateTitleLogo.py
   (uv が無ければ、Pillow を入れた Python で python Game/Tools/GenerateTitleLogo.py)
@@ -45,6 +45,13 @@ PRESS_CAP = 34              # 文字の高さ [px]
 PRESS_COLOR = (236, 230, 218)
 
 BAND_TOP_ALPHA = 0.85
+
+PRESS_BG_W, PRESS_BG_H = 1024, 128
+PRESS_BG_ALPHA = 0.78       # 中央の黒の不透明度
+PRESS_BG_FLAT = 0.30        # 横方向で不透明なまま保つ幅(半幅に対する割合)
+PRESS_BG_LINE_DY = 52       # 中央から上下の細い線までの距離 [px]
+PRESS_BG_LINE_RATIO = 0.62  # 線の幅(画像の幅に対する割合)
+PRESS_BG_LINE_ALPHA = 0.75
 
 
 def load_font(size, weight):
@@ -180,6 +187,41 @@ def make_band():
     return image
 
 
+def smoothstep(t):
+    t = min(1.0, max(0.0, t))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def make_press_bg():
+    """「PRESS START」の後ろの帯: 中央が濃く、左右と上下へ消える黒に、両端へ消える真鍮の細い線を上下に引く"""
+    w, h = PRESS_BG_W, PRESS_BG_H
+    cx, cy = w / 2.0, h / 2.0
+    image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+
+    # 黒の帯(横と縦の減衰の積)
+    for y in range(h):
+        v = abs(y + 0.5 - cy) / cy
+        vfade = 1.0 - smoothstep((v - 0.35) / 0.65)
+        for x in range(w):
+            u = abs(x + 0.5 - cx) / cx
+            hfade = 1.0 - smoothstep((u - PRESS_BG_FLAT) / (1.0 - PRESS_BG_FLAT))
+            image.putpixel((x, y), (0, 0, 0, round(255 * PRESS_BG_ALPHA * hfade * vfade)))
+
+    # 上下の細い線(両端へ透明に消える)
+    line = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    half = w * PRESS_BG_LINE_RATIO / 2.0
+    for x in range(w):
+        d = abs(x + 0.5 - cx)
+        if d > half:
+            continue
+        t = d / half
+        alpha = round(255 * PRESS_BG_LINE_ALPHA * (1.0 - t * t))
+        for y in (round(cy - PRESS_BG_LINE_DY), round(cy + PRESS_BG_LINE_DY) - 1):
+            line.putpixel((x, y), BRASS + (alpha,))
+    image.alpha_composite(line)
+    return image
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -193,6 +235,9 @@ def main():
 
     make_band().save(os.path.join(OUT_DIR, "md_band_fade.png"), optimize=False)
     print("md_band_fade.png")
+
+    make_press_bg().save(os.path.join(OUT_DIR, "md_title_press_bg.png"), optimize=False)
+    print("md_title_press_bg.png")
 
 
 if __name__ == "__main__":

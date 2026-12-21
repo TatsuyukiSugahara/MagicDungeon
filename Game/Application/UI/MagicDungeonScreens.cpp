@@ -102,10 +102,10 @@ namespace app
 			static constexpr float TITLE_LOGO_SECONDS      = 1.0f;
 			static constexpr float TITLE_LOGO_RISE         = 12.0f;
 
-			/** 「PRESS START」の明滅: 出始めてから明るくなるまでの秒数、不透明度の下限・上限、周期 [秒] */
+			/** 「PRESS START」: 出始めてから出きるまでの秒数。文字は出たら消えず、後ろの帯の不透明度が下限〜上限を周期 [秒] で明滅する */
 			static constexpr float TITLE_PRESS_APPEAR_SECONDS = 0.6f;
-			static constexpr float TITLE_PRESS_ALPHA_MIN      = 0.35f;
-			static constexpr float TITLE_PRESS_ALPHA_MAX      = 1.0f;
+			static constexpr float TITLE_PRESS_BG_ALPHA_MIN   = 0.15f;
+			static constexpr float TITLE_PRESS_BG_ALPHA_MAX   = 1.0f;
 			static constexpr float TITLE_PRESS_PERIOD         = 2.4f;
 
 			/** 開始の演出: 「PRESS START」を大きくする秒数・倍率と、暗転する秒数 */
@@ -175,6 +175,7 @@ namespace app
 			dim_   = Resolve(FindHandle("Dim"));
 			logo_  = Resolve(FindHandle("Logo"));
 			press_ = Resolve(FindHandle("Press"));
+			pressBg_ = Resolve(FindHandle("PressBg"));
 			fade_  = Resolve(FindHandle("Fade"));
 
 			logoBaseY_ = 0.0f;
@@ -192,6 +193,7 @@ namespace app
 			SetImageAlpha(dim_, TITLE_DIM_WITHOUT_3D);
 			SetImageAlpha(logo_, 0.0f);
 			SetImageAlpha(press_, 0.0f);
+			SetImageAlpha(pressBg_, 0.0f);
 			SetImageAlpha(fade_, 1.0f);
 		}
 
@@ -234,21 +236,24 @@ namespace app
 				}
 			}
 
-			// 「PRESS START」はロゴが出きってから、ゆっくり明滅する(最初は明るい側から)
+			// 「PRESS START」はロゴが出きってから出る。文字は消さず、後ろの帯がゆっくり明滅する(最初は濃い側から)
 			const float pressTime = readyTime_ - (TITLE_LOGO_DELAY + TITLE_LOGO_SECONDS);
-			float pressAlpha = 0.0f;
+			float pressAlpha   = 0.0f;
+			float pressBgAlpha = 0.0f;
 			if (pressTime > 0.0f) {
 				constexpr float TWO_PI = 6.28318531f;
 				const float wave   = 0.5f + 0.5f * std::cos(TWO_PI * pressTime / TITLE_PRESS_PERIOD);
 				const float appear = std::clamp(pressTime / TITLE_PRESS_APPEAR_SECONDS, 0.0f, 1.0f);
-				pressAlpha = appear * (TITLE_PRESS_ALPHA_MIN + (TITLE_PRESS_ALPHA_MAX - TITLE_PRESS_ALPHA_MIN) * wave);
+				pressAlpha   = appear;
+				pressBgAlpha = appear * (TITLE_PRESS_BG_ALPHA_MIN + (TITLE_PRESS_BG_ALPHA_MAX - TITLE_PRESS_BG_ALPHA_MIN) * wave);
 			}
 			float pressScale = 1.0f;
 
 			// 開始: 「PRESS START」を一瞬強め、暗転する
 			if (starting_) {
 				startTime_ += dt;
-				pressAlpha = 1.0f;
+				pressAlpha   = 1.0f;
+				pressBgAlpha = 1.0f;
 				if (startTime_ < TITLE_START_PULSE_SECONDS) { pressScale = TITLE_START_PULSE_SCALE; }
 
 				const float startFade = std::clamp(startTime_ / TITLE_START_FADE_SECONDS, 0.0f, 1.0f);
@@ -257,8 +262,10 @@ namespace app
 			}
 
 			SetImageAlpha(press_, pressAlpha);
-			if (press_) {
-				if (auto* transform = press_->GetComponent<aq::ui::UITransformComponent>()) { transform->localScale = { pressScale, pressScale }; }
+			SetImageAlpha(pressBg_, pressBgAlpha);
+			for (aq::ui::UIObject* object : { press_, pressBg_ }) {
+				if (!object) { continue; }
+				if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) { transform->localScale = { pressScale, pressScale }; }
 			}
 			SetImageAlpha(fade_, fade);
 		}
