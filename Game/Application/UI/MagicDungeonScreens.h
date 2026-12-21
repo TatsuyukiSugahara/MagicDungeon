@@ -132,7 +132,7 @@ namespace app
 		 * 値は InGameState から SetHud / SetSlots / SetActionPrompt / SetNotifications / SetFloatingTexts で受け取り、
 		 * Tick で波ゲージの時間と遅れて減る分を進める(画面クラスは ECS を読まない。02 §7)。
 		 * 要素の名前(レイアウト JSON): LevelText(レベルの数字)、HpBarFill・MpBarFill・ExpBarFill(波ゲージ)、
-		 * 魔法ホイールの WheelRing(スロットを結ぶ輪)・SlotGlow(選択中の後ろの光)・WheelMarker(選択中を指す三角)・SelName(選択中の魔法名)、
+		 * 魔法ホイールの WheelRing(スロットを結ぶ輪)・SlotGlow(選択中の後ろの光)・WheelMarker(選択中を指す三角)、
 		 * スロット i(0〜2)ごとに SlotFrame{i}(選んでいない丸。属性色を掛ける)・SlotFrameSel{i}(選択中の丸)・SlotIcon{i}・SlotEmpty{i}・
 		 * SlotKey{i}(キーボードの番号)・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)、ActGlyph / ActKeycap / ActKeyText / ActLabel(宝箱・階段の頭上の操作ガイド。11 §14)、
 		 * Notice0〜Notice2、Float0〜Float15、ChestGaugeBack・ChestGauge(宝箱の長押しの円形ゲージ。下地と進み。10 §2.3)
@@ -182,11 +182,10 @@ namespace app
 			aq::ui::UIObject* slotDims_[HUD_SLOT_COUNT]      = {};
 			aq::ui::UIObject* slotCooldowns_[HUD_SLOT_COUNT] = {};
 
-			/** 魔法ホイールの飾りと選択中の魔法名(11 §15) */
+			/** 魔法ホイールの飾り(11 §15) */
 			aq::ui::UIObject* wheelRing_   = nullptr;
 			aq::ui::UIObject* slotGlow_    = nullptr;
 			aq::ui::UIObject* wheelMarker_ = nullptr;
-			aq::ui::UIObject* selName_     = nullptr;
 
 			/**
 			 * ホイールの回り具合(スロット単位。整数のときスロット wheel_ が上に来る)。wheelTarget_ へ Tick でなめらかに近づける。
@@ -195,7 +194,6 @@ namespace app
 			float   wheel_         = 0.0f;
 			float   wheelTarget_   = 0.0f;
 			int32_t shownSelected_ = -1;   // 前回の選択中のスロット(-1 は未表示。最初はなめらかにせず合わせる)
-			std::string shownSelName_;     // SelName に出している文字
 
 			/** スロット欄に出しているアイコンと文字(変わったときだけ書き直す)。秒数は 0.1 秒単位の整数で、-1 は未表示 */
 			int32_t     shownSlotIcons_[HUD_SLOT_COUNT] = { -2, -2, -2 };   // 出しているアイコンの番号(-1 は隠している、-2 は未設定)
@@ -252,7 +250,7 @@ namespace app
 
 			/**
 			 * 魔法ホイールを更新する(04 §2。見た目は 11 §15)。slots は HUD_SLOT_COUNT 個、selectedSlot は選択中のスロット(0〜2)。
-			 * 選択が変わったらホイールの回る先を決め(回すのは Tick)、選択中の魔法名を SelName に出す。
+			 * 選択が変わったらホイールの回る先を決める(回すのは Tick)。
 			 * 選んでいない丸は属性色を掛けた丸(SlotFrame)、選択中は真鍮で塗った丸(SlotFrameSel)に出し分ける。魔法はアイコン(SlotIcon)で示し、
 			 * 空は「+」(SlotEmpty)。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。MP が足りない魔法はアイコンを灰色にし丸を赤くする(11 §11.3)
 			 */

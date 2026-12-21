@@ -81,13 +81,8 @@ namespace app
 			static constexpr float WHEEL_GLOW_ALPHA_SWING = 0.20f;
 			static constexpr float WHEEL_GLOW_PULSE_SPEED = 3.0f;
 
-			/** 選択中を指す三角と丸の上端の間 [px]、選択中の魔法名と丸の右端の間 [px] */
+			/** 選択中を指す三角と丸の上端の間 [px] */
 			static constexpr float WHEEL_MARKER_GAP = 14.0f;
-			static constexpr float WHEEL_NAME_GAP   = 22.0f;
-
-			/** 選択中のスロットが空のときの名前と、MP が足りないときの名前の色(ふだんは文字の様式の金のグラデーション) */
-			static const char* const       WHEEL_EMPTY_NAME     = "(空き)";
-			static const aq::math::Vector4 WHEEL_NAME_LACK_COLOR = { 0.95f, 0.42f, 0.40f, 1.0f };
 
 			/** 魔法のアイコンのアトラス(Tools/GenerateMagicIcons.py の md_icons.png)の列数と行数 */
 			static constexpr int32_t ICON_ATLAS_COLS = 3;
@@ -213,11 +208,9 @@ namespace app
 			wheelRing_      = Resolve(FindHandle("WheelRing"));
 			slotGlow_       = Resolve(FindHandle("SlotGlow"));
 			wheelMarker_    = Resolve(FindHandle("WheelMarker"));
-			selName_        = Resolve(FindHandle("SelName"));
 			wheel_          = 0.0f;
 			wheelTarget_    = 0.0f;
 			shownSelected_  = -1;
-			shownSelName_.clear();
 			shownLevel_  = -1;
 			hpGauge_     = TrailGauge();
 			mpGauge_     = TrailGauge();
@@ -365,20 +358,6 @@ namespace app
 				wheel_       -= turns;
 			}
 
-			// 選択中の魔法名(空は「(空き)」。MP が足りなければ赤く)。
-			if (selName_ && selectedSlot >= 0 && selectedSlot < HUD_SLOT_COUNT) {
-				const HudSlot&     slot = slots[selectedSlot];
-				const std::string& name = slot.hasMagic ? slot.name : std::string(WHEEL_EMPTY_NAME);
-				if (auto* text = selName_->GetComponent<aq::ui::UITextComponent>()) {
-					if (name != shownSelName_) {
-						text->content = name;
-						shownSelName_ = name;
-					}
-					// 色の不透明度が 0 なら文字の様式のグラデーションを使う。
-					text->color = (slot.hasMagic && slot.lackMp) ? WHEEL_NAME_LACK_COLOR : aq::math::Vector4(0.0f, 0.0f, 0.0f, 0.0f);
-				}
-			}
-
 			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 				const HudSlot& slot     = slots[i];
 				const bool     selected = (i == selectedSlot);
@@ -499,7 +478,7 @@ namespace app
 				}
 			}
 
-			// 選択中の位置(上)の光・三角・魔法名は動かさない。光はゆっくり明滅させる。
+			// 選択中の位置(上)の光と三角は動かさない。光はゆっくり明滅させる。
 			const float topY = WHEEL_CENTER_Y - WHEEL_RADIUS;
 			PlaceSquare(slotGlow_, WHEEL_CENTER_X, topY, WHEEL_GLOW_SIZE);
 			if (slotGlow_) {
@@ -510,13 +489,6 @@ namespace app
 			if (wheelMarker_) {
 				if (auto* transform = wheelMarker_->GetComponent<aq::ui::UITransformComponent>()) {
 					transform->localPosition = { WHEEL_CENTER_X, topY - WHEEL_SLOT_SIZE_TOP * 0.5f - WHEEL_MARKER_GAP - transform->sizeDelta.y * 0.5f, 0.0f };
-				}
-			}
-			if (selName_) {
-				if (auto* transform = selName_->GetComponent<aq::ui::UITransformComponent>()) {
-					// 左揃えの文字なので、箱の左端を丸の右端の少し右に合わせる。
-					const float left = WHEEL_CENTER_X + WHEEL_SLOT_SIZE_TOP * 0.5f + WHEEL_NAME_GAP;
-					transform->localPosition = { left + transform->sizeDelta.x * 0.5f, topY, 0.0f };
 				}
 			}
 		}

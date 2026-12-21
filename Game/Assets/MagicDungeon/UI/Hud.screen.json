@@ -386,20 +386,6 @@
             }
         },
         {
-            "name": "SelName",
-            "components": {
-                "transform": { "position": [-400, 264, 0], "sizeDelta": [600, 60] },
-                "text": {
-                    "content": "",
-                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonTitle.textstyle.json",
-                    "fontSize": 40,
-                    "alignH": "Left",
-                    "alignV": "Middle",
-                    "color": [0.0, 0.0, 0.0, 0.0]
-                }
-            }
-        },
-        {
             "name": "ChestGaugeBack",
             "components": {
                 "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [84, 84] },
