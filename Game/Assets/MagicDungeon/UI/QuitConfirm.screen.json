@@ -113,6 +113,144 @@
                     "color": [0.10, 0.08, 0.06, 1.0]
                 }
             }
+        },
+        {
+            "name": "PGlyph0",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [56, 56] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_buttons.png", "color": [1.0, 1.0, 1.0, 1.0] }
+            }
+        },
+        {
+            "name": "PKeycap0",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [56, 56] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_keycap.png",
+                    "border": { "left": 20, "right": 20, "top": 20, "bottom": 20 },
+                    "textureSize": [64, 64]
+                }
+            }
+        },
+        {
+            "name": "PKeyText0",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [56, 56] },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 26,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [0.12, 0.10, 0.08, 1.0]
+                }
+            }
+        },
+        {
+            "name": "PLabel0",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [100, 50] },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 34,
+                    "alignH": "Right",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "PGlyph1",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [56, 56] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_buttons.png", "color": [1.0, 1.0, 1.0, 1.0] }
+            }
+        },
+        {
+            "name": "PKeycap1",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [56, 56] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_keycap.png",
+                    "border": { "left": 20, "right": 20, "top": 20, "bottom": 20 },
+                    "textureSize": [64, 64]
+                }
+            }
+        },
+        {
+            "name": "PKeyText1",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [56, 56] },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 26,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [0.12, 0.10, 0.08, 1.0]
+                }
+            }
+        },
+        {
+            "name": "PLabel1",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [100, 50] },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 34,
+                    "alignH": "Right",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
+        },
+        {
+            "name": "PGlyph2",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [56, 56] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_buttons.png", "color": [1.0, 1.0, 1.0, 1.0] }
+            }
+        },
+        {
+            "name": "PKeycap2",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [56, 56] },
+                "nineSlice": {
+                    "texture": "Assets/MagicDungeon/UI/md_keycap.png",
+                    "border": { "left": 20, "right": 20, "top": 20, "bottom": 20 },
+                    "textureSize": [64, 64]
+                }
+            }
+        },
+        {
+            "name": "PKeyText2",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [56, 56] },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 26,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [0.12, 0.10, 0.08, 1.0]
+                }
+            }
+        },
+        {
+            "name": "PLabel2",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [100, 50] },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 34,
+                    "alignH": "Right",
+                    "alignV": "Middle",
+                    "color": [1.0, 1.0, 1.0, 1.0]
+                }
+            }
         }
     ]
 }

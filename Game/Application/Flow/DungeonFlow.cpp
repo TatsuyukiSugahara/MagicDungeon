@@ -638,6 +638,9 @@ namespace app
 
 		void DungeonFlow::Update(const float dt)
 		{
+			// 操作ガイドの絵(パッドかキーボードか)のため、最後に操作した入力を覚える(11 §13)。
+			GameInput::Get().UpdateLastDevice();
+
 			// 保留中の遷移を境界で適用する(状態の OnUpdate 内から ChangeState しても安全)。
 			if (pending_) {
 				if (current_) { current_->OnExit(*this); }

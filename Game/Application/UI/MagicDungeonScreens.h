@@ -1,5 +1,6 @@
 #pragma once
 #include "UI/Screen/UIScreen.h"
+#include "ButtonPrompt.h"
 #include <string>
 
 
@@ -28,8 +29,10 @@ namespace app
 		/**
 		 * タイトル画面。P0 は文字だけの仮画面で、動きは持たない
 		 */
-		class TitleScreen : public aq::ui::UIScreen
+		class TitleScreen : public PromptedScreen
 		{
+		public:
+			void OnEnter() override;
 		};
 
 
@@ -284,9 +287,6 @@ namespace app
 			std::string       detailName;
 			std::string       detailInfo;
 			aq::math::Vector4 detailColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-
-			/** 画面下の操作案内 */
-			std::string hint;
 		};
 
 
@@ -295,9 +295,9 @@ namespace app
 		/**
 		 * 魔法メニュー(04 §3。見た目は 11 §11.4)。HUD の上に重ねる。開いている間はゲームが止まる。
 		 * 値は InGameState から SetView で受け取る。要素の名前(レイアウト JSON): SlotFrame / SlotFrameSel / SlotIcon / SlotEmpty{0〜2}、
-		 * OwnedFrame / OwnedFrameSel / OwnedIcon / OwnedBadge{0〜5}、DetailName、DetailInfo、Hint
+		 * OwnedFrame / OwnedFrameSel / OwnedIcon / OwnedBadge{0〜5}、DetailName、DetailInfo(操作ガイドは PromptedScreen)
 		 */
-		class MagicMenuScreen : public aq::ui::UIScreen
+		class MagicMenuScreen : public PromptedScreen
 		{
 		private:
 			aq::ui::UIObject* slotFrames_[HUD_SLOT_COUNT]    = {};
@@ -310,7 +310,6 @@ namespace app
 			aq::ui::UIObject* ownedBadges_[MAGIC_MENU_OWNED_COUNT]    = {};
 			aq::ui::UIObject* detailName_ = nullptr;
 			aq::ui::UIObject* detailInfo_ = nullptr;
-			aq::ui::UIObject* hintText_   = nullptr;
 
 			/** 出しているアイコン・バッジ・文字(変わったときだけ書き直す。-2 は未設定) */
 			int32_t     shownSlotIcons_[HUD_SLOT_COUNT]            = { -2, -2, -2 };
@@ -318,7 +317,6 @@ namespace app
 			uint8_t     shownOwnedSlots_[MAGIC_MENU_OWNED_COUNT]   = {};
 			std::string shownDetailName_;
 			std::string shownDetailInfo_;
-			std::string shownHint_;
 
 		public:
 			void OnEnter() override;
@@ -345,7 +343,7 @@ namespace app
 		 * 要素の名前(レイアウト JSON): YesBack / YesBackSel / YesText、NoBack / NoBackSel / NoText
 		 * (Back は選んでいない枠、BackSel は選択中の枠で、active で出し分ける)
 		 */
-		class QuitConfirmScreen : public aq::ui::UIScreen
+		class QuitConfirmScreen : public PromptedScreen
 		{
 		private:
 			/** ボタンごとの要素(添字は QUIT_CURSOR_*) */
@@ -369,7 +367,7 @@ namespace app
 		 * クリアとゲームオーバーが共有する「もう一度 / タイトルへ」のメニュー画面の基底。
 		 * 項目の名前は MenuRetry / MenuTitle(レイアウト JSON の UIObject 名)
 		 */
-		class ResultMenuScreen : public aq::ui::UIScreen
+		class ResultMenuScreen : public PromptedScreen
 		{
 		// ── メンバ変数 ──
 		private:

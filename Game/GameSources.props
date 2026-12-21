@@ -15,6 +15,7 @@
     <ClCompile Include="Application\Flow\DungeonFlow.cpp" />
     <ClCompile Include="Application\Flow\DungeonStates.cpp" />
     <ClCompile Include="Application\Flow\QuitConfirm.cpp" />
+    <ClCompile Include="Application\UI\ButtonPrompt.cpp" />
     <ClCompile Include="Application\UI\MagicDungeonScreens.cpp" />
     <ClCompile Include="Application\Data\DungeonData.cpp" />
     <ClCompile Include="Application\ECS\DungeonCameraSystem.cpp" />
@@ -56,6 +57,7 @@
     <ClInclude Include="Application\Flow\DungeonFlow.h" />
     <ClInclude Include="Application\Flow\DungeonStates.h" />
     <ClInclude Include="Application\Flow\QuitConfirm.h" />
+    <ClInclude Include="Application\UI\ButtonPrompt.h" />
     <ClInclude Include="Application\UI\MagicDungeonScreens.h" />
     <ClInclude Include="Application\stdafx.h" />
     <ClInclude Include="Application\Utility.h" />

@@ -190,11 +190,6 @@ namespace app
 			}
 
 
-			/** 魔法メニューの案内(04 §3。キーボード表記。キーは 11 §5) */
-			static const char* MENU_HINT_SLOTS = "[A/D] 選ぶ   [Space] 決定   [Enter] 外す   [Tab] 閉じる";
-			static const char* MENU_HINT_OWNED = "[WASD] 選ぶ   [Space] このスロットに入れる   [Tab] 戻る";
-
-
 			/** 魔法の添字から属性色を引く */
 			aq::math::Vector4 MagicColor(const ecs::DungeonSessionComponent& session, const int32_t magicIndex)
 			{
@@ -246,7 +241,6 @@ namespace app
 				view.focus       = static_cast<uint8_t>(focus);
 				view.slotCursor  = static_cast<uint8_t>(slotCursor);
 				view.ownedCursor = static_cast<uint8_t>(ownedCursor);
-				view.hint        = (focus == MAGIC_MENU_FOCUS_SLOTS) ? MENU_HINT_SLOTS : MENU_HINT_OWNED;
 
 				// 詳細: 操作中の欄のカーソルの魔法
 				int32_t cursorMagic = -1;

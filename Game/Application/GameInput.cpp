@@ -27,9 +27,32 @@ namespace app
 		// Xbox(UWP)はキーボードが無いのでゲームパッドマップを既定にする
 		// (左スティック=移動 / 右スティック=カメラ / D-Pad=移動)。
 		UseGamepadMap();
+		padLastUsed_ = true;
 #else
 		UseKeyboardMap();
 #endif
+	}
+
+
+	void GameInput::UpdateLastDevice()
+	{
+		using namespace aq::hid;
+
+		// パッドを先に見る(同じフレームに両方なら、パッドを優先)
+		const uint32_t buttonCount = PadState::BUTTON_COUNT;
+		for (uint32_t i = 0; i < buttonCount; ++i) {
+			if (IsPadPressed(0, static_cast<PadButton>(i))) { padLastUsed_ = true; return; }
+		}
+		const float STICK_THRESHOLD = 0.5f;
+		if (std::fabs(GetPadAxis(0, PadAxis::LX)) > STICK_THRESHOLD || std::fabs(GetPadAxis(0, PadAxis::LY)) > STICK_THRESHOLD) {
+			padLastUsed_ = true;
+			return;
+		}
+
+		for (uint32_t i = 1; i < KeyboardState::KEY_COUNT; ++i) {
+			if (IsKeyPressed(static_cast<KeyBoardType>(i))) { padLastUsed_ = false; return; }
+		}
+		if (IsMousePressed(MouseButton::Left) || IsMousePressed(MouseButton::Right)) { padLastUsed_ = false; }
 	}
 
 

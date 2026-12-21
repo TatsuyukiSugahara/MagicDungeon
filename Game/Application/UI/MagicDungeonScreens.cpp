@@ -80,6 +80,19 @@ namespace app
 
 
 		/**
+		 * タイトル画面
+		 */
+		void TitleScreen::OnEnter()
+		{
+			PromptedScreen::OnEnter();
+			SetPrompts({ { GameAction::Confirm, "決定" } });
+		}
+
+
+		/************************************/
+
+
+		/**
 		 * ローディング画面
 		 */
 		void LoadingScreen::OnEnter()
@@ -458,6 +471,7 @@ namespace app
 		 */
 		void MagicMenuScreen::OnEnter()
 		{
+			PromptedScreen::OnEnter();
 			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 				const std::string index = std::to_string(i);
 				slotFrames_[i]    = Resolve(FindHandle("SlotFrame" + index));
@@ -477,10 +491,8 @@ namespace app
 			}
 			detailName_ = Resolve(FindHandle("DetailName"));
 			detailInfo_ = Resolve(FindHandle("DetailInfo"));
-			hintText_   = Resolve(FindHandle("Hint"));
 			shownDetailName_.clear();
 			shownDetailInfo_.clear();
-			shownHint_.clear();
 		}
 
 
@@ -570,9 +582,11 @@ namespace app
 			SetText(detailName_, shownDetailName_, view.detailName, &view.detailColor);
 			SetText(detailInfo_, shownDetailInfo_, view.detailInfo, &infoColor);
 
-			if (hintText_ && shownHint_ != view.hint) {
-				if (auto* text = hintText_->GetComponent<aq::ui::UITextComponent>()) { text->content = view.hint; }
-				shownHint_ = view.hint;
+			// 操作ガイド(11 §13)。スロット欄は決定・外す・閉じる、所持魔法欄はセット・戻る
+			if (slotsFocused) {
+				SetPrompts({ { GameAction::Confirm, "決定" }, { GameAction::Attack, "外す" }, { GameAction::MagicMenu, "閉じる" } });
+			} else {
+				SetPrompts({ { GameAction::Confirm, "セット" }, { GameAction::MagicMenu, "戻る" } });
 			}
 		}
 
@@ -587,6 +601,9 @@ namespace app
 		 */
 		void QuitConfirmScreen::OnEnter()
 		{
+			PromptedScreen::OnEnter();
+			SetPrompts({ { GameAction::Confirm, "決定" }, { GameAction::Menu, "戻る" } });
+
 			backs_[QUIT_CURSOR_YES]    = Resolve(FindHandle("YesBack"));
 			backSels_[QUIT_CURSOR_YES] = Resolve(FindHandle("YesBackSel"));
 			texts_[QUIT_CURSOR_YES]    = Resolve(FindHandle("YesText"));
@@ -629,6 +646,9 @@ namespace app
 		 */
 		void ResultMenuScreen::OnEnter()
 		{
+			PromptedScreen::OnEnter();
+			SetPrompts({ { GameAction::Confirm, "決定" } });
+
 			items_[MENU_RETRY] = Resolve(FindHandle("MenuRetry"));
 			items_[MENU_TITLE] = Resolve(FindHandle("MenuTitle"));
 
