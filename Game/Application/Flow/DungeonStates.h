@@ -146,7 +146,7 @@ namespace app
 		private:
 			/** 選択中の項目(MENU_RETRY / MENU_TITLE) */
 			uint8_t   cursor_     = 0;
-			float prevStickY_ = 0.0f;   // スティック上下のエッジ検出用
+			aq::ui::UIRepeat repeatY_;   // カーソル移動の長押し(上下)
 
 
 		public:

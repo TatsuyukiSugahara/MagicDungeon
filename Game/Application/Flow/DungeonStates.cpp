@@ -845,31 +845,26 @@ namespace app
 
 			// 画面側も OnEnter で先頭の項目を選んだ見た目にする。
 			cursor_     = 0;
-			prevStickY_ = 0.0f;
+			repeatY_.Reset();
 		}
 
 
-		void ResultMenuState::OnUpdate(DungeonFlow& flow, const float /*dt*/)
+		void ResultMenuState::OnUpdate(DungeonFlow& flow, const float dt)
 		{
 			auto& input = GameInput::Get();
 
-			// カーソル移動: W/S・D-Pad 上下のトリガ + 左スティック上下のエッジ検出(AquaDash のリザルトと同じ)。
-			int32_t move = 0;
-			if (input.IsTriggered(GameAction::MoveBackward)) { move = +1; }
-			if (input.IsTriggered(GameAction::MoveForward))  { move = -1; }
-
-			const float stickY = input.GetStick(GameAction::Move).y;
-			if (prevStickY_ < STICK_EDGE && stickY >= STICK_EDGE) {
-				move = -1;   // 上入力
-			} else if (prevStickY_ > -STICK_EDGE && stickY <= -STICK_EDGE) {
-				move = +1;   // 下入力
-			}
-			prevStickY_ = stickY;
+			// カーソル移動: W/S・D-Pad 上下 + 左スティック上下の押しっぱなしを長押し(UIRepeat)に渡す。
+			// 繰り返しは端で止め、押し直したときだけ回り込む(11 §12.3)。
+			bool repeated = false;
+			const int32_t move = repeatY_.Update(aq::ui::UIRepeat::DirectionOf(
+				input.IsPressed(GameAction::MoveForward), input.IsPressed(GameAction::MoveBackward),
+				-input.GetStick(GameAction::Move).y, STICK_EDGE), dt, repeated);
 
 			auto& screens = aq::ui::UIContext::Get().Screens();
 
-			if (move != 0) {
-				cursor_ = static_cast<uint8_t>((static_cast<int32_t>(cursor_) + move + RESULT_MENU_COUNT) % RESULT_MENU_COUNT);
+			const int32_t nextCursor = static_cast<int32_t>(cursor_) + move;
+			if (move != 0 && !(repeated && (nextCursor < 0 || nextCursor >= RESULT_MENU_COUNT))) {
+				cursor_ = static_cast<uint8_t>((nextCursor + RESULT_MENU_COUNT) % RESULT_MENU_COUNT);
 				// Top が結果画面でない(Replace の反映待ち)ときは dynamic_cast が null になるので何もしない。
 				if (auto* screen = dynamic_cast<ResultMenuScreen*>(screens.Top())) {
 					screen->SetCursor(cursor_);
