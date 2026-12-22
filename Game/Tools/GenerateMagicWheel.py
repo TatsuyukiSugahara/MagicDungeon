@@ -10,6 +10,8 @@ HUD の魔法ホイール(Game/Docs/11_UI改装設計.md §15・§17.3)の画像
     -> Game/Assets/MagicDungeon/UI/md_slot_glow.png    (128x128。選択中のスロットの後ろの光。白で、色は UI の color で付ける)
     -> Game/Assets/MagicDungeon/UI/md_burst_ring.png   (128x128。反応で広がる輪。中は透明で、色は UI の color で付ける)
     -> Game/Assets/MagicDungeon/UI/md_wheel_marker.png (48x32。選択中のスロットを上から指す細い山形)
+    -> Game/Assets/MagicDungeon/UI/md_line_fade.png    (256x4。左が濃く、右へ消える細い線。白で、色は UI の color で付ける)
+    -> Game/Assets/MagicDungeon/UI/md_line_both.png    (256x4。中央が濃く、両端へ消える細い線。同じく白)
     -> Game/Assets/MagicDungeon/UI/md_disc.png         (64x64。白い円。再使用待ちの暗幕に使う)
 
 再実行で同じバイト列になる。
@@ -103,6 +105,16 @@ def marker_shade(px, py):
     return mix(BRASS_LIGHT, BRASS, x / 17.0) + (255 * (1.0 - smoothstep((x - 9.0) / 8.0)),)
 
 
+def line_fade_shade(px, py):
+    # 左端の 1 px は透明にする(描くときに両端がつながって補間され、右端に点が出るため)
+    return CLEAR if px < 1.0 else WHITE + (255 * (1.0 - px / 256.0) ** 1.2,)
+
+
+def line_both_shade(px, py):
+    t = abs(px / 128.0 - 1.0)
+    return WHITE + (255 * (1.0 - smoothstep((t - 0.35) / 0.65)),)
+
+
 def disc_shade(px, py):
     return WHITE + (255,) if math.hypot(px - 32.0, py - 32.0) <= 31.0 else (0, 0, 0, 0)
 
@@ -114,6 +126,8 @@ def main():
     write_png(os.path.join(UI_DIR, "md_slot_glow.png"), 128, 128, glow_shade)
     write_png(os.path.join(UI_DIR, "md_burst_ring.png"), 128, 128, burst_ring_shade)
     write_png(os.path.join(UI_DIR, "md_wheel_marker.png"), 48, 32, marker_shade)
+    write_png(os.path.join(UI_DIR, "md_line_fade.png"), 256, 4, line_fade_shade)
+    write_png(os.path.join(UI_DIR, "md_line_both.png"), 256, 4, line_both_shade)
     write_png(os.path.join(UI_DIR, "md_disc.png"), 64, 64, disc_shade)
 
 

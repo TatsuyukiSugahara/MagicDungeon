@@ -128,6 +128,7 @@ namespace app
 
 			/** 魔法メニュー(04 §3)。開いている間は一時停止(SetGameplayPaused)。カーソルと欄は InGameState が持つ */
 			bool  menuOpen_        = false;
+			bool  menuClosing_     = false;   // 閉じる動きの途中(終わったら Pop してゲームを動かす。それまで menuOpen_ も true)
 			uint8_t   menuFocus_       = MAGIC_MENU_FOCUS_SLOTS;
 			uint8_t   menuSlotCursor_  = 0;
 			uint8_t   menuOwnedCursor_ = 0;
@@ -163,9 +164,11 @@ namespace app
 			/**
 			 * 魔法メニューの開閉・カーソル・決定・外すを処理して画面を更新する(メインスレッド。02 §7)。
 			 * `MagicMenu` で開く。中では `MagicMenu` と `Menu` のどちらも「戻る / 閉じる」に効く(11 §5)。
-			 * 開閉と戻るの処理はここの 1 か所だけ(1 回の押下で 1 段だけ進む)。スロットの書き換えは rules:: を呼ぶだけ
+			 * 開閉と戻るの処理はここの 1 か所だけ(1 回の押下で 1 段だけ進む)。スロットの書き換えは rules:: を呼ぶだけ。
+			 * 結果が出た後(resultDecided)は開かない(結果画面の Replace と重なり、HUD がスタックに残るため)。
+			 * 閉じるときは画面の閉じる動きを待ち、終わったフレームに Pop してゲームを動かす
 			 */
-			void UpdateMagicMenu(DungeonFlow& flow, const ecs::DungeonSessionComponent& session, const float dt);
+			void UpdateMagicMenu(DungeonFlow& flow, const ecs::DungeonSessionComponent& session, const bool resultDecided, const float dt);
 		};
 
 

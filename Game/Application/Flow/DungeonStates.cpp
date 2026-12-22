@@ -170,13 +170,18 @@ namespace app
 
 				for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 					const int32_t magicIndex = inventory.slots[i];
-					view.slotIcons[i] = (magicIndex >= 0 && magicIndex < count) ? MagicIconIndex(table.magics[static_cast<uint32_t>(magicIndex)].id) : -1;
+					if (magicIndex < 0 || magicIndex >= count) { continue; }
+					view.slotIcons[i]  = MagicIconIndex(table.magics[static_cast<uint32_t>(magicIndex)].id);
+					view.slotColors[i] = MagicColor(session, magicIndex);
 				}
 
 				view.ownedCount = static_cast<uint8_t>(inventory.ownedCount);
 				for (int32_t i = 0; i < inventory.ownedCount && i < MAGIC_MENU_OWNED_COUNT; ++i) {
 					const int32_t magicIndex = inventory.owned[i];
-					view.ownedIcons[i] = (magicIndex >= 0 && magicIndex < count) ? MagicIconIndex(table.magics[static_cast<uint32_t>(magicIndex)].id) : -1;
+					if (magicIndex >= 0 && magicIndex < count) {
+						view.ownedIcons[i]  = MagicIconIndex(table.magics[static_cast<uint32_t>(magicIndex)].id);
+						view.ownedColors[i] = MagicColor(session, magicIndex);
+					}
 					view.ownedSlots[i] = 0;
 					for (int32_t s = 0; s < HUD_SLOT_COUNT; ++s) {
 						if (inventory.slots[s] == magicIndex) { view.ownedSlots[i] = static_cast<uint8_t>(s + 1); }
@@ -195,18 +200,28 @@ namespace app
 					cursorMagic = inventory.owned[ownedCursor];
 				}
 				if (cursorMagic < 0 || cursorMagic >= count) {
-					view.detailName  = "空きスロット";
-					view.detailInfo.clear();
-					view.detailColor = { 0.6f, 0.6f, 0.6f, 1.0f };
+					view.detailName = "空きスロット";
 					return;
 				}
 				const MagicDef& def = table.magics[static_cast<uint32_t>(cursorMagic)];
-				char buffer[96];
-				std::snprintf(buffer, sizeof(buffer), "%s   MP %d   威力 %d   再使用 %.1f 秒", AttributeLabel(def.attribute),
-				              static_cast<int32_t>(std::lround(def.mpCost)), static_cast<int32_t>(std::lround(def.power)), def.cooldown);
-				view.detailName  = def.name;
-				view.detailInfo  = buffer;
-				view.detailColor = MagicColor(session, cursorMagic);
+				char cooldown[32];
+				std::snprintf(cooldown, sizeof(cooldown), "%.1f 秒", def.cooldown);
+				view.detailName      = def.name;
+				view.detailIcon      = MagicIconIndex(def.id);
+				view.detailValues[0] = AttributeLabel(def.attribute);
+				view.detailValues[1] = std::to_string(static_cast<int32_t>(std::lround(def.mpCost)));
+				view.detailValues[2] = std::to_string(static_cast<int32_t>(std::lround(def.power)));
+				view.detailValues[3] = cooldown;
+			}
+
+
+			/** 上の画面が閉じ始めたら、下の HUD を出し始める(Pop を待つと、ゲームが動き出した直後に見えない。11 §18.5) */
+			void RevealHud()
+			{
+				auto& screens = aq::ui::UIContext::Get().Screens();
+				for (int32_t i = 0; i < static_cast<int32_t>(screens.StackSize()); ++i) {
+					if (auto* hud = dynamic_cast<HudScreen*>(screens.GetScreen(i))) { hud->SetCovered(false); }
+				}
 			}
 
 
@@ -642,6 +657,7 @@ namespace app
 			acquiredSlot_      = -1;
 			elapsed_           = 0.0f;
 			menuOpen_          = false;
+			menuClosing_       = false;
 			menuFocus_         = MAGIC_MENU_FOCUS_SLOTS;
 			menuSlotCursor_    = 0;
 			menuOwnedCursor_   = 0;
@@ -723,7 +739,7 @@ namespace app
 		}
 
 
-		void InGameState::UpdateMagicMenu(DungeonFlow& flow, const ecs::DungeonSessionComponent& session, const float dt)
+		void InGameState::UpdateMagicMenu(DungeonFlow& flow, const ecs::DungeonSessionComponent& session, const bool resultDecided, const float dt)
 		{
 			auto& input   = GameInput::Get();
 			auto& screens = aq::ui::UIContext::Get().Screens();
@@ -743,7 +759,7 @@ namespace app
 
 			if (!menuOpen_) {
 				// 閉じている: MagicMenu で開く(1 回の押下で開くだけ。Menu はゲーム終了の確認を開く。11 §5)。
-				if (!input.IsTriggered(GameAction::MagicMenu)) { return; }
+				if (resultDecided || !input.IsTriggered(GameAction::MagicMenu)) { return; }
 
 				menuOpen_        = true;
 				menuFocus_       = MAGIC_MENU_FOCUS_SLOTS;
@@ -758,6 +774,17 @@ namespace app
 			// 開いている。Top が魔法メニューになる(Push の反映)まで操作しない。
 			auto* menu = dynamic_cast<MagicMenuScreen*>(screens.Top());
 			if (menu == nullptr) { return; }
+
+			// 閉じる動きの途中は入力を読まない。終わったら Pop し、同時にゲームを動かす。
+			if (menuClosing_) {
+				if (!menu->IsCloseFinished()) { return; }
+				menuClosing_ = false;
+				menuOpen_    = false;
+				flow.SetGameplayPaused(false);
+				screens.Pop();
+				aq::StartupMark("[md] menu: close");
+				return;
+			}
 
 			// 「戻る / 閉じる」は MagicMenu(Tab / Y)と Menu(Esc / Start)のどちらでも効く(11 §5)。
 			const bool back = input.IsTriggered(GameAction::MagicMenu) || input.IsTriggered(GameAction::Menu);
@@ -779,14 +806,17 @@ namespace app
 					menuOwnedCursor_ = static_cast<uint8_t>((current >= 0) ? current : 0);
 					menuFocus_       = MAGIC_MENU_FOCUS_OWNED;
 				} else if (input.IsTriggered(GameAction::Attack)) {
+					const int32_t magicIndex = inventory.slots[menuSlotCursor_];
 					if (rules::ClearSlot(inventory, menuSlotCursor_)) {
+						if (magicIndex >= 0) {
+							menu->PlayClear(menuSlotCursor_, MagicIconIndex(session.magicTable->magics[static_cast<uint32_t>(magicIndex)].id));
+						}
 						aq::StartupMarkf("[md] menu: clear slot=%d", static_cast<int32_t>(menuSlotCursor_) + 1);
 					}
 				} else if (back) {
-					menuOpen_ = false;
-					flow.SetGameplayPaused(false);
-					screens.Pop();
-					aq::StartupMark("[md] menu: close");
+					menuClosing_ = true;
+					menu->BeginClose();
+					RevealHud();
 					return;
 				}
 			} else {
@@ -804,7 +834,7 @@ namespace app
 				}
 				if (input.IsTriggered(GameAction::Confirm) && count > 0) {
 					const int32_t magicIndex = inventory.owned[menuOwnedCursor_];
-					rules::AssignSlot(inventory, menuSlotCursor_, magicIndex);
+					if (rules::AssignSlot(inventory, menuSlotCursor_, magicIndex)) { menu->PlayAssign(menuOwnedCursor_, menuSlotCursor_); }
 					aq::StartupMarkf("[md] menu: assign slot=%d magic=%s slots=%d,%d,%d", static_cast<int32_t>(menuSlotCursor_) + 1,
 					                 session.magicTable->magics[static_cast<uint32_t>(magicIndex)].id.c_str(),
 					                 inventory.slots[0], inventory.slots[1], inventory.slots[2]);
@@ -844,7 +874,7 @@ namespace app
 				// ゲーム終了の確認を先に処理し、扱ったフレームは魔法メニューの入力を読まない(1 回の押下で 1 段だけ。11 §6.1)。
 				const bool resultDecided = (result != nullptr && result->result != ecs::DungeonResult::None);
 				if (!UpdateQuitConfirm(flow, resultDecided)) {
-					UpdateMagicMenu(flow, *session, dt);
+					UpdateMagicMenu(flow, *session, resultDecided, dt);
 				}
 
 				// 魔法メニューか終了の確認を開いている間は、経過時間・波ゲージの時間を進めない(11 §4.3・§6.3)。
