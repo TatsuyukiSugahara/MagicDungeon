@@ -580,13 +580,97 @@ ENEMY_RECIPES = {
 }
 
 
+def slash_colors(color):
+    """ダークナイトの斬撃の色。芯は白に近い紫、外は属性の紫"""
+    return (0.74, 0.42, 1.0), (0.46, 0.16, 0.86)
+
+
+def knight_ray(name, yaw, at, count, lifetime, speed, size, color, streak, delay=0.0, spread=2.0, grad=None, gravity=0.0):
+    """水平に yaw [度] へ走る筋。at = 出る位置 (x, y, z)(敵の向きの空間。+Z が前、+X が右)"""
+    return burst(name, count, lifetime, speed, size, color, {"type": "Cone", "angle": spread, "radius": 0.02}, rotation=[90, yaw, 0],
+                 local_pos=at, renderer=streak, delay=delay, grad=grad, gravity=gravity)
+
+
+def dark_knight_thrust(enemy, attack, color, attribute):
+    """突き(09 §16.3.1): 切っ先の高さで、扇の幅いっぱいにまっすぐ走る筋。真ん中が一番明るい"""
+    r = attack_reach(attack)
+    core, rim = slash_colors(color)
+    streak = {"type": "StretchedBillboard", "lengthScale": 5.5, "speedScale": 0.05}
+    life = 0.17
+    out = [knight_ray("streakcore", 0.0, [0, 0.85, 0.35], 14, between(life * 0.75, life), const((r - 0.35) / life), between(0.05, 0.10), core, streak, spread=1.0)]
+    for i, yaw in enumerate((-17.0, -9.0, 9.0, 17.0)):
+        rad = math.radians(yaw)
+        out.append(knight_ray("streak%d" % i, yaw, [math.sin(rad) * 0.45, 0.85, math.cos(rad) * 0.45], 7, between(life * 0.6, life),
+                              const((r - 0.45) / life), between(0.025, 0.05), rim, streak, spread=2.0))
+    out.append(burst("tip", 16, between(0.16, 0.30), between(1.2, 3.6), between(0.02, 0.045), core, {"type": "Sphere", "radius": 0.08},
+                     local_pos=[0, 0.85, r - 0.15], gravity=0.8, renderer={"type": "StretchedBillboard", "lengthScale": 2.2, "speedScale": 0.03}))
+    return particle(fx_stem(attack["fx"]["attack"]), out)
+
+
+def dark_knight_cleave(enemy, attack, color, attribute):
+    """振り下ろし(09 §16.3.1): 刃の刺さった所から扇に走る床の裂け目の光と、跳ねるかけら・低いもや"""
+    r = attack_reach(attack)
+    core, rim = slash_colors(color)
+    streak = {"type": "StretchedBillboard", "lengthScale": 4.2, "speedScale": 0.05}
+    life = 0.26
+    out = []
+    for i in range(9):
+        yaw = -40.0 + 10.0 * i
+        rad = math.radians(yaw)
+        start = 0.55 + 0.12 * (i % 2)
+        out.append(knight_ray("crack%d" % i, yaw, [math.sin(rad) * start, 0.05, math.cos(rad) * start], 8 if i != 4 else 14, between(life * 0.55, life),
+                              const((r - start) / life), between(0.03, 0.065) if i != 4 else between(0.06, 0.11), core if i in (3, 4, 5) else rim, streak, spread=1.5))
+    # 刃の通った跡: 頭の上から床までの縦の三日月。切っ先の側を太くする
+    arc = {"type": "StretchedBillboard", "lengthScale": 7.0, "speedScale": 0.08}
+    fade = gradient([(0.0, (1, 1, 1)), (1.0, (0.7, 0.5, 1.0))], [(0.0, 0.9), (0.4, 0.55), (1.0, 0.0)])
+    steps = 14
+    for i in range(steps):
+        a = math.radians(100.0 - 128.0 * i / (steps - 1))        # 前を 0・真上を 90 とした角度
+        thick = 0.35 + 0.65 * math.sin(math.pi * (i + 1) / (steps + 1))
+        for k, (at, c) in enumerate(((1.24, core), (1.10, rim))):
+            e = burst("trail%d_%d" % (k, i), 4, between(0.10, 0.17), between(1.6, 2.4), between(0.05 * thick, 0.09 * thick), c,
+                      {"type": "Cone", "angle": 2.0, "radius": 0.02}, rotation=[math.degrees(math.atan2(math.sin(a), -math.cos(a))), 0, 0],
+                      local_pos=[0, 1.20 + math.sin(a) * at * 0.94, 0.30 + math.cos(a) * at], renderer=arc, grad=fade)
+            out.append(e)
+    out.append(burst("shards", 34, between(0.32, 0.55), between(2.0, 5.2), between(0.03, 0.07), core, {"type": "Sphere", "radius": 0.16},
+                     local_pos=[0, 0.12, r * 0.82], gravity=1.7, renderer={"type": "StretchedBillboard", "lengthScale": 2.4, "speedScale": 0.03}))
+    out.append(burst("mist", 20, between(0.4, 0.6), between(0.5, 1.3), between(0.18, 0.32), rim, {"type": "Circle", "radius": 0.55, "radiusThickness": 0.6},
+                     local_pos=[0, 0.26, r * 0.6], gravity=-0.05,
+                     grad=gradient([(0.0, (1, 1, 1)), (1.0, (0.6, 0.5, 0.9))], [(0.0, 0.0), (0.15, 0.20), (1.0, 0.0)])))
+    return particle(fx_stem(attack["fx"]["attack"]), out)
+
+
+def dark_knight_spin(enemy, attack, color, attribute):
+    """回転斬り(09 §16.3.1): 刃の高さで、正面から左回りに 1 周ぶん遅れて出る弧と、床を広がる薄い輪"""
+    r = attack_reach(attack)
+    core, rim = slash_colors(color)
+    streak = {"type": "StretchedBillboard", "lengthScale": 7.5, "speedScale": 0.09}
+    fade = gradient([(0.0, (1, 1, 1)), (1.0, (0.7, 0.5, 1.0))], [(0.0, 0.9), (0.4, 0.6), (1.0, 0.0)])
+    steps, out = 30, []
+    for i in range(steps):
+        a = math.radians(-360.0 * i / steps)          # 左回り(+X が右なので、角度は負へ進む)
+        heading = -360.0 * i / steps - 90.0           # 刃の進む向き
+        for k, (at, size, c, n) in enumerate(((r * 0.92, between(0.05, 0.075), core, 4), (r * 0.80, between(0.05, 0.10), rim, 3))):
+            out.append(knight_ray("arc%d_%d" % (k, i), heading, [math.sin(a) * at, 0.95, math.cos(a) * at], n, between(0.12, 0.20),
+                                  between(2.4, 3.2), size, c, streak, delay=0.12 * i / steps, spread=3.0, grad=fade))
+    out.append(burst("ring", 80, const(0.26), between(r * 0.65 / 0.26, r / 0.26), between(0.02, 0.05), rim, {"type": "Circle", "radius": 0.1, "radiusThickness": 1.0},
+                     renderer={"type": "StretchedBillboard", "lengthScale": 2.6, "speedScale": 0.035}))
+    return particle(fx_stem(attack["fx"]["attack"]), out)
+
+
 # 攻撃の瞬間の専用の作り方(粒の名前 → レシピ)。無いものは enemy_attack
 ATTACK_RECIPES = {
     "IceGolem_Attack": ice_golem_attack,
+    "DarkKnight_Thrust": dark_knight_thrust,
+    "DarkKnight_Cleave": dark_knight_cleave,
+    "DarkKnight_Spin": dark_knight_spin,
 }
 
 # 攻撃の粒で、届く距離を確かめるときに数えるエミッタの名前の頭。無いものは ring
-ATTACK_REACH_PREFIXES = {}
+ATTACK_REACH_PREFIXES = {
+    "DarkKnight_Thrust": ("streak",),
+    "DarkKnight_Cleave": ("crack",),
+}
 
 
 # (魔法 ID, 種類) → recipe。fx に使うファイル名は 03 §2.1 の <魔法ID>_<Cast|Body|Hit|Area>.particle
@@ -748,6 +832,16 @@ def check():
     width = angle_width(swing, ("arc",))
     if abs(width - melee["angle"]) > 15.0:
         errors.append("Melee_Swing.particle の弧の角度 %.1f 度が melee.angle %.1f 度の ±15 度の外です" % (width, melee["angle"]))
+    # 0c. 扇の攻撃の粒が、判定の扇(attacks の angle)に合うか(±15°)
+    for enemy in enemies:
+        for attack in enemy_attacks(enemy):
+            fx = attack.get("fx", {})
+            if attack["shape"] != "Fan" or "attack" not in fx:
+                continue
+            name = fx_stem(fx["attack"]) + ".particle"
+            width = angle_width(json.loads(files[name]), ATTACK_REACH_PREFIXES.get(fx_stem(fx["attack"]), ("ring",)))
+            if abs(width - attack["angle"]) > 15.0:
+                errors.append("%s の扇の角度 %.1f 度が angle %.1f 度の ±15 度の外です" % (name, width, attack["angle"]))
     # 1. 生成物が最新か
     for name, text in files.items():
         path = os.path.join(OUT, name)
