@@ -106,6 +106,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
 | `PlayerInputComponent`(md 版) | 移動ベクトル、攻撃・魔法・調べるの押下、スロット切り替え | `GameInput` から転写する。AquaDash の同名 Component とは名前空間で分ける |
 | `MoverComponent` | 速度、向き(Y 回転)、当たり半径 | プレイヤーと敵が共有する移動の状態 |
 | `PlayerStatsComponent` | レベル、今のレベルで貯めた経験値、現在 HP / MP、ステータス 6 種([01 §6](01_ゲームルール設計.md))、無敵の残り時間、物理攻撃の再使用待ち | 成長と戦闘 |
+| `DodgeComponent` | 回避の経過・向き・次までの待ち・終わり際に押した攻撃と魔法([12](12_回避設計.md)) | プレイヤー |
 | `MagicInventoryComponent` | 所持魔法リスト(最大 6)、スロット 3 つ、選択中スロット、魔法ごとの再使用待ち | 魔法の所持と装備([01 §4](01_ゲームルール設計.md)) |
 | `NotificationComponent` | 表示待ちの通知(8 件の固定長リング。1 件は最終の文言を入れる `char[128]` と、種類 `NotificationKind`(文字だけ / 撃てなかった / 新しい魔法 / MP が回復した。11 §18.4)、新しい魔法の番号と入ったスロット。文字列 ID と引数にはしなかった) | 宝箱・レベルアップ・「無効」などの通知を System から UI へ渡す。プレイヤーのエンティティに付く(`ECS/PlayerComponents.h`) |
 
@@ -183,7 +184,7 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 | # | System | 処理 | 書く Component |
 |---|---|---|---|
 | 1 | `PlayerInputSystem`(md 版) | `GameInput` → `PlayerInputComponent` | PlayerInput |
-| 2 | `PlayerControlSystem` | 移動の目標速度と向き。物理攻撃 → 自分の `AttackIntent` に扇を書く。魔法 → MP と再使用待ちを確かめ、`Cone` / `Nova` は `AttackIntent` に書き、`Projectile` は弾の作成の遅延コマンドを積む。スロット切り替え。MP 回復。無敵時間。物理攻撃を出したフレームに振りの演出(`meleeSwing`。[08](08_戦闘の手応え設計.md))。プレイヤーが止まった・動き出したフレームのログ([06](06_グループ制御設計.md) §5) | Mover(プレイヤー)、AttackIntent(プレイヤー)、PlayerStats、MagicInventory |
+| 2 | `PlayerControlSystem` | 移動の目標速度と向き。回避の開始と進行([12](12_回避設計.md)。その間は移動・攻撃・魔法を受けない)。物理攻撃 → 自分の `AttackIntent` に扇を書く。魔法 → MP と再使用待ちを確かめ、`Cone` / `Nova` は `AttackIntent` に書き、`Projectile` は弾の作成の遅延コマンドを積む。スロット切り替え。MP 回復。無敵時間。物理攻撃を出したフレームに振りの演出(`meleeSwing`。[08](08_戦闘の手応え設計.md))。プレイヤーが止まった・動き出したフレームのログ([06](06_グループ制御設計.md) §5) | Mover(プレイヤー)、AttackIntent(プレイヤー)、PlayerStats、MagicInventory |
 | 3 | `EnemyAISystem` | 敵の状態機械([01 §2.3](01_ゲームルール設計.md))。攻撃のとき自分の `AttackIntent` に書く。予備動作に入るとき、次の攻撃を選び直し、予備動作の演出と攻撃の予測(円か扇)を出す。歩き・予備動作・被弾の見た目(潰れ・伸び・色)。倒れた敵を縮めて、撃破の猶予のあとに破棄を積む(**結果が出たあとの一時停止中も進め、魔法メニュー中だけ止める**。[08](08_戦闘の手応え設計.md) §2.3) | Mover(敵)、AttackIntent(敵)、Enemy(状態)、Transform(敵の見た目)、BoxStaticMesh・SkeletalMesh(敵の色。09 §14.3) |
 | 4 | `MovementSystem` | Mover の速度で動かし、マス目で押し戻す(§4)。敵どうしの押し合い | Transform |
 | 5 | `ProjectileSystem` | 弾を動かす。壁 → 消えた印 + 破棄の遅延コマンド | Projectile、Transform(弾) |

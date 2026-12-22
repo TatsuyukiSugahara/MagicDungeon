@@ -49,6 +49,9 @@ namespace app
 			static constexpr const char* PLAYER_RUN_PATH     = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Run";
 			static constexpr const char* PLAYER_ATTACK_PATH  = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Attack";
 			static constexpr const char* PLAYER_CAST_PATH    = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Cast";
+			/** 回避(12 §3)。体は使わず、アニメだけを読む(Tools/WitchRig/make_dodge.py) */
+			static constexpr const char* PLAYER_DODGE_PATH    = "Assets/modelData/Witch/witch_dodge.fbx#WitchArmature|Dodge";
+			static constexpr const char* PLAYER_BACKSTEP_PATH = "Assets/modelData/Witch/witch_dodge.fbx#WitchArmature|BackStep";
 			static constexpr const char* PLAYER_SPRING_PATH  = "Assets/modelData/Witch/witch_spring.json";   // 揺れもの(髪・ローブ・帽子の飾り。09 §13)
 
 			/** 床の厚み [m](上面を Y = 0 に置く) */
@@ -785,6 +788,9 @@ namespace app
 			animation->AddAnimation(ecs::PLAYER_ANIM_RUN,    PLAYER_RUN_PATH);
 			animation->AddAnimation(ecs::PLAYER_ANIM_ATTACK, PLAYER_ATTACK_PATH);   // 通常攻撃・魔法は出した瞬間に 1 回流す(PlayerAnimationSystem)
 			animation->AddAnimation(ecs::PLAYER_ANIM_CAST,   PLAYER_CAST_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_DODGE,    PLAYER_DODGE_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_BACKSTEP, PLAYER_BACKSTEP_PATH);
+			animation->RequestLoadAll();   // 初めての回避で姿勢が止まらないよう、先に読む
 			animation->Play(aqHash32(ecs::PLAYER_ANIM_IDLE), true, 0.0f);
 
 			// 揺れもの(09 §13)。読めなければエラーを出し、揺れなしで続ける(設定の無い SpringBoneComponent は何もしない)
@@ -1052,6 +1058,7 @@ namespace app
 					ecs::NotificationComponent,
 					ecs::AttackIntentComponent,
 					ecs::MagicInventoryComponent,
+					ecs::DodgeComponent,
 					ecs::InteractComponent>();
 
 				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();

@@ -27,11 +27,21 @@ namespace app
 				/** 視点操作(x = 右が +、y = 上を向くのが +)。長さは 0〜1 のスティック量か、キーの ±1 */
 				aq::math::Vector2 look;
 
-				/** 調べる(Confirm)を押したフレームか */
+				/** 階段を降りる(E / R2 / L2)を押し始めたフレームか */
 				bool interactTriggered = false;
 
-				/** 宝箱を開ける長押し(Space / R2 / L2)を押している間 true(10 §2.1) */
+				/** 宝箱を開ける長押し(E / R2 / L2)を押している間 true(10 §2.1) */
 				bool chestHeld = false;
+
+				/** 前のフレームに R2 / L2 を押していたか(押し始めを知るため) */
+				bool triggerHeld = false;
+
+				/**
+				 * 回避の先行入力(12 §2.1)。押すと DODGE_BUFFER_TIME を入れ、時間で減る。0 より大きい間は、出せるようになったら出す。
+				 * ヒットストップの間も減り、一時停止の間と結果が出たあとは 0 にする。dodgeMove は押した瞬間の移動の入力
+				 */
+				float             dodgeBuffer = 0.0f;
+				aq::math::Vector2 dodgeMove;
 
 				/** 物理攻撃(Attack)を押したフレームか */
 				bool attackTriggered = false;
@@ -75,6 +85,44 @@ namespace app
 
 
 			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/**
+			 * プレイヤーの回避(12)。始めるのと進めるのは PlayerControlSystem。無敵は CombatSystem が、受け付けない入力は InteractSystem が見る
+			 */
+			class DodgeComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::DodgeComponent);
+
+			public:
+				/** 始めてからの時間 [秒]。負なら回避していない */
+				float elapsed = -1.0f;
+
+				/** 進む向き(XZ の単位ベクトル)と、後ろへ下がる回避か(向きを変えない) */
+				float dirX = 0.0f;
+				float dirZ = 0.0f;
+				bool  back = false;
+
+				/** 次の回避までの待ち [秒] */
+				float cooldown = 0.0f;
+
+				/** 終わり際に押した攻撃・魔法の残り時間 [秒]。0 より大きい間は、終わったあと待ちが明けたら出す */
+				float attackBuffer = 0.0f;
+				float castBuffer   = 0.0f;
+
+				/** 始めたフレームか(PlayerAnimationSystem が読んで下ろす) */
+				bool animRequested = false;
+
+
+			public:
+				bool IsActive() const { return elapsed >= 0.0f; }
+
 				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
 				template <typename V>
 				void Reflect(V&) {}

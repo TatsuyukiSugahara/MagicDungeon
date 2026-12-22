@@ -7,6 +7,7 @@
 #include "ECS/PlayerComponents.h"
 #include "Rules/Attribute.h"
 #include "Rules/Combat.h"
+#include "Rules/Dodge.h"
 #include "Rules/Growth.h"
 #include <algorithm>
 #include <cmath>
@@ -201,6 +202,8 @@ namespace app
 
 				// 無くても戦闘は続ける(通知だけ出さない)。
 				auto* notification = context.GetComponent<NotificationComponent>(session->playerHandle);
+				// 無ければ回避していない扱い。
+				const auto* playerDodge = context.GetComponent<DodgeComponent>(session->playerHandle);
 
 				const EnemyTable&     enemyTable     = *session->enemyTable;
 				const GrowthTable&    growth         = *session->growth;
@@ -415,6 +418,12 @@ namespace app
 						                                      playerX, playerZ, playerMover->radius, false)
 						               : rules::IsCircleOverlap(intent->centerX, intent->centerZ, intent->radius, playerX, playerZ, playerMover->radius);
 						if (!hit) { return; }
+
+						// 回避の無敵(12 §2.1)。
+						if (playerDodge != nullptr && rules::IsDodgeInvincible(growth.dodge, playerDodge->elapsed)) {
+							aq::StartupMarkf("[md] dodge: evaded attacker=%s#%d t=%.3f", typeId, enemy->enemyIndex, static_cast<double>(playerDodge->elapsed));
+							return;
+						}
 						if (IsDebugInvincible()) { return; }   // デバッグ用の無敵(HP を減らさない)
 
 						const int32_t damage = rules::CalcEnemyDamage(intent->attack, playerStats->defense);

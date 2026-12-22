@@ -188,6 +188,7 @@ namespace app
 				auto*       stats          = context.GetComponent<PlayerStatsComponent>(playerHandle);
 				auto*       magicInventory = context.GetComponent<MagicInventoryComponent>(playerHandle);
 				auto*       interact       = context.GetComponent<InteractComponent>(playerHandle);
+				const auto* dodge          = context.GetComponent<DodgeComponent>(playerHandle);
 				if (playerInput == nullptr || transform == nullptr || stats == nullptr || magicInventory == nullptr || interact == nullptr) { return; }
 
 				// 一時停止・結果が出た後(10 §2.2-1): 数えず、離すまで待つ。抵抗も解除する(止まる前に早期 return しない)。
@@ -206,6 +207,13 @@ namespace app
 				if (!playerInput->chestHeld) {
 					interact->chestHoldTime = 0.0f;
 					interact->waitRelease   = false;
+				}
+
+				// 回避の間は、宝箱も階段も受け付けない(12 §2.2)。押し続けていれば、終わってから数え直す。
+				if (dodge != nullptr && dodge->IsActive()) {
+					interact->chestHoldTime = 0.0f;
+					ApplyTriggerResistance(*interact, false);
+					return;
 				}
 
 				// 止まっている(ヒットストップの)プレイヤーは数えない・階段も受け付けない(06 §4)。押した入力は失われる。
@@ -238,7 +246,7 @@ namespace app
 
 				if (frozen) { return; }
 
-				// 階段は従来どおり Confirm の押したフレーム。宝箱が対象のときは Confirm では何もしない。
+				// 階段は E / R2 / L2 を押し始めたフレーム(12 §2.2)。宝箱が対象のときは長押しに使う。
 				// 結果を書くのは StairsSystem(HP と結果欄を見て Cleared にする。02 §3.1)。
 				if (query.target == InteractTarget::Stairs && playerInput->interactTriggered) {
 					interact->stairsTriggered = true;

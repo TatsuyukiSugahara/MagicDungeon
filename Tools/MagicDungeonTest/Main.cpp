@@ -1,5 +1,6 @@
 // MagicDungeonTest — ルール関数とデータ読み込みの自己テスト。使い方は CMakeLists.txt。
 #include "Combat.h"
+#include "Dodge.h"
 #include "GridCollision.h"
 #include "EnemyTable.h"
 #include "GrowthTable.h"
@@ -1605,6 +1606,62 @@ static void TestGroupBits()
 }
 
 
+// ---- T20 回避(12) ----------------------------------------------------------
+static void TestDodge()
+{
+	Section("T20 回避(CalcDodgeStep・IsDodgeInvincible・Growth.json の dodge)");
+	const DodgeDef def;
+
+	// フレームの長さによらず、合計が距離になる。どのフレームも後ろへは戻らず、だんだん遅くなる
+	for (const float fps : { 30.0f, 60.0f, 144.0f })
+	{
+		float total = 0.0f, last = 100.0f;
+		bool  slowing = true;
+		for (float t = 0.0f; t < def.duration; t += 1.0f / fps)
+		{
+			const float step = rules::CalcDodgeStep(def, t, 1.0f / fps);
+			slowing = slowing && step >= 0.0f && step <= last + 1.0e-5f;
+			last    = step;
+			total  += step;
+		}
+		CHECK(std::fabs(total - def.distance) < 0.001f);
+		CHECK(slowing);
+	}
+	{
+		// 長さがばらつくフレーム
+		const float dts[] = { 0.004f, 0.03f, 0.007f, 0.05f, 0.016f, 0.09f, 0.002f, 0.12f, 0.1f };
+		float t = 0.0f, total = 0.0f;
+		for (const float dt : dts) { total += rules::CalcDodgeStep(def, t, dt); t += dt; }
+		CHECK(t > def.duration && std::fabs(total - def.distance) < 0.001f);
+		CHECK(Near(rules::CalcDodgeStep(def, def.duration, 0.016f), 0.0f));
+	}
+
+	// 無敵と先行入力の境目
+	CHECK(!rules::IsDodgeInvincible(def, -1.0f) && rules::IsDodgeInvincible(def, 0.0f) && rules::IsDodgeInvincible(def, 0.25f));
+	CHECK(!rules::IsDodgeInvincible(def, 0.26f) && !rules::IsDodgeInvincible(def, 0.32f));
+	CHECK(!rules::IsDodgeActionBufferable(def, 0.19f) && rules::IsDodgeActionBufferable(def, 0.20f) && rules::IsDodgeActionBufferable(def, 0.32f));
+
+	// Growth.json の dodge。melee のあとに書き足して試す
+	const std::string melee = "\"melee\": { \"range\": 1.6, \"angle\": 100.0, \"cooldown\": 0.45 }, ";
+	auto With = [&melee](const std::string& body) { GJ g; g.melee = melee + "\"dodge\": " + body + ", "; return g; };
+	{
+		bool ok = false;
+		const GrowthTable t = LoadGJ(GJ(), &ok);     // 省略
+		CHECK(ok && Near(t.dodge.distance, 2.8f) && Near(t.dodge.duration, 0.32f) && Near(t.dodge.invincible, 0.25f) && Near(t.dodge.cooldown, 0.5f));
+		const GrowthTable u = LoadGJ(With("{ \"distance\": 3.5, \"cooldown\": 0 }"), &ok);
+		CHECK(ok && Near(u.dodge.distance, 3.5f) && Near(u.dodge.cooldown, 0.0f) && Near(u.dodge.duration, 0.32f));
+	}
+	CHECK(GJFails(With("1"), "dodge"));
+	CHECK(GJFails(With("{ \"distance\": 0 }"), "dodge.distance"));
+	CHECK(GJFails(With("{ \"duration\": 0 }"), "dodge.duration"));
+	CHECK(GJFails(With("{ \"invincible\": 0.4 }"), "dodge.invincible"));
+	CHECK(GJFails(With("{ \"invincible\": -0.1 }"), "dodge.invincible"));
+	CHECK(GJFails(With("{ \"cooldown\": -1 }"), "dodge.cooldown"));
+	CHECK(GJFails(With("{ \"distance\": \"far\" }"), "dodge.distance"));
+	CHECK(GJFails(With("{ \"bogus\": 1 }"), "dodge.bogus"));
+}
+
+
 // ---- T19 敵の攻撃の一覧と抽選(09 §16.3.1) ----------------------------------
 static void TestEnemyAttacks()
 {
@@ -1802,6 +1859,7 @@ int32_t main(int32_t argc, char** argv)
 	TestGroupBits();
 	TestSeparatePair();
 	TestEnemyAttacks();
+	TestDodge();
 
 	std::printf("\n%d 項目中 %d 件失敗\n", g_checkCount, g_failCount);
 	return g_failCount == 0 ? 0 : 1;

@@ -274,7 +274,7 @@ namespace app
 						gaugeChest   = query.chest;
 					} else if (query.target == ecs::InteractTarget::Stairs) {
 						prompt       = PROMPT_STAIRS;
-						promptAction = GameAction::Confirm;
+						promptAction = GameAction::Interact;
 					}
 					promptPosition    = query.position;
 					promptPosition.y += (query.target == ecs::InteractTarget::Stairs) ? STAIRS_PROMPT_HEIGHT : CHEST_GAUGE_HEIGHT;

@@ -82,6 +82,9 @@
     <ClCompile Include="Application\Data\GrowthTable.cpp">
       <Filter>Data</Filter>
     </ClCompile>
+    <ClCompile Include="Application\Rules\Dodge.cpp">
+      <Filter>Rules</Filter>
+    </ClCompile>
     <ClCompile Include="Application\Rules\Combat.cpp">
       <Filter>Rules</Filter>
     </ClCompile>
@@ -249,6 +252,9 @@
     </ClInclude>
     <ClInclude Include="Application\Data\GrowthTable.h">
       <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Rules\Dodge.h">
+      <Filter>Rules</Filter>
     </ClInclude>
     <ClInclude Include="Application\Rules\Combat.h">
       <Filter>Rules</Filter>

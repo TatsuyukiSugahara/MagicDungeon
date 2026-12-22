@@ -8,6 +8,7 @@
 #include "Component/ParticleComponentSystem.h"
 #include "ECS/PlayerAnimationSystem.h"
 #include "ECS/PlayerComponents.h"
+#include "Rules/Dodge.h"
 #include "Rules/Magic.h"
 #include <algorithm>
 #include <cmath>
@@ -40,6 +41,9 @@ namespace app
 				/** 度 → ラジアン */
 				static constexpr float DEG_TO_RAD = 3.14159265f / 180.0f;
 
+				/** 回避の終わり際に押した攻撃・魔法を、終わってから覚えておく時間 [秒](12 §2.1) */
+				static constexpr float DODGE_ACTION_KEEP_TIME = 0.2f;
+
 				/** 通常攻撃・魔法のアニメの長さ [秒](Tools/WitchRig/rig_witch.py の Attack 20 コマ・Cast 25 コマ、30 コマ/秒) */
 				static constexpr float ATTACK_ANIM_SEC = 20.0f / 30.0f;
 				static constexpr float CAST_ANIM_SEC   = 25.0f / 30.0f;
@@ -67,6 +71,17 @@ namespace app
 					player.actionAnimHash      = aqHash32(name);
 					player.actionAnimTime      = seconds;
 					player.actionAnimRequested = true;
+				}
+
+
+				/** 止まっている間(一時停止・結果が出たあと)は、回避の終わり際に覚えた攻撃・魔法を消す(閉じた直後に勝手に出さない。12 §2.1) */
+				void ClearDodgeActionBuffer()
+				{
+					aq::ecs::Foreach<DodgeComponent>([](const aq::ecs::Entity&, DodgeComponent* dodge)
+						{
+							dodge->attackBuffer = 0.0f;
+							dodge->castBuffer   = 0.0f;
+						});
 				}
 
 
@@ -253,6 +268,7 @@ namespace app
 
 				if (!IsGameplayActive()) {
 					ShowPlayer();
+					ClearDodgeActionBuffer();
 					return;
 				}
 
@@ -260,6 +276,7 @@ namespace app
 				if (session == nullptr || !session->growth) { return; }
 
 				const MeleeDef        melee           = session->growth->melee;
+				const DodgeDef        dodgeDef        = session->growth->dodge;
 				const float           regenPerSec     = session->growth->mpRegenPerSec;
 				const MagicTable*     magicTable      = session->magicTable.get();
 				const AttributeTable* attributeTable  = session->attributeTable.get();
@@ -279,10 +296,11 @@ namespace app
 
 				// 止まっている(ヒットストップの)間は入力・クールダウン・MP 回復・無敵時間を進めない(06 §4)
 				aq::ecs::ForeachActive<PlayerComponent, PlayerInputComponent, MoverComponent, PlayerStatsComponent, AttackIntentComponent,
-				                       MagicInventoryComponent, NotificationComponent, aq::ecs::TransformComponent, aq::ecs::SkeletalMeshComponent>(
+				                       MagicInventoryComponent, NotificationComponent, DodgeComponent, aq::ecs::TransformComponent,
+				                       aq::ecs::SkeletalMeshComponent>(
 					[&](const aq::ecs::Entity&, PlayerComponent* player, PlayerInputComponent* playerInput, MoverComponent* mover,
 					    PlayerStatsComponent* stats, AttackIntentComponent* intent, MagicInventoryComponent* magicInventory,
-					    NotificationComponent* notification, aq::ecs::TransformComponent* transform,
+					    NotificationComponent* notification, DodgeComponent* dodge, aq::ecs::TransformComponent* transform,
 					    aq::ecs::SkeletalMeshComponent* skeletalMesh)
 					{
 						rules::MagicInventory& inventory = magicInventory->inventory;
@@ -303,10 +321,60 @@ namespace app
 						// スロットの切り替え(01 §1)。
 						SelectSlot(inventory, *playerInput);
 
-						// 移動
 						const float inputX = playerInput->move.x;
 						const float inputZ = playerInput->move.y;
 						const float amount = std::sqrt(inputX * inputX + inputZ * inputZ);
+
+						// 回避(12 §2.1)。終わり際に押した攻撃・魔法は、待ちが明けるまで少しだけ覚えておく。
+						dodge->attackBuffer = std::fmax(0.0f, dodge->attackBuffer - dt);
+						dodge->castBuffer   = std::fmax(0.0f, dodge->castBuffer - dt);
+						if (!dodge->IsActive()) {
+							dodge->cooldown = std::fmax(0.0f, dodge->cooldown - dt);
+							if (playerInput->dodgeBuffer > 0.0f && dodge->cooldown <= 0.0f) {
+								// 向きは今の入力。無ければ押した瞬間の入力。どちらも無ければ、向きを変えずに後ろへ下がる。
+								const aq::math::Vector2 move   = (amount >= MOVE_INPUT_DEAD_ZONE) ? playerInput->move : playerInput->dodgeMove;
+								const float             length = std::sqrt(move.x * move.x + move.y * move.y);
+								dodge->back = length < MOVE_INPUT_DEAD_ZONE;
+								if (dodge->back) {
+									dodge->dirX = -std::sin(mover->yaw);
+									dodge->dirZ = -std::cos(mover->yaw);
+								} else {
+									dodge->dirX = (rightX * move.x + forwardX * move.y) / length;
+									dodge->dirZ = (rightZ * move.x + forwardZ * move.y) / length;
+									mover->yaw  = std::atan2(dodge->dirX, dodge->dirZ);
+								}
+								dodge->elapsed           = 0.0f;
+								dodge->attackBuffer      = 0.0f;
+								dodge->castBuffer        = 0.0f;
+								dodge->animRequested     = true;
+								playerInput->dodgeBuffer = 0.0f;
+
+								// 自動確認用。書式は固定(05)。
+								aq::StartupMarkf("[md] dodge: start dir=(%.2f,%.2f) back=%d pos=(%.3f,%.3f)",
+								                 static_cast<double>(dodge->dirX), static_cast<double>(dodge->dirZ), dodge->back ? 1 : 0,
+								                 static_cast<double>(transform->position.x), static_cast<double>(transform->position.z));
+							}
+						}
+						if (dodge->IsActive()) {
+							// 回避の間は、移動・攻撃・魔法を受け付けない。
+							const float speed = (dt > 0.0f) ? rules::CalcDodgeStep(dodgeDef, dodge->elapsed, dt) / dt : 0.0f;
+							mover->velocity.Set(dodge->dirX * speed, 0.0f, dodge->dirZ * speed);
+							dodge->elapsed += dt;
+
+							if (rules::IsDodgeActionBufferable(dodgeDef, dodge->elapsed)) {
+								const float keep = std::fmax(0.0f, dodgeDef.duration - dodge->elapsed) + DODGE_ACTION_KEEP_TIME;
+								if (playerInput->attackTriggered) { dodge->attackBuffer = keep; }
+								if (playerInput->castTriggered)   { dodge->castBuffer   = keep; }
+							}
+							if (dodge->elapsed >= dodgeDef.duration) {
+								dodge->elapsed  = -1.0f;
+								dodge->cooldown = dodgeDef.cooldown;
+								aq::StartupMark("[md] dodge: end");
+							}
+							return;
+						}
+
+						// 移動
 
 						if (amount < MOVE_INPUT_DEAD_ZONE) {
 							mover->velocity = aq::math::Vector3::Zero;
@@ -325,14 +393,16 @@ namespace app
 
 						// 魔法(01 §2.2)。選択中のスロットの魔法を撃つ。Cone / Nova を撃ったフレームは AttackIntent を使うので、
 						// 同じフレームの物理攻撃は出さない(AttackIntent は 1 フレームに 1 つ)。
-						bool intentUsed = false;
-						if (playerInput->castTriggered && magicTable != nullptr) {
+						bool       intentUsed   = false;
+						const bool castBuffered = !playerInput->castTriggered && dodge->castBuffer > 0.0f;
+						if ((playerInput->castTriggered || castBuffered) && magicTable != nullptr) {
 							const int32_t slot       = inventory.selectedSlot;
 							const int32_t magicIndex = (slot >= 0 && slot < rules::MAGIC_SLOT_COUNT) ? inventory.slots[slot] : -1;
 							const int32_t ownedIndex = rules::FindOwned(inventory, magicIndex);
 
 							if (magicIndex < 0 || magicIndex >= static_cast<int32_t>(magicTable->magics.size()) || ownedIndex < 0) {
 								// 空のスロット(04 §2 の文言)。
+								dodge->castBuffer = 0.0f;
 								aq::StartupMark("[md] cast failed: reason=NoMagic");
 								notification->Push("魔法がありません", NotificationKind::CastFailed);
 							} else {
@@ -340,12 +410,14 @@ namespace app
 								const int32_t   mpCost = static_cast<int32_t>(std::lround(def.mpCost));
 
 								if (stats->mp < mpCost) {
+									dodge->castBuffer = 0.0f;
 									aq::StartupMark("[md] cast failed: reason=NoMp");
 									notification->Push("MP が足りません", NotificationKind::CastFailed);
 								} else if (inventory.cooldown[ownedIndex] > 0.0f) {
-									// 再使用待ちの間は何もしない(通知なし。ログだけ)。
-									aq::StartupMark("[md] cast failed: reason=Cooldown");
+									// 再使用待ちの間は何もしない(通知なし。ログだけ)。回避のあとの先行入力なら、明けるまで待つ。
+									if (!castBuffered) { aq::StartupMark("[md] cast failed: reason=Cooldown"); }
 								} else {
+									dodge->castBuffer = 0.0f;
 									// 撃てる。主人公が向いている方へ撃つ(移動中は移動の向き、止まっていれば最後に向いていた向き。01 §1)。
 									// 物理攻撃と違い、カメラの前方へは向き直らない(2026-12-14 ユーザーの依頼)
 									const float castYaw = mover->yaw;
@@ -445,7 +517,9 @@ namespace app
 
 						// 物理攻撃(01 §2.1)。押した瞬間に、主人公が向いている方へ扇を出す(移動中は移動の向き、止まっていれば最後に向いていた向き。
 						// 魔法と同じく、カメラの前方へは向き直らない。09 §12.2 段4-3)。
-						if (intentUsed || !playerInput->attackTriggered || stats->meleeCooldown > 0.0f) { return; }
+						const bool attackWanted = playerInput->attackTriggered || dodge->attackBuffer > 0.0f;
+						if (intentUsed || !attackWanted || stats->meleeCooldown > 0.0f) { return; }
+						dodge->attackBuffer = 0.0f;
 
 						const float attackYaw = mover->yaw;
 

@@ -46,6 +46,18 @@ namespace app
 
 
 		/**
+		 * 回避(03 §3 の dodge、12 §2.1)。省略した項目は既定値
+		 */
+		struct DodgeDef
+		{
+			float distance   = 2.8f;    // 進む距離 [m]
+			float duration   = 0.32f;   // 長さ [秒]
+			float invincible = 0.25f;   // 始めから無敵の間 [秒](duration 以下)
+			float cooldown   = 0.5f;    // 終わってから次の回避までの待ち [秒]
+		};
+
+
+		/**
 		 * 表(`table`)の 1 行(03 §3)。書いたレベルだけ、書いた項目だけが式より優先される。
 		 * 項目が書かれていないものは空(std::nullopt)。
 		 */
@@ -76,6 +88,7 @@ namespace app
 			float        expB = 1.6f;
 			std::vector<GrowthTableRow> table;     // 任意。書いたレベルは式より優先
 			MeleeDef     melee;
+			DodgeDef     dodge;
 			float        invincibleTime = 0.8f;    // 被弾後の無敵 [秒]
 			float        radius = 0.4f;            // 当たり半径 [m]
 		};
@@ -92,6 +105,8 @@ namespace app
 		 *   level 以外の項目は nextExp / maxHp / maxMp / attack / magic / defense / moveSpeed のどれかで、知らない項目名はエラー
 		 * - melee は必須で range / angle / cooldown すべて。maxHp・radius・melee.range・melee.angle は 0 より大きく、melee.cooldown は 0 以上
 		 * - melee.fx は任意。あれば swing だけ(知らない項目名はエラー)で、file(空でない文字列)と lifetime(0 より大きい数)が必須
+		 * - dodge は任意。あれば distance / duration(0 より大きい)・invincible(0 以上で duration 以下)・cooldown(0 以上)のどれかで、
+		 *   書いた項目だけが既定値を置き換える。知らない項目名はエラー
 		 * - 計算結果: Lv1〜maxLevel の StatsAtLevel を作り、どのステータスもレベルが上がって下がることがあればエラー。
 		 *   NextExp が 1 未満になる Lv(1〜maxLevel − 1)があればエラー
 		 * ※ 計算結果の検証は rules::StatsAtLevel / rules::NextExp(Rules/Growth.h)を使ってよい。

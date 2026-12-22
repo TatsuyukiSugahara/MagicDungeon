@@ -31,7 +31,7 @@ namespace app
 
 			/**
 			 * プレイヤーの位置 (playerX, playerZ) で、調べる入力が何に反応するかを決める(02 §6 #8)。
-			 * InteractSystem(処理)と InGameState(画面下の案内「[Space / R2] 長押しで開ける」「[Space] 降りる」)の両方がこれを使い、
+			 * InteractSystem(処理)と InGameState(画面下の案内「[E / R2] 長押しで開ける」「[E / R2] 降りる」)の両方がこれを使い、
 			 * 近さの条件を 1 か所にまとめる。
 			 * - 宝箱: 開いていない宝箱のうち、中心までの距離が tileSize × CHEST_REACH_RATE 以下で一番近いもの 1 つ。
 			 *   宝箱のマスは床なので、宝箱のマスの上と隣のマスから届く。

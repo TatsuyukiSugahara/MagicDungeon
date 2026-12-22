@@ -15,12 +15,16 @@ namespace app
 			/** 通常攻撃・魔法を撃つときに 1 回だけ流すアニメ */
 			static constexpr const char* PLAYER_ANIM_ATTACK = "attack";
 			static constexpr const char* PLAYER_ANIM_CAST   = "cast";
+			/** 回避のアニメ(12 §3)。前(進む向き)へ抜ける物と、後ろへ下がる物 */
+			static constexpr const char* PLAYER_ANIM_DODGE    = "dodge";
+			static constexpr const char* PLAYER_ANIM_BACKSTEP = "backstep";
 
 
 
 
 			/**
 			 * #12 速さに応じて待機 / 歩き / 走りを切り替える(02 §6)。通常攻撃・魔法は停止中に全身、移動中に上半身だけで流す。
+			 * 回避(12)は全身で 1 回流し、技のアニメより優先する。
 			 * 全身のアニメの途中で移動を始めた場合は、再生時刻を保って上半身のレイヤーへ移す(09 §12)
 			 */
 			class PlayerAnimationSystem : public aq::ecs::SystemBase

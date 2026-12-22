@@ -64,7 +64,7 @@ namespace app
 			const JsonValue root = JsonParser::ParseFile(path.c_str());
 			if (!root.IsObject()) { return Fail(path, "(ファイル全体)", "読めない、または JSON のオブジェクトではありません", error); }
 
-			if (!CheckKeys(root, { "maxLevel", "healOnLevelUp", "mpRegenPerSec", "base", "perLevel", "expA", "expB", "table", "melee", "invincibleTime", "radius" }, path, "", error)) { return false; }
+			if (!CheckKeys(root, { "maxLevel", "healOnLevelUp", "mpRegenPerSec", "base", "perLevel", "expA", "expB", "table", "melee", "dodge", "invincibleTime", "radius" }, path, "", error)) { return false; }
 
 			GrowthTable t;
 
@@ -140,6 +140,21 @@ namespace app
 				if (!fx.IsObject()) { return Fail(path, "melee.fx", "オブジェクトではありません", error); }
 				if (!CheckKeys(fx, { "swing" }, path, "melee.fx.", error)) { return false; }
 				if (fx.Contains("swing") && !ReadFxDef(fx, "swing", true, path, "melee.fx.", t.melee.fx.swing, error)) { return false; }
+			}
+
+			if (root.Contains("dodge"))
+			{
+				const JsonValue& dodge = root["dodge"];
+				if (!dodge.IsObject()) { return Fail(path, "dodge", "オブジェクトではありません", error); }
+				if (!CheckKeys(dodge, { "distance", "duration", "invincible", "cooldown" }, path, "dodge.", error)) { return false; }
+				if (dodge.Contains("distance")   && !ReadNumber(dodge, "distance", path, "dodge.", t.dodge.distance, error)) { return false; }
+				if (dodge.Contains("duration")   && !ReadNumber(dodge, "duration", path, "dodge.", t.dodge.duration, error)) { return false; }
+				if (dodge.Contains("invincible") && !ReadNumber(dodge, "invincible", path, "dodge.", t.dodge.invincible, error)) { return false; }
+				if (dodge.Contains("cooldown")   && !ReadNumber(dodge, "cooldown", path, "dodge.", t.dodge.cooldown, error)) { return false; }
+				if (!(t.dodge.distance > 0.0f)) { return Fail(path, "dodge.distance", "0 より大きい数値ではありません", error); }
+				if (!(t.dodge.duration > 0.0f)) { return Fail(path, "dodge.duration", "0 より大きい数値ではありません", error); }
+				if (!(t.dodge.invincible >= 0.0f && t.dodge.invincible <= t.dodge.duration)) { return Fail(path, "dodge.invincible", "0 以上で duration 以下ではありません", error); }
+				if (!(t.dodge.cooldown >= 0.0f)) { return Fail(path, "dodge.cooldown", "0 以上の数値ではありません", error); }
 			}
 
 			if (!ReadNumber(root, "invincibleTime", path, "", t.invincibleTime, error)) { return false; }

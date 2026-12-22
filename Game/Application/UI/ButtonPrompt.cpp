@@ -43,7 +43,8 @@ namespace app
 				{ GameAction::Attack,    2, "Enter" },   // パッド X
 				{ GameAction::MagicMenu, 3, "Tab"   },   // パッド Y
 				{ GameAction::Menu,      4, "Esc"   },   // パッド Start(メニューの絵)
-				{ GameAction::OpenChest, 5, "Space" },   // パッド R2(L2 でもよいが、絵は R2。10 §2.1)
+				{ GameAction::OpenChest, 5, "E"     },   // パッド R2(L2 でもよいが、絵は R2。10 §2.1)
+				{ GameAction::Interact,  5, "E"     },   // 階段も同じ(12 §2.2)
 			};
 
 			const GlyphInfo* FindGlyph(const GameAction action)
