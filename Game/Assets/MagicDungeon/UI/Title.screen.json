@@ -43,14 +43,14 @@
         {
             "name": "PressBg",
             "components": {
-                "transform": { "position": [0, 330, 0], "sizeDelta": [768, 96] },
+                "transform": { "position": [0, 420, 0], "sizeDelta": [768, 96] },
                 "image": { "texture": "Assets/MagicDungeon/UI/md_title_press_bg.png", "color": [1.0, 1.0, 1.0, 0.0] }
             }
         },
         {
             "name": "Press",
             "components": {
-                "transform": { "position": [0, 330, 0], "sizeDelta": [384, 48] },
+                "transform": { "position": [0, 420, 0], "sizeDelta": [384, 48] },
                 "image": { "texture": "Assets/MagicDungeon/UI/md_title_press.png", "color": [1.0, 1.0, 1.0, 0.0] }
             }
         },
