@@ -84,8 +84,8 @@ namespace app
 			}
 
 
-			void RequestTelegraph(const aq::math::Vector3& position, const float radius, const float duration,
-			                      const aq::ecs::EntityHandle owner, const char* label)
+			void RequestTelegraph(const aq::math::Vector3& position, const float yaw, const float radius, const float angleDeg,
+			                      const float duration, const aq::ecs::EntityHandle owner, const char* label)
 			{
 				// label[24] へ安全にコピーする(長ければ切り、必ず終端する)。
 				char labelCopy[24] = {};
@@ -108,10 +108,12 @@ namespace app
 
 						transform->position = center;
 						transform->scale    = aq::math::Vector3(diameter, TELEGRAPH_THICKNESS, diameter);
+						transform->rotation.SetRotation(aq::math::Vector3::Up, yaw);
 
 						mesh->SetGroundDisc();
 						mesh->SetColor(TELEGRAPH_COLOR);
 						mesh->SetDiscParams(0.0f, TELEGRAPH_RING_WIDTH);
+						mesh->SetDiscSector(aq::math::DegToRadian(angleDeg * 0.5f));
 
 						telegraph->radius   = radius;
 						telegraph->duration = duration;
@@ -127,7 +129,11 @@ namespace app
 					});
 
 				// 自動確認用。書式は固定(08 §2.5)。1 呼び出しにつき 1 行。
-				aq::StartupMarkf("[md] telegraph: spawn %s radius=%.2f", labelCopy, radius);
+				if (angleDeg > 0.0f) {
+					aq::StartupMarkf("[md] telegraph: spawn %s radius=%.2f angle=%.0f", labelCopy, radius, angleDeg);
+				} else {
+					aq::StartupMarkf("[md] telegraph: spawn %s radius=%.2f", labelCopy, radius);
+				}
 			}
 
 

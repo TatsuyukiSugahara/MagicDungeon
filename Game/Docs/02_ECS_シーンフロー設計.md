@@ -113,7 +113,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
 
 | Component | 主なデータ | 用途 |
 |---|---|---|
-| `EnemyComponent` | 敵の種類 ID、属性、現在 HP、状態(待機 / 追跡 / 予備動作 / 攻撃 / ひるみ / **倒れた**)、状態の残り時間、初期位置、所属する部屋 ID | 敵 1 体 |
+| `EnemyComponent` | 敵の種類 ID、属性、現在 HP、状態(待機 / 追跡 / 予備動作 / 攻撃 / ひるみ / **倒れた**)、状態の残り時間、今と次の攻撃・抽選の状態([09](09_見た目の改装設計.md) §16.3.1)、初期位置、所属する部屋 ID | 敵 1 体 |
 | `AttackIntentComponent` | 今フレームの攻撃(なし / 扇 / 円)、中心、向き、半径、角度、属性、ダメージ、「誰の攻撃か」 | **攻撃する側(プレイヤー・敵)に最初から付けておく**。`PlayerControlSystem` / `EnemyAISystem` が書き、同じフレームの `CombatSystem` が読んで「なし」に戻す。エンティティを作らないので、遅延コマンドを待たずに同じフレームで判定できる |
 | `ProjectileComponent` | 魔法 ID、属性、ダメージ、速度ベクトル、残りの射程、**消えた印** | 飛んでいる魔法の弾。遅延コマンドで作るので、撃った次のフレームから飛ぶ |
 | `ChestComponent` | 宝箱 ID、中身の魔法 ID、開いたかどうか | 宝箱 |
@@ -184,7 +184,7 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 |---|---|---|---|
 | 1 | `PlayerInputSystem`(md 版) | `GameInput` → `PlayerInputComponent` | PlayerInput |
 | 2 | `PlayerControlSystem` | 移動の目標速度と向き。物理攻撃 → 自分の `AttackIntent` に扇を書く。魔法 → MP と再使用待ちを確かめ、`Cone` / `Nova` は `AttackIntent` に書き、`Projectile` は弾の作成の遅延コマンドを積む。スロット切り替え。MP 回復。無敵時間。物理攻撃を出したフレームに振りの演出(`meleeSwing`。[08](08_戦闘の手応え設計.md))。プレイヤーが止まった・動き出したフレームのログ([06](06_グループ制御設計.md) §5) | Mover(プレイヤー)、AttackIntent(プレイヤー)、PlayerStats、MagicInventory |
-| 3 | `EnemyAISystem` | 敵の状態機械([01 §2.3](01_ゲームルール設計.md))。攻撃のとき自分の `AttackIntent` に書く。予備動作に入るとき予備動作の演出と攻撃予測円を出す。歩き・予備動作・被弾の見た目(潰れ・伸び・色)。倒れた敵を縮めて、撃破の猶予のあとに破棄を積む(**結果が出たあとの一時停止中も進め、魔法メニュー中だけ止める**。[08](08_戦闘の手応え設計.md) §2.3) | Mover(敵)、AttackIntent(敵)、Enemy(状態)、Transform(敵の見た目)、BoxStaticMesh・SkeletalMesh(敵の色。09 §14.3) |
+| 3 | `EnemyAISystem` | 敵の状態機械([01 §2.3](01_ゲームルール設計.md))。攻撃のとき自分の `AttackIntent` に書く。予備動作に入るとき、次の攻撃を選び直し、予備動作の演出と攻撃の予測(円か扇)を出す。歩き・予備動作・被弾の見た目(潰れ・伸び・色)。倒れた敵を縮めて、撃破の猶予のあとに破棄を積む(**結果が出たあとの一時停止中も進め、魔法メニュー中だけ止める**。[08](08_戦闘の手応え設計.md) §2.3) | Mover(敵)、AttackIntent(敵)、Enemy(状態)、Transform(敵の見た目)、BoxStaticMesh・SkeletalMesh(敵の色。09 §14.3) |
 | 4 | `MovementSystem` | Mover の速度で動かし、マス目で押し戻す(§4)。敵どうしの押し合い | Transform |
 | 5 | `ProjectileSystem` | 弾を動かす。壁 → 消えた印 + 破棄の遅延コマンド | Projectile、Transform(弾) |
 | 6 | `CombatSystem` | 全員の `AttackIntent` と、消えていない弾の命中を集めてダメージを決める(相性 → 0 / 通る)。HP を減らし、ひるみ・無敵を付け、文字を出す(作成の遅延コマンド)。命中した弾 → 消えた印 + 破棄。撃破 → 倒れた印 + 撃破の猶予(破棄は `EnemyAISystem` が猶予のあとに積む)、経験値を足す(`rules::AddExp`)→ レベルアップの通知。読んだ `AttackIntent` を「なし」に戻す。被弾・無効・撃破・敵の攻撃の演出を出す([08](08_戦闘の手応え設計.md))。ダメージが通った命中でヒットストップを指示する([06](06_グループ制御設計.md) §5) | Enemy(HP・ひるみ・倒れた)、PlayerStats、AttackIntent、Projectile(消えた印)、Notification、DungeonResult(撃破数) |
@@ -197,7 +197,7 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 | 12b | `EnemyAnimationSystem` | モデルのある敵([03 §5.2](03_データ仕様.md))のアニメを、速さと状態で待機 / 移動 / 攻撃に切り替える([09](09_見た目の改装設計.md) §14.3) | Animation(敵)、Enemy(アニメの状態) |
 | 13 | `FloatingTextSystem` | 頭上の文字の残り時間を減らし、少し上へ動かす。0 になったら破棄の遅延コマンドを積む。**一時停止中と結果が出たあとも動かす**(残った文字が消えるように) | FloatingText |
 | 14 | `EffectSystem` | 演出(`EffectComponent`。魔法・敵・物理攻撃)の残り時間を減らし、0 になったら破棄の遅延コマンドを積む(魔法メニュー中だけ寿命を止める)。持ち主のある演出(予備動作・予測円)は、持ち主が予備動作でなくなったら破棄を積む([08](08_戦闘の手応え設計.md) §2.3)。ゲームが動いていない間はすべてのエミッタを `SetPlaying(false)` にする。自動確認用のログ(`fx: alive` / `fx: count`)を出す([07](07_魔法エフェクト設計.md) D-10) | EffectComponent、ParticleEmitter(再生の状態) |
-| 15 | `TelegraphSystem` | 攻撃予測円の塗りを予備動作の経過に合わせて広げる(ゲームが動いている間だけ進める)。ログ `telegraph: count`([08](08_戦闘の手応え設計.md) §2.5)。描画項目を集める `RenderSystem` より先に動く | BoxStaticMesh(予測円の板) |
+| 15 | `TelegraphSystem` | 攻撃の予測(円か扇)を持ち主の足元に追わせ、塗りを予備動作の経過に合わせて広げる(ゲームが動いている間だけ進める)。ログ `telegraph: count`([08](08_戦闘の手応え設計.md) §2.5)。描画項目を集める `RenderSystem` より先に動く | BoxStaticMesh・Transform(予測の板) |
 | 16 | `TorchLightSystem` | 主人公に近い松明を 8 本まで選び、0.3 秒で点け・消し、揺らして、毎フレーム `LightManager` の点光源を入れ直す(`ClearPointLights` → `AddPointLight`)。揺れの時刻はゲームが動いている間だけ進める。`DungeonCameraSystem` のあと。ワールドを作るたびに `DungeonFlow` が `ResetSlots` で枠を空ける([09](09_見た目の改装設計.md) §11.9) | LightManager の点光源 |
 | 17 | `ChestLidSystem` | 開いた宝箱のふた(別のエンティティ。原点は蝶番)を X 軸まわりに 0 → −110° を 0.4 秒で回す(smoothstep)。ログ `chest: lid mid` / `chest: lid opened`。`InteractSystem` のあと、`HierarcicalTransformSystem` の前。一時停止中は止まる([09](09_見た目の改装設計.md) §11.2) | Chest(ふたの経過)、Transform(ふた) |
 | — | エンジンの `HierarcicalTransformSystem` / `AnimationSystem` / `RenderSystem` | 既存 | — |

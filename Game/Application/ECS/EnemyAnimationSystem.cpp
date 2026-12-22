@@ -31,8 +31,7 @@ namespace app
 				/** 登録名のハッシュから、ログに出す名前を返す */
 				const char* GetAnimName(const uint32_t hash)
 				{
-					if (hash == aqHash32(ENEMY_ANIM_ATTACK)) { return "attack"; }
-					if (hash == aqHash32(ENEMY_ANIM_MOVE))   { return "move"; }
+					if (hash == aqHash32(ENEMY_ANIM_MOVE)) { return "move"; }
 					return "idle";
 				}
 			}
@@ -46,9 +45,8 @@ namespace app
 				if (session == nullptr || !session->enemyTable) { return; }
 				const EnemyTable& enemyTable = *session->enemyTable;
 
-				static constexpr uint32_t IDLE_HASH   = aqHash32(ENEMY_ANIM_IDLE);
-				static constexpr uint32_t MOVE_HASH   = aqHash32(ENEMY_ANIM_MOVE);
-				static constexpr uint32_t ATTACK_HASH = aqHash32(ENEMY_ANIM_ATTACK);
+				static constexpr uint32_t IDLE_HASH = aqHash32(ENEMY_ANIM_IDLE);
+				static constexpr uint32_t MOVE_HASH = aqHash32(ENEMY_ANIM_MOVE);
 
 				// 止まっている敵(ヒットストップ)はクリップを切り替えない(エンジンの AnimationSystem も止まる。06 §4)
 				const float dt = aq::Engine::GetDeltaTime();
@@ -85,10 +83,11 @@ namespace app
 							enemy->attackAnimPlaying = false;
 						}
 
-						// 予備動作に入った瞬間に攻撃を 1 回(体当たりの一番前が、予備動作の終わり = 当たりの瞬間に来るよう作ってある)
-						if (state == EnemyState::Windup && lastState != EnemyState::Windup && !def.model.animAttack.empty()) {
-							animation->Play(ATTACK_HASH, false, ATTACK_BLEND_SEC);
-							enemy->currentAnimHash   = ATTACK_HASH;
+						// 予備動作に入った瞬間に、今の攻撃のアニメを 1 回(体当たりの一番前が、予備動作の終わり = 当たりの瞬間に来るよう作ってある)
+						if (state == EnemyState::Windup && lastState != EnemyState::Windup && !def.attacks[enemy->attackIndex].anim.empty()) {
+							const uint32_t attackHash = aqHash32(ENEMY_ANIM_ATTACKS[enemy->attackIndex]);
+							animation->Play(attackHash, false, ATTACK_BLEND_SEC);
+							enemy->currentAnimHash   = attackHash;
 							enemy->attackAnimPlaying = true;
 							enemy->attackAnimElapsed = 0.0f;
 							aq::StartupMarkf("[md] enemy-anim: %s#%d anim=attack", def.id.c_str(), enemy->enemyIndex);

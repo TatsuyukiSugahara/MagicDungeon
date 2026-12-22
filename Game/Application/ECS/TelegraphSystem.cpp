@@ -24,11 +24,20 @@ namespace app
 				const float dt     = aq::Engine::GetDeltaTime();
 				const bool  active = IsGameplayActive();
 
-				int32_t count = 0;
-				aq::ecs::Foreach<TelegraphComponent, aq::ecs::BoxStaticMeshComponent>(
-					[&](const aq::ecs::Entity&, TelegraphComponent* telegraph, aq::ecs::BoxStaticMeshComponent* mesh)
+				auto&   context = aq::ecs::EntityContext::Get();
+				int32_t count   = 0;
+				aq::ecs::Foreach<TelegraphComponent, EffectComponent, aq::ecs::BoxStaticMeshComponent, aq::ecs::TransformComponent>(
+					[&](const aq::ecs::Entity&, TelegraphComponent* telegraph, EffectComponent* effect,
+					    aq::ecs::BoxStaticMeshComponent* mesh, aq::ecs::TransformComponent* transform)
 					{
 						++count;
+
+						// 判定の中心は、予備動作の終わりの持ち主の位置なので、表示も合わせる
+						const auto* owner = context.IsValid(effect->owner) ? context.GetComponent<aq::ecs::TransformComponent>(effect->owner) : nullptr;
+						if (owner != nullptr) {
+							transform->position.x = owner->position.x;
+							transform->position.z = owner->position.z;
+						}
 
 						if (active) { telegraph->elapsed += dt; }
 						const float progress = (telegraph->duration > 0.0f) ? std::min(1.0f, telegraph->elapsed / telegraph->duration) : 1.0f;

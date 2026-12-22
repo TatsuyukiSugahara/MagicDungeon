@@ -980,8 +980,9 @@ namespace app
 					auto* animation = entity.GetComponent<aq::ecs::AnimationComponent>();
 					animation->AddAnimation(ecs::ENEMY_ANIM_IDLE, (def.model.file + "#" + def.model.animIdle).c_str());
 					animation->AddAnimation(ecs::ENEMY_ANIM_MOVE, (def.model.file + "#" + def.model.animMove).c_str());
-					if (!def.model.animAttack.empty()) {
-						animation->AddAnimation(ecs::ENEMY_ANIM_ATTACK, (def.model.file + "#" + def.model.animAttack).c_str());
+					for (uint32_t attackNo = 0; attackNo < static_cast<uint32_t>(def.attacks.size()); ++attackNo) {
+						if (def.attacks[attackNo].anim.empty()) { continue; }
+						animation->AddAnimation(ecs::ENEMY_ANIM_ATTACKS[attackNo], (def.model.file + "#" + def.attacks[attackNo].anim).c_str());
 					}
 					animation->RequestLoadAll();
 
@@ -1023,6 +1024,10 @@ namespace app
 				if (def.model.HasModel()) { enemy->currentAnimHash = aqHash32(ecs::ENEMY_ANIM_IDLE); }   // 上で待機を流し始めた
 				enemy->homeX      = x;
 				enemy->homeZ      = z;
+
+				// 最初の攻撃を選ぶ。種を時刻から作り、遊ぶたびに順番を変える
+				const uint64_t ticks = static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
+				ecs::InitializeEnemyAttack(*enemy, def, static_cast<uint32_t>(ticks ^ (ticks >> 32)) ^ ((i + 1u) * 2654435761u));
 
 				entity.GetComponent<ecs::MoverComponent>()->radius = def.radius;
 				entity.GetComponent<ecs::AttackIntentComponent>()->owner = ecs::AttackOwner::Enemy;

@@ -634,7 +634,11 @@ namespace app
 			}
 			// 敵(被弾・ガード・撃破・予備動作・攻撃。08 §4)と主人公の物理攻撃(振り)
 			for (const EnemyDef& enemy : enemyTable->enemies) {
-				for (const FxDef* fx : { &enemy.fx.hit, &enemy.fx.guard, &enemy.fx.defeat, &enemy.fx.windup, &enemy.fx.attack }) { preloadFx(*fx); }
+				for (const FxDef* fx : { &enemy.fx.hit, &enemy.fx.guard, &enemy.fx.defeat }) { preloadFx(*fx); }
+				for (const EnemyAttackDef& attack : enemy.attacks) {
+					preloadFx(attack.fxWindup);
+					preloadFx(attack.fxAttack);
+				}
 			}
 			preloadFx(growth->melee.fx.swing);
 			// 絵のアセット(床・壁・天井・松明・がれき・宝箱・扉・階段。09 §11.2・§11.9)の読み込みも同時に始める。ファイルが無い・読めないときは、待っている間の確認でエラーにする。

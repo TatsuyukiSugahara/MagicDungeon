@@ -294,6 +294,12 @@ namespace app
 						}
 					}
 
+					enemy.hitTimer   = effective && dealt > 0 ? ENEMY_HIT_REACT_TIME : ENEMY_GUARD_REACT_TIME;
+					enemy.hitGuarded = !(effective && dealt > 0);
+
+					// 効かない攻撃に動じない敵は、光るだけで、予備動作と攻撃のあとの隙を続ける(09 §16.3.1)。
+					if (def.unflinching && enemy.hitGuarded && (enemy.state == EnemyState::Windup || enemy.state == EnemyState::Attack)) { return; }
+
 					// ひるむ(01 §2.4)。押される向きは呼ぶ側が決める(長さ 0 なら押さない向きのまま)。
 					const float awayLength = std::sqrt(awayX * awayX + awayZ * awayZ);
 					if (awayLength > 1.0e-4f) {
@@ -302,8 +308,6 @@ namespace app
 					}
 					enemy.state      = EnemyState::Stagger;
 					enemy.stateTimer = def.staggerTime;
-					enemy.hitTimer   = effective && dealt > 0 ? ENEMY_HIT_REACT_TIME : ENEMY_GUARD_REACT_TIME;
-					enemy.hitGuarded = !(effective && dealt > 0);
 					enemy.knockbackX = awayX;
 					enemy.knockbackZ = awayZ;
 				};
@@ -383,7 +387,7 @@ namespace app
 						         projectile->velocityX, projectile->velocityZ, true);
 					});
 
-				// 3. 敵の円 × プレイヤーの円。無敵時間中は当たらない。このフレームに倒れた敵の攻撃は出ない。
+				// 3. 敵の円・扇 × プレイヤーの円。無敵時間中は当たらない。このフレームに倒れた敵の攻撃は出ない。
 				aq::ecs::Foreach<EnemyComponent, AttackIntentComponent>(
 					[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, AttackIntentComponent* intent)
 					{
@@ -393,19 +397,24 @@ namespace app
 						const AttackShape shape = intent->shape;
 						intent->shape = AttackShape::None;
 
-						if (shape != AttackShape::Circle) { return; }
 						if (enemy->state == EnemyState::Defeated) { return; }
 
 						const char* typeId = "?";
 						if (enemy->defIndex >= 0 && enemy->defIndex < static_cast<int32_t>(enemyTable.enemies.size())) {
 							const EnemyDef& def = enemyTable.enemies[static_cast<uint32_t>(enemy->defIndex)];
 							typeId = def.id.c_str();
-							// 攻撃の演出は当たり外れによらず出す(無敵時間中も。08 §2.4)。
-							RequestFx(def.fx.attack, FxKind::EnemyAttack, typeId, aq::math::Vector3(intent->centerX, 0.05f, intent->centerZ), 0.0f);
+							// 攻撃の演出は当たり外れによらず出す(無敵時間中も。08 §2.4)。武器の動きに合わせられるよう、敵の向きで出す。
+							RequestFx(def.attacks[enemy->attackIndex].fxAttack, FxKind::EnemyAttack, typeId,
+							          aq::math::Vector3(intent->centerX, 0.05f, intent->centerZ), intent->yaw);
 						}
 
 						if (playerStats->hp <= 0 || playerStats->invincibleTimer > 0.0f) { return; }
-						if (!rules::IsCircleOverlap(intent->centerX, intent->centerZ, intent->radius, playerX, playerZ, playerMover->radius)) { return; }
+						// 扇は、体が重なっていても向きを見る(予測の扇の外では当てない。09 §16.3.1)。
+						const bool hit = (shape == AttackShape::Fan)
+						               ? rules::IsCircleInFan(intent->centerX, intent->centerZ, intent->yaw, intent->radius, intent->angleDeg,
+						                                      playerX, playerZ, playerMover->radius, false)
+						               : rules::IsCircleOverlap(intent->centerX, intent->centerZ, intent->radius, playerX, playerZ, playerMover->radius);
+						if (!hit) { return; }
 						if (IsDebugInvincible()) { return; }   // デバッグ用の無敵(HP を減らさない)
 
 						const int32_t damage = rules::CalcEnemyDamage(intent->attack, playerStats->defense);

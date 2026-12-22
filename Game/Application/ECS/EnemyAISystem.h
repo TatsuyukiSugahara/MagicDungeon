@@ -26,11 +26,18 @@ namespace app
 			                     float baseTint);
 
 
+			/**
+			 * 敵の攻撃の抽選を始める(09 §16.3.1)。DungeonFlow が敵を作ったときに 1 回呼び、最初の攻撃を選ぶ。
+			 * @param seed 乱数の種(敵ごとに変える。0 でもよい)
+			 */
+			void InitializeEnemyAttack(EnemyComponent& enemy, const EnemyDef& def, uint32_t seed);
+
+
 
 
 			/**
 			 * #3 敵の状態機械(01 §2.3・02 §6)。待機 → 追跡 → 予備動作 → 攻撃 → 追跡、ひるみ。
-			 * 攻撃は予備動作の終わりに自分の AttackIntent に円を書く。予備動作の間は色を点滅させる
+			 * 攻撃は予備動作の終わりに自分の AttackIntent に円か扇を書く。予備動作の間は色を点滅させる
 			 */
 			class EnemyAISystem : public aq::ecs::SystemBase
 			{

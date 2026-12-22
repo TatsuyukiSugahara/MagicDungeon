@@ -480,17 +480,30 @@ def enemy_defeat(enemy, color, attribute):
 PLAYER_RADIUS = 0.4   # render_all が Growth.json の radius で上書きする
 
 
-def enemy_reach(enemy):
-    """敵の攻撃が実際に届く距離(攻撃の円 attackRange と、プレイヤーの円 radius が重なる距離)"""
-    return enemy["attackRange"] + PLAYER_RADIUS
+def enemy_attacks(enemy):
+    """敵の攻撃の一覧(09 §16.3.1)。attacks の無い敵は、敵の項目から 1 つ作る(ゲームの EnemyTable と同じ)"""
+    if "attacks" in enemy:
+        return enemy["attacks"]
+    fx = {k: v for k, v in enemy.get("fx", {}).items() if k in ("windup", "attack")}
+    return [{"id": "Attack", "shape": "Circle", "range": enemy.get("attackRange", 1.0), "windup": enemy.get("windup", 0.5), "fx": fx}]
 
 
-def enemy_windup(enemy, color, attribute):
-    r = enemy_reach(enemy)
-    w = enemy["windup"]
+def fx_stem(fx):
+    """fx の file から、フォルダと拡張子を除いた名前"""
+    return os.path.splitext(os.path.basename(fx["file"]))[0]
+
+
+def attack_reach(attack):
+    """敵の攻撃が実際に届く距離(攻撃の半径 range と、プレイヤーの円 radius が重なる距離)"""
+    return attack["range"] + PLAYER_RADIUS
+
+
+def enemy_windup(enemy, attack, color, attribute):
+    r = attack_reach(attack)
+    w = attack["windup"]
     red = (1.0, 0.25, 0.15)
     ramp = gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 0.0), (0.25, 1.0), (1.0, 1.0)])
-    return particle("%s_Windup" % enemy["id"], [
+    return particle(fx_stem(attack["fx"]["windup"]), [
         # 攻撃が届く範囲の縁(地面の輪)。予備動作の間、光って残る
         burst("edge", 56, const(w), const(0), const(0.18), red, {"type": "Circle", "radius": r, "radiusThickness": 0.0}, fade=False,
               grad=None),
@@ -499,10 +512,10 @@ def enemy_windup(enemy, color, attribute):
     ])
 
 
-def ice_golem_attack(enemy, color, attribute):
+def ice_golem_attack(enemy, attack, color, attribute):
     """アイスゴーレムの叩き付け(09 §15)。氷のかけらが跳ね、白い冷気が床を這って広がる。
     床で切れて四角く見えるので、大きな光の玉は使わない"""
-    r = enemy_reach(enemy)
+    r = attack_reach(attack)
     fist = 0.9      # こぶしの着く所までの距離 [m](make_ice_golem.py)
     frost = (0.75, 0.93, 1.0)
     streak = {"type": "StretchedBillboard", "lengthScale": 2.4, "speedScale": 0.03}
@@ -516,12 +529,10 @@ def ice_golem_attack(enemy, color, attribute):
     ])
 
 
-def enemy_attack(enemy, color, attribute):
-    if enemy["id"] == "IceGolem":
-        return ice_golem_attack(enemy, color, attribute)
-    r = enemy_reach(enemy)
+def enemy_attack(enemy, attack, color, attribute):
+    r = attack_reach(attack)
     s = enemy["scale"]
-    return particle("%s_Attack" % enemy["id"], [
+    return particle(fx_stem(attack["fx"]["attack"]), [
         flash("flash", s * 2.0, 0.12, (1.0, 0.5, 0.3)),
         # 攻撃の円いっぱいまで広がる衝撃の輪
         burst("ring", 64, const(0.25), const(r / 0.25), const(0.22), (1.0, 0.4, 0.2), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
@@ -557,9 +568,16 @@ ENEMY_RECIPES = {
     "Hit": enemy_hit,
     "Guard": enemy_guard,
     "Defeat": enemy_defeat,
-    "Windup": enemy_windup,
-    "Attack": enemy_attack,
 }
+
+
+# 攻撃の瞬間の専用の作り方(粒の名前 → レシピ)。無いものは enemy_attack
+ATTACK_RECIPES = {
+    "IceGolem_Attack": ice_golem_attack,
+}
+
+# 攻撃の粒で、届く距離を確かめるときに数えるエミッタの名前の頭。無いものは ring
+ATTACK_REACH_PREFIXES = {}
 
 
 # (魔法 ID, 種類) → recipe。fx に使うファイル名は 03 §2.1 の <魔法ID>_<Cast|Body|Hit|Area>.particle
@@ -626,8 +644,12 @@ def max_reach(data, prefixes):
 def reach_targets(magics, enemies=()):
     t = {}
     for e in enemies:
-        t["%s_Windup.particle" % e["id"]] = (enemy_reach(e), ("edge",), 0.20)
-        t["%s_Attack.particle" % e["id"]] = (enemy_reach(e), ("ring",), 0.20)
+        for a in enemy_attacks(e):
+            fx = a.get("fx", {})
+            if "windup" in fx:
+                t[fx_stem(fx["windup"]) + ".particle"] = (attack_reach(a), ("edge",), 0.20)
+            if "attack" in fx:
+                t[fx_stem(fx["attack"]) + ".particle"] = (attack_reach(a), ATTACK_REACH_PREFIXES.get(fx_stem(fx["attack"]), ("ring",)), 0.20)
     for m in magics.values():
         if m["shape"] in ("Cone", "Nova"):
             prefixes = {"WindCutter": ("wind", "dust"), "Thunder": ("bolt",), "Holy": ("ring",)}.get(m["id"])
@@ -658,6 +680,13 @@ def render_all():
         for kind, recipe in ENEMY_RECIPES.items():
             data = recipe(enemy, color, enemy["attribute"])
             files["%s_%s.particle" % (enemy["id"], kind)] = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
+        for attack in enemy_attacks(enemy):
+            fx = attack.get("fx", {})
+            for kind, recipe in (("windup", enemy_windup), ("attack", ATTACK_RECIPES.get(fx_stem(fx["attack"]), enemy_attack) if "attack" in fx else None)):
+                if kind not in fx:
+                    continue
+                data = recipe(enemy, attack, color, enemy["attribute"])
+                files[fx_stem(fx[kind]) + ".particle"] = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
     melee = load_json(os.path.join(DATA, "Growth.json"))["melee"]
     files["Melee_Swing.particle"] = json.dumps(melee_swing(melee), ensure_ascii=False, indent=1) + "\n"
     return files
@@ -723,7 +752,8 @@ def check():
     # 2. fx.file が存在するか、lifetime が粒子の消えるまでの時間以上か
     magics = load_json(os.path.join(DATA, "Magic.json"))["magics"]
     owners = [(m["id"], m.get("fx")) for m in magics]
-    owners += [(e["id"], e.get("fx")) for e in load_json(os.path.join(DATA, "Enemy.json"))["enemies"]]
+    owners += [(e["id"], e.get("fx")) for e in enemies]
+    owners += [("%s.attacks[%s]" % (e["id"], a["id"]), a.get("fx")) for e in enemies for a in e.get("attacks", [])]
     melee_fx = (load_json(os.path.join(DATA, "Growth.json")).get("melee") or {}).get("fx")
     owners.append(("Melee", melee_fx))
     for owner_id, fxs in owners:

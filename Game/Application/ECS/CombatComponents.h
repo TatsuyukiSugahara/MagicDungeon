@@ -1,5 +1,6 @@
 #pragma once
 #include "Data/AttributeTable.h"
+#include "Data/EnemyTable.h"
 #include "Types.h"
 #include <cstdint>
 
@@ -16,7 +17,7 @@ namespace app
 				Idle,       // 待機(初期位置へ戻る)
 				Chase,      // 追跡
 				Windup,     // 攻撃の予備動作(点滅する)
-				Attack,     // 攻撃(当たりを出したあと。EnemyDef::recovery の間は動かず、追跡へ戻る。0 なら次のフレームで戻る)
+				Attack,     // 攻撃(当たりを出したあと。EnemyAttackDef::recovery の間は動かず、追跡へ戻る。0 なら次のフレームで戻る)
 				Stagger,    // ひるみ
 				Defeated,   // 倒れた印。見た目を縮めて消すまでの猶予(defeatTimer)の間は残り、EnemyAISystem が破棄を積む
 			};
@@ -43,8 +44,8 @@ namespace app
 			/** モデルのある敵のアニメの登録名(AnimationComponent::AddAnimation と Play に渡す。09 §14.3) */
 			static constexpr const char* ENEMY_ANIM_IDLE   = "idle";
 			static constexpr const char* ENEMY_ANIM_MOVE   = "move";
-			/** 予備動作に入った瞬間に 1 回流すアニメ(Enemy.json の model.anims.attack があるときだけ登録する) */
-			static constexpr const char* ENEMY_ANIM_ATTACK = "attack";
+			/** 予備動作に入った瞬間に 1 回流すアニメ。添字は EnemyDef::attacks と同じ(アニメのある攻撃だけ登録する) */
+			static constexpr const char* ENEMY_ANIM_ATTACKS[MAX_ENEMY_ATTACK_COUNT] = { "attack0", "attack1", "attack2", "attack3" };
 
 
 
@@ -84,6 +85,17 @@ namespace app
 
 				/** 攻撃の再使用待ちの残り時間 [秒] */
 				float attackCooldown = 0.0f;
+
+				/**
+				 * 今の攻撃と次の攻撃(EnemyDef::attacks の添字。09 §16.3.1)。予備動作に入るたびに 今 = 次 とし、次を選び直す。
+				 * 今の攻撃は次の予備動作まで変わらないので、同じフレームの CombatSystem・EnemyAnimationSystem も同じ攻撃を見る
+				 */
+				uint8_t attackIndex     = 0;
+				uint8_t nextAttackIndex = 0;
+
+				/** nextAttackIndex を続けて選んだ回数と、抽選の乱数の状態(xorshift。0 にしない) */
+				uint8_t  attackRepeat = 0;
+				uint32_t randomState  = 1;
 
 				/** 初期位置(待機に戻ったら帰る先) */
 				float homeX = 0.0f;

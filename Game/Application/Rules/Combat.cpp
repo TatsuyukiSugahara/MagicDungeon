@@ -55,7 +55,7 @@ namespace app
 
 
 			bool IsCircleInFan(const float cx, const float cz, const float yaw, const float range, const float angleDeg,
-			                   const float px, const float pz, const float targetRadius)
+			                   const float px, const float pz, const float targetRadius, const bool hitWhenOverlapped)
 			{
 				const float dx   = px - cx;
 				const float dz   = pz - cz;
@@ -64,7 +64,7 @@ namespace app
 				if (dist > range + targetRadius + BOUNDARY_EPSILON) { return false; }
 
 				// 重なっているときは向きに関係なく当たる
-				if (dist <= targetRadius + BOUNDARY_EPSILON) { return true; }
+				if (hitWhenOverlapped && dist <= targetRadius + BOUNDARY_EPSILON) { return true; }
 
 				// 扇の向きと、円の中心への向きの角度差(0〜π)
 				const float fanX  = std::sin(yaw);
@@ -75,6 +75,28 @@ namespace app
 
 				const float halfRad = angleDeg * 0.5f * PI / 180.0f;
 				return diff <= halfRad + BOUNDARY_EPSILON;
+			}
+
+
+			int32_t PickAttack(const float* weights, const int32_t count, const int32_t last, const int32_t repeat, const float random01)
+			{
+				static constexpr int32_t REPEAT_MAX = 2;
+				const int32_t excluded = (count > 1 && repeat >= REPEAT_MAX) ? last : -1;
+
+				float total = 0.0f;
+				for (int32_t i = 0; i < count; ++i) {
+					if (i != excluded) { total += weights[i]; }
+				}
+
+				float   rest   = random01 * total;
+				int32_t picked = 0;
+				for (int32_t i = 0; i < count; ++i) {
+					if (i == excluded) { continue; }
+					picked = i;   // 誤差で最後まで残ったときは、選べる最後の攻撃にする
+					if (rest < weights[i]) { break; }
+					rest -= weights[i];
+				}
+				return picked;
 			}
 		}
 	}

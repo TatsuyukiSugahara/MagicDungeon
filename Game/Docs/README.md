@@ -42,6 +42,7 @@
 |---|---|
 | `MD_DEBUG_INVINCIBLE=1` | 主人公が敵の攻撃でダメージを受けない(攻撃の演出は出る)。撮影での評価や見た目の確認でゲームオーバーにならないようにする。最初に攻撃が当たったときに `[md] debug: invincible=1` のログを出す(`ECS/CombatSystem.cpp`) |
 | `MD_DEBUG_INFINITE_MP=1` | 魔法を撃っても MP を減らさない(MP 不足で撃てなくならない。再使用待ちはそのまま)。見た目の確認で魔法を撃ち続けるため。最初に撃ったときに `[md] debug: infinite mp=1` のログを出す(`ECS/PlayerControlSystem.cpp`) |
+| `MD_DEBUG_ENEMY_ATTACK=<攻撃ID>` | その ID の攻撃を持つ敵(`Enemy.json` の `attacks`)は、いつもその攻撃を選ぶ。1 種類ずつ見るため(`ECS/EnemyAISystem.cpp`) |
 
 ## ドキュメント構成
 

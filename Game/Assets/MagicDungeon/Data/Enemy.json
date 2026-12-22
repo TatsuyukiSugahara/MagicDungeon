@@ -72,13 +72,18 @@
               "attack": { "file": "Assets/MagicDungeon/Effects/LightWisp_Attack.particle", "lifetime": 0.4 } } },
     { "id": "DarkKnight", "name": "ダークナイト", "attribute": "Dark",
       "hp": 45, "attack": 14, "defense": 6, "exp": 25,
-      "moveSpeed": 1.8, "sightRange": 6, "attackRange": 1.0,
-      "windup": 0.5, "attackCooldown": 1.2, "staggerTime": 0.4,
+      "moveSpeed": 1.8, "sightRange": 6,
+      "attackCooldown": 1.2, "staggerTime": 0.4, "unflinching": true,
       "shape": "Box", "scale": 1.4,
+      "attacks": [
+        { "id": "Thrust", "shape": "Fan", "range": 1.6, "angle": 40, "windup": 0.5, "recovery": 0.5, "power": 0.8, "weight": 3 },
+        { "id": "Cleave", "shape": "Fan", "range": 1.3, "angle": 90, "windup": 0.8, "recovery": 0.7, "power": 1.4, "weight": 3 },
+        { "id": "Spin", "shape": "Circle", "range": 1.0, "windup": 0.6, "recovery": 0.6, "weight": 2,
+          "fx": { "windup": { "file": "Assets/MagicDungeon/Effects/DarkKnight_Windup.particle", "lifetime": 0.7 },
+                  "attack": { "file": "Assets/MagicDungeon/Effects/DarkKnight_Attack.particle", "lifetime": 0.4 } } }
+      ],
       "fx": { "hit":   { "file": "Assets/MagicDungeon/Effects/DarkKnight_Hit.particle",   "lifetime": 0.5 },
               "guard": { "file": "Assets/MagicDungeon/Effects/DarkKnight_Guard.particle", "lifetime": 0.5 },
-              "defeat": { "file": "Assets/MagicDungeon/Effects/DarkKnight_Defeat.particle", "lifetime": 0.8 },
-              "windup": { "file": "Assets/MagicDungeon/Effects/DarkKnight_Windup.particle", "lifetime": 0.7 },
-              "attack": { "file": "Assets/MagicDungeon/Effects/DarkKnight_Attack.particle", "lifetime": 0.4 } } }
+              "defeat": { "file": "Assets/MagicDungeon/Effects/DarkKnight_Defeat.particle", "lifetime": 0.8 } } }
   ]
 }

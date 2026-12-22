@@ -8,6 +8,8 @@
 #include "Rules/Combat.h"
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <string>
 
 
 namespace app
@@ -69,6 +71,45 @@ namespace app
 				static constexpr float ENEMY_TINT_GUARD_ALPHA  = 0.6f;
 				static constexpr float ENEMY_TINT_FLASH_ALPHA  = 0.5f;
 				static constexpr float ENEMY_TINT_DEFEAT_ALPHA = 0.75f;
+
+
+				/** 次の攻撃を選んで enemy に書く。評価用の環境変数 MD_DEBUG_ENEMY_ATTACK の id を持つ敵は、いつもそれを選ぶ */
+				void PickNextAttack(EnemyComponent& enemy, const EnemyDef& def)
+				{
+					static const std::string DEBUG_ATTACK = []()
+						{
+							const char* const value = std::getenv("MD_DEBUG_ENEMY_ATTACK");
+							return std::string(value != nullptr ? value : "");
+						}();
+
+					// xorshift32。上位 24 bit を [0, 1) にする
+					uint32_t& random = enemy.randomState;
+					random ^= random << 13;
+					random ^= random >> 17;
+					random ^= random << 5;
+					const float random01 = static_cast<float>(random >> 8) / 16777216.0f;
+
+					const int32_t count = static_cast<int32_t>(def.attacks.size());
+					float         weights[MAX_ENEMY_ATTACK_COUNT] = {};
+					for (int32_t i = 0; i < count; ++i) { weights[i] = def.attacks[i].weight; }
+
+					const int32_t last   = (enemy.attackRepeat > 0) ? enemy.nextAttackIndex : -1;
+					int32_t       picked = rules::PickAttack(weights, count, last, enemy.attackRepeat, random01);
+					if (!DEBUG_ATTACK.empty()) {
+						for (int32_t i = 0; i < count; ++i) {
+							if (def.attacks[i].id == DEBUG_ATTACK) { picked = i; }
+						}
+					}
+
+					// 回数は 2 で除かれるので、数え過ぎないところで止める
+					static constexpr uint8_t REPEAT_COUNT_MAX = 100;
+					if (picked != last) {
+						enemy.attackRepeat = 1;
+					} else if (enemy.attackRepeat < REPEAT_COUNT_MAX) {
+						++enemy.attackRepeat;
+					}
+					enemy.nextAttackIndex = static_cast<uint8_t>(picked);
+				}
 
 
 				/** プレイヤーの今の位置と当たり半径 */
@@ -193,6 +234,15 @@ namespace app
 			}
 
 
+			void InitializeEnemyAttack(EnemyComponent& enemy, const EnemyDef& def, const uint32_t seed)
+			{
+				enemy.randomState  = (seed != 0) ? seed : 1;
+				enemy.attackRepeat = 0;
+				PickNextAttack(enemy, def);
+				enemy.attackIndex = enemy.nextAttackIndex;
+			}
+
+
 			void EnemyAISystem::Update()
 			{
 				auto&       context = aq::ecs::EntityContext::Get();
@@ -284,23 +334,31 @@ namespace app
 								mover->velocity = aq::math::Vector3::Zero;
 								break;
 							}
-							// 攻撃の円(自分の位置中心・半径 attackRange)がプレイヤーに届けば予備動作へ。
+							// 次の攻撃がプレイヤーに届けば予備動作へ(扇も、ここで相手を向くので距離だけを見る)。
 							if (enemy->attackCooldown <= 0.0f
-							 && rules::IsCircleOverlap(x, z, def.attackRange, player.x, player.z, player.radius)) {
+							 && rules::IsCircleOverlap(x, z, def.attacks[enemy->nextAttackIndex].range, player.x, player.z, player.radius)) {
+								enemy->attackIndex = enemy->nextAttackIndex;
+								PickNextAttack(*enemy, def);
+								const EnemyAttackDef& attack = def.attacks[enemy->attackIndex];
+
 								enemy->state      = EnemyState::Windup;
-								enemy->stateTimer = def.windup;
-								// 予備動作の足元の演出。持ち主(この敵)が予備動作でなくなったら EffectSystem が消す(08 §2.4)。
-								RequestFx(def.fx.windup, FxKind::EnemyWindup, def.id.c_str(), aq::math::Vector3(x, 0.05f, z), 0.0f,
-								          entity.GetHandle(), true);
-								// 攻撃が届く範囲の予測円(地面のデカール。粒の輪の有無に関係なく常に出す。08 §2.5)。
-								if (def.windup > 0.0f) {
-									char telegraphLabel[32] = {};
-									std::snprintf(telegraphLabel, sizeof(telegraphLabel), "%s#%d", def.id.c_str(), enemy->enemyIndex);
-									RequestTelegraph(aq::math::Vector3(x, 0.0f, z), def.attackRange + player.radius, def.windup,
-									                 entity.GetHandle(), telegraphLabel);
-								}
+								enemy->stateTimer = attack.windup;
 								mover->velocity   = aq::math::Vector3::Zero;
 								mover->yaw        = std::atan2(player.x - x, player.z - z);
+								if (def.attacks.size() > 1) {
+									aq::StartupMarkf("[md] enemy-attack: %s#%d %s next=%s", def.id.c_str(), enemy->enemyIndex,
+									                 attack.id.c_str(), def.attacks[enemy->nextAttackIndex].id.c_str());
+								}
+								// 予備動作の足元の演出。持ち主(この敵)が予備動作でなくなったら EffectSystem が消す(08 §2.4)。
+								RequestFx(attack.fxWindup, FxKind::EnemyWindup, def.id.c_str(), aq::math::Vector3(x, 0.05f, z), 0.0f,
+								          entity.GetHandle(), true);
+								// 攻撃が届く範囲の予測(円か扇。地面のデカール。粒の輪の有無に関係なく常に出す。08 §2.5)。
+								if (attack.windup > 0.0f) {
+									char telegraphLabel[32] = {};
+									std::snprintf(telegraphLabel, sizeof(telegraphLabel), "%s#%d", def.id.c_str(), enemy->enemyIndex);
+									RequestTelegraph(aq::math::Vector3(x, 0.0f, z), mover->yaw, attack.range + player.radius, attack.angle,
+									                 attack.windup, entity.GetHandle(), telegraphLabel);
+								}
 								break;
 							}
 							// プレイヤーへ直線で近づく(経路探索はしない)。体が触れるところで止まる。
@@ -313,25 +371,28 @@ namespace app
 							break;
 
 						case EnemyState::Windup:
-							// 予備動作の間は止まる。終わったら自分の AttackIntent に円を書く(同じフレームの CombatSystem が判定する)。
+						{
+							// 予備動作の間は止まる。終わったら自分の AttackIntent に円か扇を書く(同じフレームの CombatSystem が判定する)。
 							mover->velocity = aq::math::Vector3::Zero;
 							if (enemy->stateTimer > 0.0f) { break; }
 
-							intent->shape    = AttackShape::Circle;
+							const EnemyAttackDef& attack = def.attacks[enemy->attackIndex];
+							intent->shape    = attack.IsFan() ? AttackShape::Fan : AttackShape::Circle;
 							intent->owner    = AttackOwner::Enemy;
 							intent->centerX  = x;
 							intent->centerZ  = z;
 							intent->yaw      = mover->yaw;
-							intent->radius   = def.attackRange;
-							intent->angleDeg = 0.0f;
-							intent->attack   = def.attack;
+							intent->radius   = attack.range;
+							intent->angleDeg = attack.angle;
+							intent->attack   = def.attack * attack.power;
 							intent->serial   = (intent->serial == UINT32_MAX) ? 1 : intent->serial + 1;
 
 							enemy->state          = EnemyState::Attack;
-							enemy->stateTimer     = def.recovery;
+							enemy->stateTimer     = attack.recovery;
 							enemy->attackCooldown = def.attackCooldown;
 							enemy->flourishTimer  = ENEMY_FLOURISH_TIME;
 							break;
+						}
 
 						case EnemyState::Stagger:
 							// ひるみ中は自分では動かず、少し後ろへ押される(01 §2.4)。
@@ -371,7 +432,8 @@ namespace app
 
 						// 予備動作の溜め(p は 0 → 1)。しゃがんで横へ広がる。
 						if (enemy->state == EnemyState::Windup) {
-							const float p = (def.windup > 0.0f) ? std::fmin(1.0f, std::fmax(0.0f, 1.0f - enemy->stateTimer / def.windup)) : 1.0f;
+							const float windup = def.attacks[enemy->attackIndex].windup;
+							const float p      = (windup > 0.0f) ? std::fmin(1.0f, std::fmax(0.0f, 1.0f - enemy->stateTimer / windup)) : 1.0f;
 							tall *= 1.0f - WINDUP_CROUCH_NARROW * p;
 							thin *= 1.0f + WINDUP_CROUCH_WIDE * p;
 						}

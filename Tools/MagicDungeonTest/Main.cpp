@@ -124,6 +124,18 @@ static void TestFan()
 	CHECK(!fan(0.0f, 180.0f, 0.6f, 0.5f));    // 半径の外で後ろ
 	CHECK(rules::IsCircleInFan(0.0f, 0.0f, 0.0f, 1.6f, 100.0f, 0.0f, 0.0f, 0.1f));    // 同じ位置
 
+	// 重なりの例外を使わないとき(敵の扇の攻撃。09 §16.3.1)は、近くても向きを見る
+	auto strict = [&](const float aDeg, const float d)
+	{
+		return rules::IsCircleInFan(0.0f, 0.0f, 0.0f, 1.3f, 90.0f, std::sin(aDeg * deg) * d, std::cos(aDeg * deg) * d, 0.4f, false);
+	};
+	for (const float d : { 0.3f, 0.5f })
+	{
+		CHECK(!strict(180.0f, d) && !strict(90.0f, d) && !strict(-90.0f, d));
+		CHECK(strict(0.0f, d) && strict(44.0f, d) && !strict(46.0f, d));
+	}
+	CHECK(strict(0.0f, 1.7f) && !strict(0.0f, 1.71f));
+
 	// IsCircleOverlap
 	CHECK(rules::IsCircleOverlap(0.0f, 0.0f, 0.5f, 1.0f, 0.0f, 0.5f));    // ちょうど接する
 	CHECK(!rules::IsCircleOverlap(0.0f, 0.0f, 0.5f, 1.01f, 0.0f, 0.5f));  // 離れる
@@ -330,7 +342,17 @@ static void TestEnemyTable()
 		CHECK(Near(e->moveSpeed, r.speed) && Near(e->sightRange, r.sight));
 		CHECK(e->shape == r.shape && Near(e->scale, r.scale));
 		CHECK(Near(e->radius, r.scale * 0.5f));
-		CHECK(Near(e->attackRange, 1.0f) && Near(e->windup, 0.5f) && Near(e->attackCooldown, 1.2f) && Near(e->staggerTime, 0.4f));
+		CHECK(Near(e->attackCooldown, 1.2f) && Near(e->staggerTime, 0.4f));
+		CHECK(!e->attacks.empty() && e->attacks.size() <= MAX_ENEMY_ATTACK_COUNT);
+		// 攻撃が 1 つの敵は、円・1.0 m。予備動作と隙はアイスゴーレムだけ長い(09 §15)。ダークナイトは 3 つ(09 §16)
+		const bool heavy = (e->id == "IceGolem");
+		if (e->id == "DarkKnight") {
+			CHECK(e->attacks.size() == 3 && e->unflinching);
+			continue;
+		}
+		CHECK(e->attacks.size() == 1 && !e->unflinching);
+		CHECK(!e->attacks[0].IsFan() && Near(e->attacks[0].range, 1.0f) && Near(e->attacks[0].power, 1.0f));
+		CHECK(Near(e->attacks[0].windup, heavy ? 0.7f : 0.5f) && Near(e->attacks[0].recovery, heavy ? 0.5f : 0.0f));
 	}
 	CHECK(t.Find("Nothing") == nullptr);
 
@@ -338,7 +360,7 @@ static void TestEnemyTable()
 	{
 		EnemyTable m;
 		CHECK(LoadEnemyTable(WriteTemp("min_enemy.json", EnemyJson(GOOD_FIELDS)), m, error));
-		CHECK(m.enemies.size() == 1 && Near(m.enemies[0].radius, 0.4f) && Near(m.enemies[0].attackRange, 1.0f) && Near(m.enemies[0].staggerTime, 0.4f));
+		CHECK(m.enemies.size() == 1 && Near(m.enemies[0].radius, 0.4f) && m.enemies[0].attacks.size() == 1 && Near(m.enemies[0].attacks[0].range, 1.0f) && Near(m.enemies[0].staggerTime, 0.4f));
 	}
 
 	// 壊した入力
@@ -1407,12 +1429,13 @@ static void TestEnemyGrowthFx()
 		CHECK(t.enemies.size() == 1);
 		if (ok && t.enemies.size() == 1)
 		{
-			const EnemyFx& fx = t.enemies[0].fx;
+			const EnemyFx&        fx     = t.enemies[0].fx;
+			const EnemyAttackDef& single = t.enemies[0].attacks[0];
 			CHECK(fx.hit.IsSet() && fx.hit.file == "Assets/E_Hit.particle" && Near(fx.hit.lifetime, 0.6f));
 			CHECK(fx.guard.IsSet() && fx.guard.file == "Assets/E_Guard.particle" && Near(fx.guard.lifetime, 0.5f));
 			CHECK(fx.defeat.IsSet() && Near(fx.defeat.lifetime, 1.2f));
-			CHECK(fx.windup.IsSet() && Near(fx.windup.lifetime, 0.5f));   // 敵の windup(既定 0.5)と同じ長さは可
-			CHECK(fx.attack.IsSet() && Near(fx.attack.lifetime, 0.7f));
+			CHECK(single.fxWindup.IsSet() && Near(single.fxWindup.lifetime, 0.5f));   // 敵の windup(既定 0.5)と同じ長さは可
+			CHECK(single.fxAttack.IsSet() && Near(single.fxAttack.lifetime, 0.7f));
 		}
 	}
 	// 一部だけ・空の fx
@@ -1421,7 +1444,7 @@ static void TestEnemyGrowthFx()
 		std::string error;
 		CHECK(LoadEnemyTable(WriteTemp("fx_enemy_part.json", EnemyJson(EFx(hit))), t, error));
 		CHECK(t.enemies.size() == 1 && t.enemies[0].fx.hit.IsSet() && !t.enemies[0].fx.guard.IsSet() && !t.enemies[0].fx.defeat.IsSet()
-		      && !t.enemies[0].fx.windup.IsSet() && !t.enemies[0].fx.attack.IsSet());
+		      && !t.enemies[0].attacks[0].fxWindup.IsSet() && !t.enemies[0].attacks[0].fxAttack.IsSet());
 		CHECK(LoadEnemyTable(WriteTemp("fx_enemy_empty.json", EnemyJson(EFx(""))), t, error));
 	}
 	// fx を省略したら全部 IsSet() が false
@@ -1433,7 +1456,8 @@ static void TestEnemyGrowthFx()
 		if (t.enemies.size() == 1)
 		{
 			const EnemyFx& fx = t.enemies[0].fx;
-			CHECK(!fx.hit.IsSet() && !fx.guard.IsSet() && !fx.defeat.IsSet() && !fx.windup.IsSet() && !fx.attack.IsSet());
+			CHECK(!fx.hit.IsSet() && !fx.guard.IsSet() && !fx.defeat.IsSet());
+			CHECK(!t.enemies[0].attacks[0].fxWindup.IsSet() && !t.enemies[0].attacks[0].fxAttack.IsSet());
 		}
 	}
 	// windup の長さは敵の windup が基準(windup を長くすれば、長い lifetime が要る)
@@ -1581,6 +1605,115 @@ static void TestGroupBits()
 }
 
 
+// ---- T19 敵の攻撃の一覧と抽選(09 §16.3.1) ----------------------------------
+static void TestEnemyAttacks()
+{
+	Section("T19 敵の攻撃の一覧(attacks)と抽選(PickAttack)");
+
+	const std::string good = GOOD_FIELDS;
+	const std::string thrust = "\"id\": \"A\", \"shape\": \"Fan\", \"range\": 1.6, \"angle\": 40, \"windup\": 0.5";
+	const std::string circle = "\"id\": \"B\", \"shape\": \"Circle\", \"range\": 1.0, \"windup\": 0.6";
+	auto List = [&good](const std::string& items) { return EnemyJson(good + ", \"attacks\": [" + items + "]"); };
+	auto One  = [&List](const std::string& body) { return List("{ " + body + " }"); };
+
+	// 正しいもの
+	{
+		EnemyTable  t;
+		std::string error;
+		CHECK(LoadEnemyTable(WriteTemp("attacks.json", List("{ " + thrust + ", \"recovery\": 0.4, \"power\": 0.8, \"weight\": 3 }, { " + circle + " }")), t, error));
+		CHECK(t.enemies.size() == 1 && t.enemies[0].attacks.size() == 2);
+		if (t.enemies.size() == 1 && t.enemies[0].attacks.size() == 2)
+		{
+			const EnemyAttackDef& a = t.enemies[0].attacks[0];
+			const EnemyAttackDef& b = t.enemies[0].attacks[1];
+			CHECK(a.id == "A" && a.IsFan() && Near(a.angle, 40.0f) && Near(a.range, 1.6f) && Near(a.windup, 0.5f));
+			CHECK(Near(a.recovery, 0.4f) && Near(a.power, 0.8f) && Near(a.weight, 3.0f));
+			CHECK(b.id == "B" && !b.IsFan() && Near(b.recovery, 0.0f) && Near(b.power, 1.0f) && Near(b.weight, 1.0f));
+		}
+	}
+	// 敵の項目だけの敵は、同じ値の攻撃 1 つになる
+	{
+		EnemyTable  t;
+		std::string error;
+		CHECK(LoadEnemyTable(WriteTemp("attacks_none.json", EnemyJson(good + ", \"attackRange\": 1.3, \"windup\": 0.7, \"recovery\": 0.2")), t, error));
+		CHECK(t.enemies.size() == 1 && t.enemies[0].attacks.size() == 1 && !t.enemies[0].unflinching);
+		const EnemyAttackDef& a = t.enemies[0].attacks[0];
+		CHECK(!a.IsFan() && Near(a.range, 1.3f) && Near(a.windup, 0.7f) && Near(a.recovery, 0.2f) && Near(a.power, 1.0f));
+	}
+	CHECK(LoadsEnemyOk(EnemyJson(good + ", \"unflinching\": true")));
+	CHECK(EnemyFails(EnemyJson(good + ", \"unflinching\": 1"), "unflinching"));
+
+	// 数と形
+	CHECK(EnemyFails(EnemyJson(good + ", \"attacks\": 1"), "attacks"));
+	CHECK(EnemyFails(List(""), "attacks"));
+	{
+		std::string five;
+		for (int32_t i = 0; i < 5; ++i)
+		{
+			five += (i > 0 ? ", " : "") + std::string("{ \"id\": \"") + std::to_string(i) + "\", \"shape\": \"Circle\", \"range\": 1, \"windup\": 0.5 }";
+		}
+		CHECK(EnemyFails(List(five), "attacks"));
+	}
+	CHECK(EnemyFails(List("1"), "attacks[0]"));
+	CHECK(EnemyFails(List("{ " + circle + " }, { " + circle + " }"), "attacks[1].id"));
+	CHECK(EnemyFails(One("\"id\": \"\", \"shape\": \"Circle\", \"range\": 1, \"windup\": 0.5"), "attacks[0].id"));
+	CHECK(EnemyFails(One("\"id\": \"A\", \"shape\": \"Box\", \"range\": 1, \"windup\": 0.5"), "attacks[0].shape"));
+	CHECK(EnemyFails(One("\"id\": \"A\", \"shape\": \"Fan\", \"range\": 1, \"windup\": 0.5"), "attacks[0].angle"));
+	CHECK(EnemyFails(One("\"id\": \"A\", \"shape\": \"Fan\", \"range\": 1, \"windup\": 0.5, \"angle\": 0"), "attacks[0].angle"));
+	CHECK(EnemyFails(One("\"id\": \"A\", \"shape\": \"Fan\", \"range\": 1, \"windup\": 0.5, \"angle\": 181"), "attacks[0].angle"));
+	CHECK(EnemyFails(One(circle + ", \"angle\": 40"), "attacks[0].angle"));
+	CHECK(EnemyFails(One("\"id\": \"A\", \"shape\": \"Circle\", \"range\": 0, \"windup\": 0.5"), "attacks[0].range"));
+	CHECK(EnemyFails(One("\"id\": \"A\", \"shape\": \"Circle\", \"range\": 1, \"windup\": 0"), "attacks[0].windup"));
+	CHECK(EnemyFails(One(circle + ", \"recovery\": -0.1"), "attacks[0].recovery"));
+	CHECK(EnemyFails(One(circle + ", \"power\": -1"), "attacks[0].power"));
+	CHECK(EnemyFails(One(circle + ", \"weight\": 0"), "attacks[0].weight"));
+	CHECK(EnemyFails(One(circle + ", \"bogus\": 1"), "attacks[0].bogus"));
+	CHECK(EnemyFails(One(circle + ", \"anim\": \"X\""), "attacks[0].anim"));      // model が無い
+	CHECK(EnemyFails(One(circle + ", \"fx\": { \"hit\": {} }"), "attacks[0].fx.hit"));
+	CHECK(EnemyFails(One(circle + ", \"fx\": { \"windup\": { \"file\": \"a\", \"lifetime\": 0.5 } }"), "attacks[0].fx.windup.lifetime"));
+	// 敵の項目との両方書き
+	const std::string both = ", \"attacks\": [{ " + circle + " }]";
+	CHECK(EnemyFails(EnemyJson(good + both + ", \"attackRange\": 1"), "attackRange"));
+	CHECK(EnemyFails(EnemyJson(good + both + ", \"windup\": 0.5"), "windup"));
+	CHECK(EnemyFails(EnemyJson(good + both + ", \"recovery\": 0"), "recovery"));
+	CHECK(EnemyFails(EnemyJson(good + both + ", \"fx\": { \"windup\": { \"file\": \"a\", \"lifetime\": 1 } }"), "fx.windup"));
+	CHECK(EnemyFails(EnemyJson(good + both + ", \"fx\": { \"attack\": { \"file\": \"a\", \"lifetime\": 1 } }"), "fx.attack"));
+	CHECK(EnemyFails(EnemyJson(good + both + ", \"model\": { \"file\": \"a\", \"albedo\": \"b\", \"anims\": { \"idle\": \"i\", \"move\": \"m\", \"attack\": \"x\" } }"),
+	                 "model.anims.attack"));
+
+	// 抽選: 3 回続かない・全部出る・重い順に多い
+	{
+		const float weights[3] = { 3.0f, 3.0f, 2.0f };
+		int32_t  counts[3] = {};
+		int32_t  last = -1, repeat = 0, longest = 0;
+		uint32_t random = 12345;
+		static constexpr int32_t TRIAL_COUNT = 100000;
+		for (int32_t i = 0; i < TRIAL_COUNT; ++i)
+		{
+			random ^= random << 13; random ^= random >> 17; random ^= random << 5;
+			const int32_t picked = rules::PickAttack(weights, 3, last, repeat, static_cast<float>(random >> 8) / 16777216.0f);
+			if (picked < 0 || picked >= 3) { CHECK(false); break; }
+			repeat  = (picked == last) ? repeat + 1 : 1;
+			last    = picked;
+			longest = std::max(longest, repeat);
+			++counts[picked];
+		}
+		std::printf("    割合 %.3f %.3f %.3f 最長 %d\n", counts[0] / 100000.0, counts[1] / 100000.0, counts[2] / 100000.0, longest);
+		CHECK(longest == 2);
+		CHECK(counts[2] > TRIAL_COUNT / 5 && counts[0] > counts[2] && counts[1] > counts[2]);
+	}
+	// 端
+	{
+		const float weights[3] = { 1.0f, 1.0f, 1.0f };
+		const float JUST_BELOW_ONE = 16777215.0f / 16777216.0f;
+		CHECK(rules::PickAttack(weights, 3, -1, 0, 0.0f) == 0 && rules::PickAttack(weights, 3, -1, 0, JUST_BELOW_ONE) == 2);
+		CHECK(rules::PickAttack(weights, 3, 0, 2, 0.0f) == 1 && rules::PickAttack(weights, 3, 2, 2, JUST_BELOW_ONE) == 1);   // 2 回続いたら除く
+		CHECK(rules::PickAttack(weights, 3, 0, 1, 0.0f) == 0);                                                              // 1 回なら続けてよい
+		CHECK(rules::PickAttack(weights, 1, 0, 5, 0.0f) == 0 && rules::PickAttack(weights, 1, 0, 5, JUST_BELOW_ONE) == 0);   // 1 種類だけ
+	}
+}
+
+
 // ---- T18 押し合い(SeparatePair。06 §4) ------------------------------------
 static void TestSeparatePair()
 {
@@ -1668,6 +1801,7 @@ int32_t main(int32_t argc, char** argv)
 	TestEnemyGrowthFx();
 	TestGroupBits();
 	TestSeparatePair();
+	TestEnemyAttacks();
 
 	std::printf("\n%d 項目中 %d 件失敗\n", g_checkCount, g_failCount);
 	return g_failCount == 0 ? 0 : 1;
