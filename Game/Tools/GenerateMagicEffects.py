@@ -499,7 +499,26 @@ def enemy_windup(enemy, color, attribute):
     ])
 
 
+def ice_golem_attack(enemy, color, attribute):
+    """アイスゴーレムの叩き付け(09 §15)。氷のかけらが跳ね、白い冷気が床を這って広がる。
+    床で切れて四角く見えるので、大きな光の玉は使わない"""
+    r = enemy_reach(enemy)
+    fist = 0.9      # こぶしの着く所までの距離 [m](make_ice_golem.py)
+    frost = (0.75, 0.93, 1.0)
+    streak = {"type": "StretchedBillboard", "lengthScale": 2.4, "speedScale": 0.03}
+    return particle("%s_Attack" % enemy["id"], [
+        burst("ring", 72, const(0.28), const(r / 0.28), const(0.20), glow(color, 0.45), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
+        burst("shards", 34, between(0.35, 0.7), between(2.0, 5.5), between(0.04, 0.09), frost,
+              {"type": "Sphere", "radius": fist, "radiusThickness": 0.3}, gravity=1.6, renderer=streak),
+        burst("mist", 26, between(0.45, 0.75), between(0.6, 1.5), between(0.35, 0.6), frost,
+              {"type": "Circle", "radius": fist, "radiusThickness": 0.4}, local_pos=(0.0, 0.18, 0.0), gravity=-0.05,
+              grad=gradient([(0.0, (1, 1, 1)), (1.0, (0.6, 0.8, 1.0))], [(0.0, 0.0), (0.12, 0.22), (1.0, 0.0)])),
+    ])
+
+
 def enemy_attack(enemy, color, attribute):
+    if enemy["id"] == "IceGolem":
+        return ice_golem_attack(enemy, color, attribute)
     r = enemy_reach(enemy)
     s = enemy["scale"]
     return particle("%s_Attack" % enemy["id"], [
