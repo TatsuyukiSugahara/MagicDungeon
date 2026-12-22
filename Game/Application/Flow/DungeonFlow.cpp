@@ -1007,7 +1007,7 @@ namespace app
 				}
 
 				// 最初の色(colorState の初期値 Base。属性の表示色)。以後は色の種類が変わるときだけ EnemyAISystem が書く。
-				ecs::ApplyEnemyColor(entity, ecs::EnemyColorState::Base, attribute, attributeTable.get());
+				ecs::ApplyEnemyColor(entity, ecs::EnemyColorState::Base, attribute, attributeTable.get(), def.model.tint);
 
 				auto* enemy = entity.GetComponent<ecs::EnemyComponent>();
 				enemy->defIndex   = defIndex;

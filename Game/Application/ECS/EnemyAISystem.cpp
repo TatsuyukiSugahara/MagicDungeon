@@ -135,7 +135,7 @@ namespace app
 								transform->position.y = isModel ? 0.0f : scale * 0.5f;
 
 								if (enemy->colorState != EnemyColorState::Defeat) {
-									ApplyEnemyColor(entity, EnemyColorState::Defeat, enemy->attribute, attributeTable);
+									ApplyEnemyColor(entity, EnemyColorState::Defeat, enemy->attribute, attributeTable, def->model.tint);
 									enemy->colorState = EnemyColorState::Defeat;
 								}
 							}
@@ -153,7 +153,7 @@ namespace app
 
 
 			void ApplyEnemyColor(const aq::ecs::Entity& entity, const EnemyColorState colorState, const Attribute attribute,
-			                     const AttributeTable* attributeTable)
+			                     const AttributeTable* attributeTable, const float baseTint)
 			{
 				aq::math::Vector4 color;
 				float             tintAlpha = 0.0f;
@@ -179,6 +179,7 @@ namespace app
 					// 属性 None はテクスチャの色のまま(重ねない)。箱は今までどおり属性の表示色で塗る
 					color     = GetAttributeColor(attributeTable, attribute);
 					tintAlpha = (attribute == Attribute::None) ? 0.0f : ENEMY_TINT_BASE_ALPHA;
+					if (baseTint >= 0.0f) { tintAlpha = baseTint; }   // 敵ごとの指定(属性の色がテクスチャに入っている敵は 0。09 §15.2)
 					break;
 				}
 
@@ -269,7 +270,11 @@ namespace app
 							break;
 
 						case EnemyState::Attack:
-							// 当たりは前のフレームに出した(予備動作の終わり)。追跡へ戻る。
+							// 当たりは予備動作の終わりに出した。recovery の間は動かず・向きも変えず、終わったら追跡へ戻る(09 §15.2)。
+							if (enemy->stateTimer > 0.0f) {
+								mover->velocity = aq::math::Vector3::Zero;
+								break;
+							}
 							enemy->state = EnemyState::Chase;
 							[[fallthrough]];
 
@@ -323,6 +328,7 @@ namespace app
 							intent->serial   = (intent->serial == UINT32_MAX) ? 1 : intent->serial + 1;
 
 							enemy->state          = EnemyState::Attack;
+							enemy->stateTimer     = def.recovery;
 							enemy->attackCooldown = def.attackCooldown;
 							enemy->flourishTimer  = ENEMY_FLOURISH_TIME;
 							break;
@@ -399,7 +405,7 @@ namespace app
 							colorState = EnemyColorState::Flash;
 						}
 						if (colorState != enemy->colorState) {
-							ApplyEnemyColor(entity, colorState, enemy->attribute, attributeTable);
+							ApplyEnemyColor(entity, colorState, enemy->attribute, attributeTable, def.model.tint);
 							enemy->colorState = colorState;
 						}
 					});

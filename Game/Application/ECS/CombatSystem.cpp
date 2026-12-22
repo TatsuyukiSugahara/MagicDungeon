@@ -248,7 +248,7 @@ namespace app
 					aq::StartupMarkf("[md] hit: attacker=player target=%s#%d damage=%d hp=%d by=%s",
 					                 def.id.c_str(), enemy.enemyIndex, dealt, enemy.hp, by);
 
-					const aq::math::Vector3 textPosition(x, def.scale + FLOATING_TEXT_HEAD_MARGIN, z);
+					const aq::math::Vector3 textPosition(x, def.GetHeadHeight() + FLOATING_TEXT_HEAD_MARGIN, z);
 					if (effective) {
 						char text[FLOATING_TEXT_SIZE];
 						std::snprintf(text, sizeof(text), "%d", dealt);

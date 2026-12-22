@@ -19,9 +19,11 @@ namespace app
 			 * 敵の見た目に色の種類 colorState の色を書く(08 §2.3・09 §14.3)。箱(BoxStaticMeshComponent)なら SetColor、
 			 * モデル(SkeletalMeshComponent)なら SkeletalMesh::SetTintColor で色を重ねる(強さは色の種類ごと)。
 			 * EnemyAISystem と、作った時点の色(Base)を書く DungeonFlow が使い、色と強さの値をここ 1 か所に持つ。
+			 * baseTint は、モデルにふだん(Base)属性の色を重ねる強さ(EnemyModelDef::tint。負なら共通の値)。
 			 * どちらも持たないエンティティには何もしない。
 			 */
-			void ApplyEnemyColor(const aq::ecs::Entity& entity, EnemyColorState colorState, Attribute attribute, const AttributeTable* attributeTable);
+			void ApplyEnemyColor(const aq::ecs::Entity& entity, EnemyColorState colorState, Attribute attribute, const AttributeTable* attributeTable,
+			                     float baseTint);
 
 
 

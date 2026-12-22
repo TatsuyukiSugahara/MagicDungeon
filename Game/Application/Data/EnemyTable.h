@@ -53,6 +53,8 @@ namespace app
 			std::string animAttack;           // 予備動作に入った瞬間に 1 回流す(省略可)
 			EnemyPatternDef pattern;          // 流れる模様(省略可。省略時は enabled が false)
 			std::string spring;               // 揺れもの(SpringBoneSettings の JSON のパス。省略可。09 §14.10)
+			float       tint   = -1.0f;       // ふだん属性の表示色を重ねる強さ [0,1]。負なら省略(None は 0、ほかは共通の強さ。09 §15.2)
+			float       height = 0.0f;        // 頭の高さ [m](ダメージの文字を出す高さ)。0 なら省略(EnemyDef::scale を使う)
 
 			bool HasModel() const { return !file.empty(); }
 		};
@@ -77,10 +79,14 @@ namespace app
 			float windup = 0.5f;              // 省略時 0.5
 			float attackCooldown = 1.2f;      // 省略時 1.2
 			float staggerTime = 0.4f;         // 省略時 0.4
+			float recovery = 0.0f;            // 攻撃を出したあと動かない秒数。省略時 0(すぐ追跡へ戻る。09 §15.2)
 			std::string shape = "Sphere";     // Sphere / Box
 			float scale = 0.8f;
 			EnemyFx fx;                       // エフェクト(省略可。08 §4)
 			EnemyModelDef model;              // モデル(省略可。省略時は箱。03 §5.2)
+
+			/** 見た目の頭の高さ [m](文字を出す高さの基準)。model.height があればそれ、無ければ scale */
+			float GetHeadHeight() const { return (model.height > 0.0f) ? model.height : scale; }
 		};
 
 
@@ -107,11 +113,11 @@ namespace app
 		 * 「パス: 項目: 理由」を日本語で入れる。検証: enemies が配列 / id が一意で空でない /
 		 * id・name・attribute(7 属性のどれか)・hp・attack・defense・exp・moveSpeed・sightRange・shape・scale は必須 /
 		 * hp・moveSpeed・scale・radius は 0 より大きい / shape は Sphere か Box。
-		 * attackRange・windup・attackCooldown・staggerTime・radius は省略できる(既定値は EnemyDef のコメント)。
+		 * attackRange・windup・attackCooldown・staggerTime・recovery・radius は省略できる(既定値は EnemyDef のコメント)。recovery は 0 以上。
 		 * fx は省略できる。あれば hit・guard・defeat・windup・attack だけで(知らない項目名はエラー)、各項目は file(空でない文字列)と
 		 * lifetime(0 より大きい数)が必須。windup の lifetime は、その敵の windup 以上でなければエラー。
 		 * model は省略できる。あればオブジェクトで、file・albedo(空でない文字列)と anims(オブジェクト)が必須、
-		 * metallicRoughness・normal は省略できる文字列。anims は idle・move(空でない文字列)が必須、attack は省略できる。
+		 * metallicRoughness・normal は省略できる文字列、tint(0〜1)・height(0 より大きい)は省略できる数値。anims は idle・move(空でない文字列)が必須、attack は省略できる。
 		 * pattern は model の中の省略できる項目で、あればオブジェクトで color(数値 3 つ、各 0〜1)・strength(0〜1)・
 		 * cellSize(0 より大きい)・radius(0 より大きく 0.5 以下)・softness(0〜0.25)・flow(数値 3 つ)が全部必須。
 		 * model・anims・pattern の中の知らない項目名はエラー。ファイルがあるかは調べない。

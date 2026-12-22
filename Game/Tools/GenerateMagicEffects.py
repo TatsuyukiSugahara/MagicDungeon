@@ -698,7 +698,8 @@ def check():
             errors.append("生成物がありません: %s(スクリプトを実行してください)" % name)
             continue
         with open(path, "r", encoding="utf-8", newline="") as f:
-            if f.read() != text:
+            # Windows では git が CRLF で取り出すので、改行の違いは見ない
+            if f.read().replace("\r\n", "\n") != text:
                 errors.append("生成物が古い: %s(スクリプトを実行し直してください)" % name)
     # 2. fx.file が存在するか、lifetime が粒子の消えるまでの時間以上か
     magics = load_json(os.path.join(DATA, "Magic.json"))["magics"]

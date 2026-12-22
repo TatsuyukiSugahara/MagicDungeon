@@ -151,7 +151,7 @@ namespace app
 				const std::string p = prefix + "model.";
 				if (!model.IsObject()) { return Fail(path, prefix + "model", "オブジェクトではありません", error); }
 
-				static const std::vector<std::string> KEYS = { "file", "albedo", "metallicRoughness", "normal", "anims", "pattern", "spring" };
+				static const std::vector<std::string> KEYS = { "file", "albedo", "metallicRoughness", "normal", "anims", "pattern", "spring", "tint", "height" };
 				if (!CheckKeys(model, KEYS, path, p, error)) { return false; }
 
 				EnemyModelDef def;
@@ -160,6 +160,15 @@ namespace app
 				if (!ReadOptionalString(model, "metallicRoughness", path, p, def.metallicRoughness, error)) { return false; }
 				if (!ReadOptionalString(model, "normal", path, p, def.normal, error)) { return false; }
 				if (model.Contains("spring") && !ReadRequiredNonEmptyString(model, "spring", path, p, def.spring, error)) { return false; }
+
+				if (model.Contains("tint")) {
+					if (!ReadRequiredNumber(model, "tint", path, p, def.tint, error)) { return false; }
+					if (!(def.tint >= 0.0f && def.tint <= 1.0f)) { return Fail(path, p + "tint", "0〜1 の範囲ではありません", error); }
+				}
+				if (model.Contains("height")) {
+					if (!ReadRequiredNumber(model, "height", path, p, def.height, error)) { return false; }
+					if (!(def.height > 0.0f)) { return Fail(path, p + "height", "0 より大きくありません", error); }
+				}
 
 				if (!ReadEnemyPattern(model, path, p, def.pattern, error)) { return false; }
 
@@ -220,11 +229,13 @@ namespace app
 				if (!ReadOptionalNumber(v, "windup", path, prefix, e.windup, error)) { return false; }
 				if (!ReadOptionalNumber(v, "attackCooldown", path, prefix, e.attackCooldown, error)) { return false; }
 				if (!ReadOptionalNumber(v, "staggerTime", path, prefix, e.staggerTime, error)) { return false; }
+				if (!ReadOptionalNumber(v, "recovery", path, prefix, e.recovery, error)) { return false; }
 
 				if (e.hp <= 0.0f)        { return Fail(path, prefix + "hp", "0 より大きい数値ではありません", error); }
 				if (e.moveSpeed <= 0.0f) { return Fail(path, prefix + "moveSpeed", "0 より大きい数値ではありません", error); }
 				if (e.scale <= 0.0f)     { return Fail(path, prefix + "scale", "0 より大きい数値ではありません", error); }
 				if (e.radius <= 0.0f)    { return Fail(path, prefix + "radius", "0 より大きい数値ではありません", error); }
+				if (!(e.recovery >= 0.0f)) { return Fail(path, prefix + "recovery", "0 以上の数値ではありません", error); }
 				if (e.shape != "Sphere" && e.shape != "Box") { return Fail(path, prefix + "shape", "Sphere か Box ではありません('" + e.shape + "')", error); }
 
 				if (!ReadEnemyFx(v, e.windup, path, prefix, e.fx, error)) { return false; }

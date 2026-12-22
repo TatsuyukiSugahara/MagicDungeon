@@ -11,7 +11,7 @@
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 0.5
+     "constant": 0.7
     },
     "speed": {
      "mode": "Constant",
@@ -76,11 +76,11 @@
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 0.5
+     "constant": 0.7
     },
     "speed": {
      "mode": "Constant",
-     "constant": -2.8
+     "constant": -2.0
     },
     "size": {
      "mode": "Constant",

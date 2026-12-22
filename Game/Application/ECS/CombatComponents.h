@@ -16,7 +16,7 @@ namespace app
 				Idle,       // 待機(初期位置へ戻る)
 				Chase,      // 追跡
 				Windup,     // 攻撃の予備動作(点滅する)
-				Attack,     // 攻撃(予備動作の終わりに当たりを出したフレームの次で追跡へ戻る)
+				Attack,     // 攻撃(当たりを出したあと。EnemyDef::recovery の間は動かず、追跡へ戻る。0 なら次のフレームで戻る)
 				Stagger,    // ひるみ
 				Defeated,   // 倒れた印。見た目を縮めて消すまでの猶予(defeatTimer)の間は残り、EnemyAISystem が破棄を積む
 			};
@@ -78,7 +78,7 @@ namespace app
 				/** 現在 HP(0 以下にはしない) */
 				int32_t hp = 1;
 
-				/** 状態と、その残り時間 [秒](予備動作・ひるみで使う) */
+				/** 状態と、その残り時間 [秒](予備動作・攻撃のあとの隙・ひるみで使う) */
 				EnemyState state      = EnemyState::Idle;
 				float      stateTimer = 0.0f;
 
