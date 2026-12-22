@@ -534,11 +534,18 @@ def ice_golem_attack(enemy, attack, color, attribute):
 def enemy_attack(enemy, attack, color, attribute):
     r = attack_reach(attack)
     s = enemy["scale"]
+    hot = (1.0, 0.50, 0.24)
+    streak = {"type": "StretchedBillboard", "lengthScale": 2.6, "speedScale": 0.035}
+    # 大きな光の玉は床で四角く切れるので使わない(09 §15.7)。細い筋の輪・火花・床を這う薄いもやで見せる
     return particle(fx_stem(attack["fx"]["attack"]), [
-        flash("flash", s * 2.0, 0.12, (1.0, 0.5, 0.3)),
         # 攻撃の円いっぱいまで広がる衝撃の輪
-        burst("ring", 64, const(0.25), const(r / 0.25), const(0.22), (1.0, 0.4, 0.2), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
-        burst("sparks", 16, between(0.15, 0.3), between(1.5, 4.0), const(0.12), (1.0, 0.7, 0.4), {"type": "Sphere", "radius": 0.1}, gravity=0.8),
+        burst("ring", 96, const(0.24), between(r * 0.62 / 0.24, r / 0.24), between(0.025, 0.075), hot, {"type": "Circle", "radius": 0.1, "radiusThickness": 1.0},
+              renderer=streak),
+        burst("sparks", 26, between(0.16, 0.3), between(1.8, 4.6), between(0.025, 0.055), (1.0, 0.72, 0.42),
+              {"type": "Sphere", "radius": s * 0.35, "radiusThickness": 0.3}, gravity=1.4, renderer=streak),
+        burst("dust", 16, between(0.2, 0.3), between(1.2, 2.4), between(0.3, 0.5), (1.0, 0.62, 0.42),
+              {"type": "Circle", "radius": s * 0.45, "radiusThickness": 0.4}, local_pos=(0.0, 0.2, 0.0),
+              grad=gradient([(0.0, (1, 1, 1)), (1.0, (0.8, 0.45, 0.35))], [(0.0, 0.0), (0.15, 0.16), (1.0, 0.0)])),
     ])
 
 
