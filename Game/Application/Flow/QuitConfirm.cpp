@@ -21,6 +21,7 @@ namespace app
 		{
 			open_          = false;
 			closing_       = false;
+			closeStarted_  = false;
 			exitRequested_ = false;
 			cursor_        = QUIT_CURSOR_NO;
 			prevStickX_    = 0.0f;
@@ -69,6 +70,12 @@ namespace app
 			auto* screen = dynamic_cast<QuitConfirmScreen*>(screens.Top());
 			if (screen == nullptr) { return true; }
 
+			// 閉じる動きの途中は入力を読まない。終わったら Pop し、同時にゲームを動かす。
+			if (closeStarted_) {
+				if (screen->IsCloseFinished()) { Close(pauseFlow); }
+				return true;
+			}
+
 			// 2 つしかないので、左右の端で止める(回り込まない)。
 			if (move < 0) { cursor_ = QUIT_CURSOR_YES; }
 			if (move > 0) { cursor_ = QUIT_CURSOR_NO; }
@@ -80,12 +87,12 @@ namespace app
 					aq::StartupMark("[md] quit: exit");
 					aq::Engine::Get().RequestExit(0);
 				} else {
-					Close(pauseFlow);
+					BeginClose(*screen);
 				}
 				return true;
 			}
 			if (input.IsTriggered(GameAction::Menu)) {
-				Close(pauseFlow);
+				BeginClose(*screen);
 				return true;
 			}
 
@@ -94,10 +101,19 @@ namespace app
 		}
 
 
+		void QuitConfirm::BeginClose(QuitConfirmScreen& screen)
+		{
+			closeStarted_ = true;
+			screen.BeginClose();
+			HudScreen::RevealBelow();
+		}
+
+
 		void QuitConfirm::Close(DungeonFlow* pauseFlow)
 		{
-			open_    = false;
-			closing_ = true;
+			open_         = false;
+			closing_      = true;
+			closeStarted_ = false;
 			if (pauseFlow != nullptr) { pauseFlow->SetGameplayPaused(false); }
 			aq::ui::UIContext::Get().Screens().Pop();
 			aq::StartupMark("[md] quit: close");

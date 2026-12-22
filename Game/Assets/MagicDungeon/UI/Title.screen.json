@@ -75,7 +75,7 @@
                     "fontSize": 26,
                     "alignH": "Center",
                     "alignV": "Middle",
-                    "color": [0.12, 0.10, 0.08, 1.0]
+                    "color": [0.93, 0.91, 0.86, 1.0]
                 }
             }
         },
@@ -121,7 +121,7 @@
                     "fontSize": 26,
                     "alignH": "Center",
                     "alignV": "Middle",
-                    "color": [0.12, 0.10, 0.08, 1.0]
+                    "color": [0.93, 0.91, 0.86, 1.0]
                 }
             }
         },
@@ -167,7 +167,7 @@
                     "fontSize": 26,
                     "alignH": "Center",
                     "alignV": "Middle",
-                    "color": [0.12, 0.10, 0.08, 1.0]
+                    "color": [0.93, 0.91, 0.86, 1.0]
                 }
             }
         },

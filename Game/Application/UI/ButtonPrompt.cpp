@@ -118,7 +118,7 @@ namespace app
 			const float width = PromptGlyphWidth(action, false);
 			Hide(parts.glyph);
 			SetBox(parts.keycap, info != nullptr, centerX, centerY, width, GLYPH_SIZE);
-			SetBox(parts.keyText, info != nullptr, centerX, centerY - 2.0f, width, GLYPH_SIZE);
+			SetBox(parts.keyText, info != nullptr, centerX, centerY, width, GLYPH_SIZE);
 			SetText(parts.keyText, info ? info->keyName : "");
 		}
 
@@ -157,6 +157,21 @@ namespace app
 			count_    = 0;
 			shownPad_ = GameInput::Get().IsPadLastUsed();
 			dirty_    = true;
+			hidden_   = false;
+			Layout();
+		}
+
+
+		void PromptedScreen::OnPause()
+		{
+			hidden_ = true;
+			Layout();
+		}
+
+
+		void PromptedScreen::OnResume()
+		{
+			hidden_ = false;
 			Layout();
 		}
 
@@ -194,7 +209,7 @@ namespace app
 			float right = RIGHT_EDGE;
 			for (int32_t i = PROMPT_MAX - 1; i >= 0; --i) {
 				const PromptParts& parts = slots_[i];
-				if (static_cast<uint32_t>(i) >= count_) {
+				if (hidden_ || static_cast<uint32_t>(i) >= count_) {
 					HidePrompt(parts);
 					continue;
 				}

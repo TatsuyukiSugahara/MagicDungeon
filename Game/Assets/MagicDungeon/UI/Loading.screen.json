@@ -9,7 +9,7 @@
             "name": "Dim",
             "components": {
                 "transform": { "position": [0, 0, 0], "sizeDelta": [1920, 1080] },
-                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.02, 0.03, 0.08, 1.0] }
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.0, 0.0, 0.0, 1.0] }
             }
         },
         {

@@ -381,6 +381,9 @@ namespace app
 
 			void OnResume() override { covered_ = false; }
 
+			/** 積まれている HUD を出し始める(上の画面が閉じ始めたときに呼ぶ。HUD が無ければ何もしない) */
+			static void RevealBelow();
+
 			/** 上に画面が開いた。途中の演出を終わらせて、落ち着いた表示にしておく(開いている間 Tick は呼ばれない) */
 			void OnPause() override;
 
@@ -618,26 +621,50 @@ namespace app
 
 
 		/**
-		 * ゲーム終了の確認(11 §6.2)。HUD / タイトルの上に重ねる。入力は状態クラス(QuitConfirm)が読み、
-		 * 画面は SetCursor で選択中のボタンを受け取るだけ。
-		 * 要素の名前(レイアウト JSON): YesBack / YesBackSel / YesText、NoBack / NoBackSel / NoText
-		 * (Back は選んでいない枠、BackSel は選択中の枠で、active で出し分ける)
+		 * ゲーム終了の確認(流れは 11 §6、見た目と動きは 11 §18.6)。HUD / タイトルの上に、横いっぱいの帯を開いて重ねる。
+		 * 入力は状態クラス(QuitConfirm)が読み、画面は SetCursor で選択中の項目を受け取るだけ。
+		 * 要素の名前(レイアウト JSON): Dim、Band・BandLineTop・BandLineBottom(帯と上下の線)、
+		 * Body(Message・YesText・NoText・Underline の親)、Guide(操作ガイドの親)
 		 */
 		class QuitConfirmScreen : public PromptedScreen
 		{
 		private:
-			/** ボタンごとの要素(添字は QUIT_CURSOR_*) */
-			aq::ui::UIObject* backs_[QUIT_CURSOR_COUNT]    = {};
-			aq::ui::UIObject* backSels_[QUIT_CURSOR_COUNT] = {};
-			aq::ui::UIObject* texts_[QUIT_CURSOR_COUNT]    = {};
+			aq::ui::UIObject* dim_        = nullptr;
+			aq::ui::UIObject* band_       = nullptr;
+			aq::ui::UIObject* lineTop_    = nullptr;
+			aq::ui::UIObject* lineBottom_ = nullptr;
+			aq::ui::UIObject* body_       = nullptr;
+			aq::ui::UIObject* guide_      = nullptr;
+			aq::ui::UIObject* underline_  = nullptr;
+			aq::ui::UIObject* texts_[QUIT_CURSOR_COUNT] = {};   // 添字は QUIT_CURSOR_*
+
+			float   bandHeight_ = 0.0f;                          // JSON に書いた帯の高さ
+			float   textX_[QUIT_CURSOR_COUNT] = {};              // 項目の x(下線の行き先)
+			float   weights_[QUIT_CURSOR_COUNT] = {};            // 項目ごとの選ばれ具合(0〜1。色と大きさ)
+			float   underlineX_ = 0.0f;
+			int32_t cursor_     = QUIT_CURSOR_NO;
+			UiTimer openTimer_;
+			UiTimer closeTimer_;
+
+
+		private:
+			/** 帯・文字・下線を、今の時間で置く */
+			void Layout();
 
 
 		public:
-			/** 要素を引き、最初のカーソル(いいえ)の見た目にする */
+			/** 要素を引き、最初のカーソル(いいえ)で、帯が閉じた所から始める */
 			void OnEnter() override;
+			void OnUpdate(float dt) override;
 
-			/** 選択中のボタン(QUIT_CURSOR_*)の枠を真鍮で塗った枠にし、文字を暗い色にする。もう一方は通常の枠と明るい文字 */
+			/** 選択中の項目(QUIT_CURSOR_*)。文字の明るさと下線を、そちらへ滑らせる */
 			void SetCursor(const int32_t index);
+
+			/** 閉じる動きを始める。2 回目以降は何もしない */
+			void BeginClose();
+
+			/** 閉じる動きが終わったら true */
+			bool IsCloseFinished() const;
 		};
 
 
@@ -645,7 +672,8 @@ namespace app
 
 		/**
 		 * クリアとゲームオーバーが共有する「もう一度 / タイトルへ」のメニュー画面の基底。
-		 * 項目の名前は MenuRetry / MenuTitle(レイアウト JSON の UIObject 名)
+		 * 要素の名前(レイアウト JSON): Dim・Header・HeaderLine・MenuRetry・MenuTitle・Underline・Guide(操作ガイドの親)。
+		 * 見た目と動きは 11 §18.6
 		 */
 		class ResultMenuScreen : public PromptedScreen
 		{
@@ -654,19 +682,42 @@ namespace app
 			/** 項目のテキスト(名前解決は OnEnter で一度だけ行いキャッシュ) */
 			aq::ui::UIObject* items_[RESULT_MENU_COUNT] = {};
 
+			aq::ui::UIObject* dim_        = nullptr;
+			aq::ui::UIObject* header_     = nullptr;
+			aq::ui::UIObject* headerLine_ = nullptr;
+			aq::ui::UIObject* underline_  = nullptr;   // 選択中の項目の下を滑る線
+			aq::ui::UIObject* guide_      = nullptr;
+
+			float   itemY_[RESULT_MENU_COUNT]   = {};   // JSON に書いた項目の y
+			float   weights_[RESULT_MENU_COUNT] = {};   // 項目ごとの選ばれ具合(0〜1。色と大きさ)
+			float   underlineOffset_ = 0.0f;            // 項目の中心から下線までの距離(JSON の値から求める)
+			float   underlineY_      = 0.0f;
+			float   headerSpacing_   = 0.0f;            // JSON に書いた見出しの字間
+			int32_t cursor_          = MENU_RETRY;
+
+
+		// ── メンバ変数(派生も使う) ──
+		protected:
+			UiTimer enterTimer_;   // 画面が出てからの時間
+
 
 		// ── メンバ関数 ──
 		public:
 			void OnEnter() override;
+			void OnUpdate(float dt) override;
 
-			/** 選択中の項目を強調する */
+			/** 選択中の項目。文字の明るさと下線を、そちらへ滑らせる */
 			void SetCursor(const int32_t index);
+
+		private:
+			/** 見出し・項目・下線を、今の時間で置く */
+			void Layout();
 		};
 
 
 
 
-		/** クリア画面の結果欄の行数(レイアウト JSON の Stat0〜Stat3) */
+		/** クリア画面の結果欄の行数(レイアウト JSON の StatKey / StatValue0～3) */
 		static constexpr int32_t CLEAR_STAT_COUNT = 4;
 
 
@@ -686,12 +737,19 @@ namespace app
 		class ClearScreen : public ResultMenuScreen
 		{
 		private:
-			aq::ui::UIObject* statTexts_[CLEAR_STAT_COUNT] = {};
+			aq::ui::UIObject* statKeys_[CLEAR_STAT_COUNT]   = {};
+			aq::ui::UIObject* statValues_[CLEAR_STAT_COUNT] = {};
+			float             statKeyX_   = 0.0f;   // JSON に書いた x(滑り込みの基準)
+			float             statValueX_ = 0.0f;
+
+			/** 結果の行を、上から順に滑り込ませる */
+			void LayoutStats();
 
 		public:
 			void OnEnter() override;
+			void OnUpdate(float dt) override;
 
-			/** 結果欄の文字を書く */
+			/** 結果欄の値を書く */
 			void SetStats(const ClearStats& stats);
 		};
 

@@ -238,8 +238,30 @@ namespace app
 			static constexpr int32_t ICON_ATLAS_ROWS = 2;
 
 			/** ゲーム終了の確認のボタンの文字の色(選んでいない方は明るく、選択中は地が真鍮色なので暗くする。11 §6.2) */
-			static const aq::math::Vector4 QUIT_TEXT_COLOR          = { 0.92f, 0.88f, 0.80f, 1.0f };
-			static const aq::math::Vector4 QUIT_TEXT_SELECTED_COLOR = { 0.10f, 0.08f, 0.06f, 1.0f };
+			static const aq::math::Vector4 ITEM_COLOR          = { 0.52f, 0.50f, 0.46f, 1.0f };
+			static const aq::math::Vector4 ITEM_SELECTED_COLOR = { 0.96f, 0.94f, 0.89f, 1.0f };
+			static constexpr float ITEM_SELECTED_SCALE = 1.08f;
+			static constexpr float ITEM_MOVE_SPEED     = 22.0f;   // 明るさと下線が移る速さ [1 / 秒]
+
+			/** ゲーム終了の確認(11 §18.6): 帯が開く秒数・文字の遅れと秒数、閉じる秒数 */
+			static constexpr float QUIT_OPEN_SECONDS  = 0.20f;
+			static constexpr float QUIT_TEXT_DELAY    = 0.08f;
+			static constexpr float QUIT_TEXT_SECONDS  = 0.14f;
+			static constexpr float QUIT_CLOSE_SECONDS = 0.12f;
+
+			/** 結果の画面(11 §18.6): 暗くなる秒数、見出しの秒数と始めの字間 [em]、線、結果の行、項目の時刻 [秒] */
+			static constexpr float RESULT_DIM_SECONDS     = 0.40f;
+			static constexpr float RESULT_HEADER_DELAY    = 0.15f;
+			static constexpr float RESULT_HEADER_SECONDS  = 0.70f;
+			static constexpr float RESULT_HEADER_SPACING  = 0.24f;   // 始めに足しておく字間(詰まりながら現れる)
+			static constexpr float RESULT_LINE_DELAY      = 0.35f;
+			static constexpr float RESULT_LINE_SECONDS    = 0.45f;
+			static constexpr float RESULT_STAT_DELAY      = 0.50f;
+			static constexpr float RESULT_STAT_STAGGER    = 0.08f;
+			static constexpr float RESULT_STAT_SECONDS    = 0.22f;
+			static constexpr float RESULT_STAT_SLIDE      = 24.0f;
+			static constexpr float RESULT_MENU_DELAY      = 0.60f;
+			static constexpr float RESULT_MENU_SECONDS    = 0.25f;
 
 			/** タイトルの Dim の不透明度(11 §16.3): 3D があるとき・無いとき */
 			static constexpr float TITLE_DIM_WITH_3D    = 0.0f;
@@ -329,6 +351,26 @@ namespace app
 					const float w = 1.0f / static_cast<float>(ICON_ATLAS_COLS);
 					const float h = 1.0f / static_cast<float>(ICON_ATLAS_ROWS);
 					image->uvRect = { w * static_cast<float>(iconIndex % ICON_ATLAS_COLS), h * static_cast<float>(iconIndex / ICON_ATLAS_COLS), w, h };
+				}
+			}
+
+
+			/** 要素の JSON に書いた位置を読む */
+			aq::math::Vector2 ReadPosition(const aq::ui::UIObject* object)
+			{
+				if (!object) { return { 0.0f, 0.0f }; }
+				const auto* transform = object->GetComponent<aq::ui::UITransformComponent>();
+				return transform ? aq::math::Vector2{ transform->localPosition.x, transform->localPosition.y } : aq::math::Vector2{ 0.0f, 0.0f };
+			}
+
+
+			/** 選ばれ具合 weight(0〜1)で、項目の文字の明るさと大きさを書く */
+			void SetItemWeight(aq::ui::UIObject* object, const float weight)
+			{
+				if (!object) { return; }
+				if (auto* text = object->GetComponent<aq::ui::UITextComponent>()) {
+					text->color = ITEM_COLOR * (1.0f - weight) + ITEM_SELECTED_COLOR * weight;
+					text->scale = 1.0f + (ITEM_SELECTED_SCALE - 1.0f) * weight;
 				}
 			}
 
@@ -661,6 +703,15 @@ namespace app
 			const float step = dt / HUD_COVER_SECONDS;
 			coverVisible_ = covered_ ? std::max(0.0f, coverVisible_ - step) : std::min(1.0f, coverVisible_ + step);
 			SetObjectAlpha(GetRoot(), coverVisible_);
+		}
+
+
+		void HudScreen::RevealBelow()
+		{
+			auto& screens = aq::ui::UIContext::Get().Screens();
+			for (int32_t i = 0; i < screens.StackSize(); ++i) {
+				if (auto* hud = dynamic_cast<HudScreen*>(screens.GetScreen(i))) { hud->SetCovered(false); }
+			}
 		}
 
 
@@ -1697,34 +1748,96 @@ namespace app
 			PromptedScreen::OnEnter();
 			SetPrompts({ { GameAction::Confirm, "決定" }, { GameAction::Menu, "戻る" } });
 
-			backs_[QUIT_CURSOR_YES]    = Resolve(FindHandle("YesBack"));
-			backSels_[QUIT_CURSOR_YES] = Resolve(FindHandle("YesBackSel"));
-			texts_[QUIT_CURSOR_YES]    = Resolve(FindHandle("YesText"));
-			backs_[QUIT_CURSOR_NO]     = Resolve(FindHandle("NoBack"));
-			backSels_[QUIT_CURSOR_NO]  = Resolve(FindHandle("NoBackSel"));
-			texts_[QUIT_CURSOR_NO]     = Resolve(FindHandle("NoText"));
+			dim_        = Resolve(FindHandle("Dim"));
+			band_       = Resolve(FindHandle("Band"));
+			lineTop_    = Resolve(FindHandle("BandLineTop"));
+			lineBottom_ = Resolve(FindHandle("BandLineBottom"));
+			body_       = Resolve(FindHandle("Body"));
+			guide_      = Resolve(FindHandle("Guide"));
+			underline_  = Resolve(FindHandle("Underline"));
+			texts_[QUIT_CURSOR_YES] = Resolve(FindHandle("YesText"));
+			texts_[QUIT_CURSOR_NO]  = Resolve(FindHandle("NoText"));
+
+			bandHeight_ = 0.0f;
+			if (band_) {
+				if (const auto* transform = band_->GetComponent<aq::ui::UITransformComponent>()) { bandHeight_ = transform->sizeDelta.y; }
+			}
 
 			// 最初は「いいえ」(誤って終了しないため。11 §6.1)。
-			SetCursor(QUIT_CURSOR_NO);
+			cursor_ = QUIT_CURSOR_NO;
+			for (int32_t i = 0; i < QUIT_CURSOR_COUNT; ++i) {
+				textX_[i]   = ReadPosition(texts_[i]).x;
+				weights_[i] = (i == cursor_) ? 1.0f : 0.0f;
+			}
+			underlineX_ = textX_[cursor_];
+
+			openTimer_.Start();
+			closeTimer_.Stop();
+			Layout();
 		}
 
 
 		void QuitConfirmScreen::SetCursor(const int32_t index)
 		{
-			for (int32_t i = 0; i < QUIT_CURSOR_COUNT; ++i) {
-				const bool selected = (i == index);
+			if (index >= 0 && index < QUIT_CURSOR_COUNT) { cursor_ = index; }
+		}
 
-				if (backs_[i]) {
-					if (auto* transform = backs_[i]->GetComponent<aq::ui::UITransformComponent>()) { transform->active = !selected; }
+
+		void QuitConfirmScreen::BeginClose()
+		{
+			if (closeTimer_.GetTime() < 0.0f) { closeTimer_.Start(); }
+		}
+
+
+		bool QuitConfirmScreen::IsCloseFinished() const
+		{
+			return closeTimer_.GetTime() >= QUIT_CLOSE_SECONDS;
+		}
+
+
+		void QuitConfirmScreen::OnUpdate(const float dt)
+		{
+			PromptedScreen::OnUpdate(dt);
+
+			openTimer_.Update(std::min(dt, HUD_ENTER_MAX_DT));
+			closeTimer_.Update(dt);
+			for (int32_t i = 0; i < QUIT_CURSOR_COUNT; ++i) {
+				weights_[i] = Approach(weights_[i], (i == cursor_) ? 1.0f : 0.0f, ITEM_MOVE_SPEED, dt, 0.005f);
+			}
+			underlineX_ = Approach(underlineX_, textX_[cursor_], ITEM_MOVE_SPEED, dt, 0.3f);
+			Layout();
+		}
+
+
+		void QuitConfirmScreen::Layout()
+		{
+			// 帯は上下に開き、文字は少し遅れて出る。閉じるときは高さを保ったまま一緒に消える(縮めると、文字が帯の外に残る)
+			const bool  closing = (closeTimer_.GetTime() >= 0.0f);
+			const float out     = closing ? EaseIn(closeTimer_.Rate(QUIT_CLOSE_SECONDS)) : 0.0f;
+			const float spread  = EaseOut(openTimer_.Rate(QUIT_OPEN_SECONDS));
+			const float open    = spread * (1.0f - out);
+			const float texts   = EaseOut(openTimer_.Rate(QUIT_TEXT_SECONDS, QUIT_TEXT_DELAY)) * (1.0f - out);
+			const float height  = bandHeight_ * spread;
+
+			SetObjectAlpha(dim_, open);
+			SetObjectAlpha(band_, 1.0f - out);
+			SetObjectAlpha(body_, texts);
+			SetObjectAlpha(guide_, texts);
+			if (band_) {
+				if (auto* transform = band_->GetComponent<aq::ui::UITransformComponent>()) { transform->sizeDelta.y = height; }
+			}
+			aq::ui::UIObject* lines[2] = { lineTop_, lineBottom_ };
+			for (int32_t i = 0; i < 2; ++i) {
+				if (!lines[i]) { continue; }
+				if (auto* transform = lines[i]->GetComponent<aq::ui::UITransformComponent>()) {
+					transform->localPosition.y = (i == 0 ? -0.5f : 0.5f) * height;
+					transform->alpha           = open;
 				}
-				if (backSels_[i]) {
-					if (auto* transform = backSels_[i]->GetComponent<aq::ui::UITransformComponent>()) { transform->active = selected; }
-				}
-				if (texts_[i]) {
-					if (auto* text = texts_[i]->GetComponent<aq::ui::UITextComponent>()) {
-						text->color = selected ? QUIT_TEXT_SELECTED_COLOR : QUIT_TEXT_COLOR;
-					}
-				}
+			}
+
+			for (int32_t i = 0; i < QUIT_CURSOR_COUNT; ++i) { SetItemWeight(texts_[i], weights_[i]); }
+			if (underline_) {
+				if (auto* transform = underline_->GetComponent<aq::ui::UITransformComponent>()) { transform->localPosition.x = underlineX_; }
 			}
 		}
 
@@ -1744,9 +1857,81 @@ namespace app
 
 			items_[MENU_RETRY] = Resolve(FindHandle("MenuRetry"));
 			items_[MENU_TITLE] = Resolve(FindHandle("MenuTitle"));
+			dim_        = Resolve(FindHandle("Dim"));
+			header_     = Resolve(FindHandle("Header"));
+			headerLine_ = Resolve(FindHandle("HeaderLine"));
+			underline_  = Resolve(FindHandle("Underline"));
+			guide_      = Resolve(FindHandle("Guide"));
 
 			// 入場時は先頭(もう一度)を選んだ見た目にする。
-			SetCursor(MENU_RETRY);
+			cursor_ = MENU_RETRY;
+			for (int32_t i = 0; i < RESULT_MENU_COUNT; ++i) {
+				itemY_[i]   = ReadPosition(items_[i]).y;
+				weights_[i] = (i == cursor_) ? 1.0f : 0.0f;
+			}
+			underlineOffset_ = ReadPosition(underline_).y - itemY_[MENU_RETRY];
+			underlineY_      = itemY_[cursor_];
+			headerSpacing_   = 0.0f;
+			if (header_) {
+				if (const auto* text = header_->GetComponent<aq::ui::UITextComponent>()) { headerSpacing_ = text->letterSpacing; }
+			}
+
+			enterTimer_.Start();
+			Layout();
+		}
+
+
+		void ResultMenuScreen::SetCursor(const int32_t index)
+		{
+			if (index >= 0 && index < RESULT_MENU_COUNT) { cursor_ = index; }
+		}
+
+
+		void ResultMenuScreen::OnUpdate(const float dt)
+		{
+			PromptedScreen::OnUpdate(dt);
+
+			enterTimer_.Update(std::min(dt, HUD_ENTER_MAX_DT));
+			for (int32_t i = 0; i < RESULT_MENU_COUNT; ++i) {
+				weights_[i] = Approach(weights_[i], (i == cursor_) ? 1.0f : 0.0f, ITEM_MOVE_SPEED, dt, 0.005f);
+			}
+			underlineY_ = Approach(underlineY_, itemY_[cursor_], ITEM_MOVE_SPEED, dt, 0.3f);
+			Layout();
+		}
+
+
+		void ResultMenuScreen::Layout()
+		{
+			SetObjectAlpha(dim_, EaseOut(enterTimer_.Rate(RESULT_DIM_SECONDS)));
+
+			// 見出しは、広い字間から詰まりながら現れる。下の線は中央から左右へ伸びる
+			if (header_) {
+				const float rate = enterTimer_.Rate(RESULT_HEADER_SECONDS, RESULT_HEADER_DELAY);
+				SetObjectAlpha(header_, EaseOut(rate));
+				if (auto* text = header_->GetComponent<aq::ui::UITextComponent>()) {
+					text->letterSpacing = headerSpacing_ + RESULT_HEADER_SPACING * (1.0f - EaseOut(rate));
+				}
+			}
+			if (headerLine_) {
+				if (auto* transform = headerLine_->GetComponent<aq::ui::UITransformComponent>()) {
+					const float rate = EaseOut(enterTimer_.Rate(RESULT_LINE_SECONDS, RESULT_LINE_DELAY));
+					transform->localScale.x = std::max(rate, 0.01f);
+					transform->alpha        = rate;
+				}
+			}
+
+			const float menu = EaseOut(enterTimer_.Rate(RESULT_MENU_SECONDS, RESULT_MENU_DELAY));
+			for (int32_t i = 0; i < RESULT_MENU_COUNT; ++i) {
+				SetItemWeight(items_[i], weights_[i]);
+				SetObjectAlpha(items_[i], menu);
+			}
+			if (underline_) {
+				if (auto* transform = underline_->GetComponent<aq::ui::UITransformComponent>()) {
+					transform->localPosition.y = underlineY_ + underlineOffset_;
+					transform->alpha           = menu;
+				}
+			}
+			SetObjectAlpha(guide_, menu);
 		}
 
 
@@ -1754,7 +1939,29 @@ namespace app
 		{
 			ResultMenuScreen::OnEnter();
 			for (int32_t i = 0; i < CLEAR_STAT_COUNT; ++i) {
-				statTexts_[i] = Resolve(FindHandle("Stat" + std::to_string(i)));
+				statKeys_[i]   = Resolve(FindHandle("StatKey" + std::to_string(i)));
+				statValues_[i] = Resolve(FindHandle("StatValue" + std::to_string(i)));
+			}
+			statKeyX_   = ReadPosition(statKeys_[0]).x;
+			statValueX_ = ReadPosition(statValues_[0]).x;
+			LayoutStats();
+		}
+
+
+		void ClearScreen::OnUpdate(const float dt)
+		{
+			ResultMenuScreen::OnUpdate(dt);
+			LayoutStats();
+		}
+
+
+		void ClearScreen::LayoutStats()
+		{
+			for (int32_t i = 0; i < CLEAR_STAT_COUNT; ++i) {
+				const float rate  = EaseOut(enterTimer_.Rate(RESULT_STAT_SECONDS, RESULT_STAT_DELAY + RESULT_STAT_STAGGER * static_cast<float>(i)));
+				const float shift = RESULT_STAT_SLIDE * (1.0f - rate);
+				SetSlide(statKeys_[i], statKeyX_ - shift, rate);
+				SetSlide(statValues_[i], statValueX_ + shift, rate);
 			}
 		}
 
@@ -1763,33 +1970,13 @@ namespace app
 		{
 			const int32_t totalSeconds = static_cast<int32_t>(stats.seconds);
 
-			char lines[CLEAR_STAT_COUNT][64];
-			std::snprintf(lines[0], sizeof(lines[0]), "かかった時間  %d:%02d", totalSeconds / 60, totalSeconds % 60);
-			std::snprintf(lines[1], sizeof(lines[1]), "倒した敵  %d", static_cast<int32_t>(stats.kills));
-			std::snprintf(lines[2], sizeof(lines[2]), "到達レベル  %d", static_cast<int32_t>(stats.level));
-			std::snprintf(lines[3], sizeof(lines[3]), "手に入れた魔法  %d", static_cast<int32_t>(stats.magics));
+			char time[32];
+			std::snprintf(time, sizeof(time), "%d:%02d", totalSeconds / 60, totalSeconds % 60);
 
+			const std::string values[CLEAR_STAT_COUNT] = { time, std::to_string(stats.kills), std::to_string(stats.level), std::to_string(stats.magics) };
 			for (int32_t i = 0; i < CLEAR_STAT_COUNT; ++i) {
-				if (!statTexts_[i]) { continue; }
-				if (auto* text = statTexts_[i]->GetComponent<aq::ui::UITextComponent>()) { text->content = lines[i]; }
-			}
-		}
-
-
-		void ResultMenuScreen::SetCursor(const int32_t index)
-		{
-			for (int32_t i = 0; i < RESULT_MENU_COUNT; ++i) {
-				if (!items_[i]) { continue; }
-				auto* text = items_[i]->GetComponent<aq::ui::UITextComponent>();
-				if (!text) { continue; }
-
-				if (i == index) {
-					text->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-					text->scale = 1.15f;
-				} else {
-					text->color = { 0.6f, 0.6f, 0.6f, 0.45f };
-					text->scale = 1.0f;
-				}
+				if (!statValues_[i]) { continue; }
+				if (auto* text = statValues_[i]->GetComponent<aq::ui::UITextComponent>()) { text->content = values[i]; }
 			}
 		}
 	}

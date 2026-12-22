@@ -63,6 +63,7 @@ namespace app
 			uint32_t    count_    = 0;
 			bool        shownPad_ = false;
 			bool        dirty_    = true;
+			bool        hidden_   = false;   // 上に画面が開いている間は隠す(下の操作ガイドと重なるため)
 
 			void Layout();
 
@@ -72,6 +73,10 @@ namespace app
 
 			/** 入力の種類が変わったら並べ直す */
 			void OnUpdate(float dt) override;
+
+			/** 上に画面が開いたら隠し、閉じたら出す */
+			void OnPause() override;
+			void OnResume() override;
 
 			/** 出す項目を替える(右の項目が最後。同じ内容なら何もしない。0 個で隠す) */
 			void SetPrompts(std::initializer_list<PromptEntry> entries);

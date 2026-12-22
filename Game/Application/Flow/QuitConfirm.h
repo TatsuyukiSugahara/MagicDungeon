@@ -21,6 +21,9 @@ namespace app
 			/** 開いているか(Push してから閉じるまで。Push の反映待ちを含む) */
 			bool open_ = false;
 
+			/** 閉じる動きの途中(終わったら Pop してゲームを動かす。それまで open_ も true) */
+			bool closeStarted_ = false;
+
 			/** 閉じて Pop したが、まだ Top が確認画面(Pop の反映待ち) */
 			bool closing_ = false;
 
@@ -36,7 +39,7 @@ namespace app
 			/** 閉じた状態に戻す(状態に入るとき) */
 			void Reset();
 
-			/** 開いているか(Push の反映待ちを含む。閉じた後の Pop の反映待ちは含まない) */
+			/** 開いているか(Push の反映待ちと、閉じる動きの途中を含む。閉じた後の Pop の反映待ちは含まない) */
 			inline bool IsOpen() const { return open_; }
 
 			/**
@@ -49,7 +52,10 @@ namespace app
 
 
 		private:
-			/** 閉じる(Pop し、止めていたゲームを戻す) */
+			/** 閉じる動きを始める */
+			void BeginClose(QuitConfirmScreen& screen);
+
+			/** 閉じる(Pop し、止めていたゲームを戻す)。閉じる動きが終わったフレームに 1 回だけ呼ぶ(先にゲームを動かさない。11 §18.6) */
 			void Close(DungeonFlow* pauseFlow);
 		};
 	}

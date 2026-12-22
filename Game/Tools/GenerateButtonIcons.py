@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-操作ガイド(Game/Docs/11_UI改装設計.md §13)の画像を描く。標準ライブラリだけ。GenerateTitleBanner.py の PNG 書き出しを使う。
+操作ガイド(Game/Docs/11_UI改装設計.md §13)の画像を描く。標準ライブラリだけ。PNG の書き出しは PngWriter.py を使う。
 
   python Game/Tools/GenerateButtonIcons.py
     -> Game/Assets/MagicDungeon/UI/md_buttons.png (384x64。64x64 のセルが横に 6 つ。左から A・B・X・Y・メニュー・R2)
@@ -13,7 +13,7 @@
 import math
 import os
 
-from GenerateTitleBanner import GAME, write_png
+from PngWriter import GAME, write_png
 
 OUT_BUTTONS = os.path.join(GAME, "Assets", "MagicDungeon", "UI", "md_buttons.png")
 OUT_KEYCAP = os.path.join(GAME, "Assets", "MagicDungeon", "UI", "md_keycap.png")
@@ -85,18 +85,13 @@ def rounded_dist(px, py, w, h, radius):
 
 
 def keycap_shade(px, py):
-    w = h = CELL
-    # 下に 4 px ずらした影の板(キーの厚み)の上に、面を重ねる
-    face_d = rounded_dist(px, py - 0.0, w, h - 4, 12)
-    base_d = rounded_dist(px, py - 4.0, w, h - 4, 12)
-    if face_d < 0:
-        if face_d > -2.0:
-            return (70, 66, 60, 255)                           # 面の縁
-        t = py / (h - 4.0)
-        return mix((246, 243, 236), (214, 209, 198), t) + (255,)
-    if base_d < 0:
-        return (60, 56, 52, 255) if base_d > -2.0 else (110, 104, 96, 255)
-    return (0, 0, 0, 0)
+    """平らなキー: 透ける暗い地に、細く明るい縁(11 §18.6)"""
+    d = rounded_dist(px, py, CELL, CELL, 11)
+    if d >= -1.0:
+        return (0, 0, 0, 0)
+    if d >= -3.2:
+        return (206, 198, 180, 235)
+    return (9, 9, 11, 190)
 
 
 def main():

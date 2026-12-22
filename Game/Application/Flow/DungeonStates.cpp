@@ -215,16 +215,6 @@ namespace app
 			}
 
 
-			/** 上の画面が閉じ始めたら、下の HUD を出し始める(Pop を待つと、ゲームが動き出した直後に見えない。11 §18.5) */
-			void RevealHud()
-			{
-				auto& screens = aq::ui::UIContext::Get().Screens();
-				for (int32_t i = 0; i < static_cast<int32_t>(screens.StackSize()); ++i) {
-					if (auto* hud = dynamic_cast<HudScreen*>(screens.GetScreen(i))) { hud->SetCovered(false); }
-				}
-			}
-
-
 			/**
 			 * HUD に Lv・HP・MP・経験値・スロット欄・画面下の案内と頭上の文字を渡す(02 §7。画面クラスは ECS を読まない)。
 			 * 頭上の文字は、メインカメラを写した Camera に Update() を呼んで、このフレームのカメラ位置の行列で投影する
@@ -816,7 +806,7 @@ namespace app
 				} else if (back) {
 					menuClosing_ = true;
 					menu->BeginClose();
-					RevealHud();
+					HudScreen::RevealBelow();
 					return;
 				}
 			} else {

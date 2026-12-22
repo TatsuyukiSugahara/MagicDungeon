@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-HUD の魔法ホイール(Game/Docs/11_UI改装設計.md §15・§17.3)の画像を描く。標準ライブラリだけ。GenerateTitleBanner.py の PNG 書き出しを使う。
+HUD の魔法ホイール(Game/Docs/11_UI改装設計.md §15・§17.3)の画像を描く。標準ライブラリだけ。PNG の書き出しは PngWriter.py を使う。
 
   python Game/Tools/GenerateMagicWheel.py
     -> Game/Assets/MagicDungeon/UI/md_wheel_ring.png   (256x256。スロットを結ぶ真鍮の細い線。スロットの丸に入る所は切る)
@@ -19,7 +19,7 @@ HUD の魔法ホイール(Game/Docs/11_UI改装設計.md §15・§17.3)の画像
 import math
 import os
 
-from GenerateTitleBanner import GAME, write_png
+from PngWriter import GAME, write_png
 
 UI_DIR = os.path.join(GAME, "Assets", "MagicDungeon", "UI")
 
