@@ -1096,7 +1096,7 @@ namespace app
 				ecs::DungeonCameraSystem::SetupMainCamera();
 				{
 					const auto* cameraComponent = entity.GetComponent<ecs::DungeonCameraComponent>();
-					ecs::DungeonCameraSystem::ApplyToMainCamera(startPosition, cameraComponent->yaw, cameraComponent->pitchDeg, nullptr);
+					ecs::DungeonCameraSystem::ApplyToMainCamera(startPosition, cameraComponent->yaw, cameraComponent->pitchDeg, nullptr, dungeon->wallHeight);
 				}
 			}
 

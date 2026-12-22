@@ -137,6 +137,7 @@ namespace app
 					slot.iconIndex = MagicIconIndex(def.id);
 					slot.color    = ecs::GetAttributeColor(attributeTable, attribute);
 					slot.cooldown = (ownedIndex >= 0) ? inventory.cooldown[ownedIndex] : 0.0f;
+					slot.cooldownRate = (def.cooldown > 0.0f) ? std::clamp(slot.cooldown / static_cast<float>(def.cooldown), 0.0f, 1.0f) : 0.0f;
 					slot.lackMp   = mp < static_cast<int32_t>(std::lround(def.mpCost));
 				}
 			}

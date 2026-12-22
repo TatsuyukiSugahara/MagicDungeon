@@ -84,6 +84,9 @@ namespace app
 			static constexpr float WHEEL_ICON_RATE = 0.80f;
 			static constexpr float WHEEL_DIM_RATE  = 0.86f;
 
+			/** 再使用待ちの弧の大きさ(丸の直径に対する倍率。輪の内側に沿わせる) */
+			static constexpr float WHEEL_ARC_RATE  = 0.88f;
+
 			/** キーボードの番号を置く向き(スロットの外向きから反時計回りに 55 度)と、丸の縁からの距離 [px] */
 			static constexpr float WHEEL_KEY_TURN_DEG = -55.0f;
 			static constexpr float WHEEL_KEY_GAP      = 8.0f;
@@ -680,6 +683,7 @@ namespace app
 				slotKeys_[i]      = Resolve(FindHandle("SlotKey" + index));
 				slotDims_[i]      = Resolve(FindHandle("SlotDim" + index));
 				slotCooldowns_[i] = Resolve(FindHandle("SlotCool" + index));
+				slotArcs_[i]      = Resolve(FindHandle("SlotArc" + index));
 				shownSlotIcons_[i] = -2;
 				shownSlotCooldownTenths_[i] = -1;
 			}
@@ -1178,6 +1182,14 @@ namespace app
 						transform->active = cooling;
 					}
 				}
+				if (slotArcs_[i]) {
+					// 上から時計回りに減っていく。色は魔法に合わせる
+					SetObjectActive(slotArcs_[i], cooling);
+					if (auto* gauge = slotArcs_[i]->GetComponent<aq::ui::UICircleGaugeComponent>()) {
+						gauge->fillAmount = slot.cooldownRate;
+						gauge->color      = MagicIconColor(slot.iconIndex);
+					}
+				}
 				if (slotCooldowns_[i]) {
 					auto* transform = slotCooldowns_[i]->GetComponent<aq::ui::UITransformComponent>();
 					if (transform) { transform->active = cooling; }
@@ -1267,11 +1279,12 @@ namespace app
 				PlaceSquare(slotFrameSels_[i], x, y, size);
 				PlaceSquare(slotIcons_[i], x, y, size * WHEEL_ICON_RATE);
 				PlaceSquare(slotDims_[i], x, y, size * WHEEL_DIM_RATE);
+				PlaceSquare(slotArcs_[i], x, y, size * WHEEL_ARC_RATE);
 				PlaceSquare(slotEmpties_[i], x, y, 0.0f);
 				PlaceSquare(slotCooldowns_[i], x, y, 0.0f);
 				SetTextScale(slotEmpties_[i], wheelRate * pop);
 				SetTextScale(slotCooldowns_[i], wheelRate * pop);
-				for (aq::ui::UIObject* object : { slotFrames_[i], slotFrameSels_[i], slotIcons_[i], slotDims_[i], slotEmpties_[i], slotCooldowns_[i], slotKeys_[i] }) {
+				for (aq::ui::UIObject* object : { slotFrames_[i], slotFrameSels_[i], slotIcons_[i], slotDims_[i], slotEmpties_[i], slotCooldowns_[i], slotArcs_[i], slotKeys_[i] }) {
 					SetObjectAlpha(object, enter);
 				}
 

@@ -159,6 +159,7 @@ namespace app
 			int32_t           iconIndex = -1;                           // アイコンのアトラスの番号(MagicIconIndex。-1 は絵なし)
 			aq::math::Vector4 color    = { 0.6f, 0.6f, 0.6f, 1.0f };   // 属性色(枠の色)
 			float             cooldown = 0.0f;                          // 再使用待ちの残り [秒]。0 より大きい間は暗くして秒数を出す
+			float             cooldownRate = 0.0f;                      // 再使用待ちの残りの割合(0〜1。丸の縁の弧の長さ)
 			bool              lackMp   = false;                         // MP が足りない(アイコンを灰色に、枠を赤くする)
 		};
 
@@ -195,7 +196,7 @@ namespace app
 		 * 要素の名前(レイアウト JSON): LevelText(レベルの数字)・LevelLine(縦線)、{Hp,Mp,Exp}BarTrack(地)・{Hp,Mp,Exp}BarFill(波ゲージ)、
 		 * 魔法ホイールの WheelRing(スロットを結ぶ輪)・SlotGlow(選択中の後ろの光)・SlotBurst(反応で広がる輪)・WheelMarker(選択中を指す山形)、
 		 * スロット i(0〜2)ごとに SlotFrame{i}(選んでいない丸。属性色を掛ける)・SlotFrameSel{i}(選択中の丸)・SlotIcon{i}・SlotEmpty{i}・
-		 * SlotKey{i}(キーボードの番号)・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)、ActGlyph / ActKeycap / ActKeyText / ActLabel(宝箱・階段の頭上の操作ガイド。11 §14)、
+		 * SlotKey{i}(キーボードの番号)・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)・SlotArc{i}(残りの弧)、ActGlyph / ActKeycap / ActKeyText / ActLabel(宝箱・階段の頭上の操作ガイド。11 §14)、
 		 * AcquireBand / AcquireRing / AcquireName / AcquireSub / AcquireTrail0〜9 / AcquireIcon(魔法の獲得の演出。11 §18.4)、
 		 * Notice0〜Notice2、Float0〜Float15、ChestGaugeBack・ChestGauge(宝箱の長押しの円形ゲージ。下地と進み。10 §2.3)
 		 */
@@ -333,6 +334,7 @@ namespace app
 			aq::ui::UIObject* slotKeys_[HUD_SLOT_COUNT]      = {};
 			aq::ui::UIObject* slotDims_[HUD_SLOT_COUNT]      = {};
 			aq::ui::UIObject* slotCooldowns_[HUD_SLOT_COUNT] = {};
+			aq::ui::UIObject* slotArcs_[HUD_SLOT_COUNT]      = {};   // 再使用待ちの残りの弧(丸の縁)
 
 			/** 魔法ホイールの飾り(11 §15) */
 			aq::ui::UIObject* wheelRing_   = nullptr;

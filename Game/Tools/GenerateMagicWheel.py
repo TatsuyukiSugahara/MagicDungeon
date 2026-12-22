@@ -9,6 +9,7 @@ HUD の魔法ホイール(Game/Docs/11_UI改装設計.md §15・§17.3)の画像
     -> Game/Assets/MagicDungeon/UI/md_slot_sel.png     (128x128。選択中のスロットの丸。暗い地と真鍮の輪)
     -> Game/Assets/MagicDungeon/UI/md_slot_glow.png    (128x128。選択中のスロットの後ろの光。白で、色は UI の color で付ける)
     -> Game/Assets/MagicDungeon/UI/md_burst_ring.png   (128x128。反応で広がる輪。中は透明で、色は UI の color で付ける)
+    -> Game/Assets/MagicDungeon/UI/md_arc.png          (128x128。再使用待ちの弧に使う細い輪。色は UI の color で付ける)
     -> Game/Assets/MagicDungeon/UI/md_wheel_marker.png (48x32。選択中のスロットを上から指す細い山形)
     -> Game/Assets/MagicDungeon/UI/md_line_fade.png    (256x4。左が濃く、右へ消える細い線。白で、色は UI の color で付ける)
     -> Game/Assets/MagicDungeon/UI/md_line_both.png    (256x4。中央が濃く、両端へ消える細い線。同じく白)
@@ -97,6 +98,12 @@ def burst_ring_shade(px, py):
     return WHITE + (255 * a,) if a > 0.004 else CLEAR
 
 
+def arc_shade(px, py):
+    """再使用待ちの弧に使う輪(4 px。円形ゲージで切り出す)"""
+    d = abs(math.hypot(px - 64.0, py - 64.0) - 60.0)
+    return WHITE + (255,) if d <= 2.0 else CLEAR
+
+
 def marker_shade(px, py):
     """下を指す細い山形(頂点 (24, 22))。両端へ消える"""
     x = abs(px - 24.0)
@@ -132,6 +139,7 @@ def main():
     write_png(os.path.join(UI_DIR, "md_slot_sel.png"), 128, 128, slot_sel_shade)
     write_png(os.path.join(UI_DIR, "md_slot_glow.png"), 128, 128, glow_shade)
     write_png(os.path.join(UI_DIR, "md_burst_ring.png"), 128, 128, burst_ring_shade)
+    write_png(os.path.join(UI_DIR, "md_arc.png"), 128, 128, arc_shade)
     write_png(os.path.join(UI_DIR, "md_wheel_marker.png"), 48, 32, marker_shade)
     write_png(os.path.join(UI_DIR, "md_line_fade.png"), 256, 4, line_fade_shade)
     write_png(os.path.join(UI_DIR, "md_line_both.png"), 256, 4, line_both_shade)

@@ -24,6 +24,8 @@
 #include "Component/ParticleComponentSystem.h"
 #include "UI/Font/FontAssetCache.h"
 #include "Rendering/Pipeline/Passes/OutlinePass.h"
+#include "Rendering/Pipeline/Passes/SkyPass.h"
+#include "Rendering/Sky/SkyRenderer.h"
 #include "Rendering/Pipeline/Passes/UIPass.h"
 
 namespace app
@@ -108,8 +110,16 @@ namespace app
 				}
 
 				// Build 失敗(nullptr)は黙って続けると全描画が消えるので、初期化失敗として返す。
-				if (!host.SetRenderPipeline(builder.Build(aq::Engine::Get().GetRenderWidth(),
-				                                          aq::Engine::Get().GetRenderHeight()))) {
+				auto pipeline = builder.Build(aq::Engine::Get().GetRenderWidth(), aq::Engine::Get().GetRenderHeight());
+
+				// 空は黒くする。ダンジョンは天井で閉じていて、壁が透けた先に見えるだけなので、明るいと穴が開いたように見える(09 §3)。
+				// 空を外すと、画面を塗りつぶす色(白)が見えてしまう
+				if (pipeline) {
+					if (auto* sky = pipeline->Find<aq::rendering::SkyPass>()) {
+						sky->GetSkyRenderer()->SetTint({ 0.0f, 0.0f, 0.0f, 1.0f });
+					}
+				}
+				if (!host.SetRenderPipeline(std::move(pipeline))) {
 					return false;
 				}
 			}

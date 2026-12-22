@@ -168,6 +168,13 @@
             }
         },
         {
+            "name": "SlotArc0",
+            "components": {
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [88, 88] },
+                "circleGauge": { "texture": "Assets/MagicDungeon/UI/md_arc.png", "color": [1, 1, 1, 1], "fillAmount": 1.0, "startAngle": 0, "clockwise": 1 }
+            }
+        },
+        {
             "name": "SlotEmpty0",
             "components": {
                 "transform": { "position": [-775, 382, 0], "sizeDelta": [80, 80] },
@@ -238,6 +245,13 @@
             }
         },
         {
+            "name": "SlotArc1",
+            "components": {
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [88, 88] },
+                "circleGauge": { "texture": "Assets/MagicDungeon/UI/md_arc.png", "color": [1, 1, 1, 1], "fillAmount": 1.0, "startAngle": 0, "clockwise": 1 }
+            }
+        },
+        {
             "name": "SlotEmpty1",
             "components": {
                 "transform": { "position": [-775, 382, 0], "sizeDelta": [80, 80] },
@@ -305,6 +319,13 @@
             "components": {
                 "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [86, 86] },
                 "image": { "texture": "Assets/MagicDungeon/UI/md_disc.png", "color": [0.0, 0.0, 0.0, 0.6] }
+            }
+        },
+        {
+            "name": "SlotArc2",
+            "components": {
+                "transform": { "active": false, "position": [-775, 382, 0], "sizeDelta": [88, 88] },
+                "circleGauge": { "texture": "Assets/MagicDungeon/UI/md_arc.png", "color": [1, 1, 1, 1], "fillAmount": 1.0, "startAngle": 0, "clockwise": 1 }
             }
         },
         {
