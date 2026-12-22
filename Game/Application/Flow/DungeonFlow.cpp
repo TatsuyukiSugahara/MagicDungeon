@@ -1152,6 +1152,17 @@ namespace app
 		}
 
 
+		bool DungeonFlow::IsPlayerModelReady() const
+		{
+			auto&       context = aq::ecs::EntityContext::Get();
+			const auto* session = context.GetSingletonComponent<const ecs::DungeonSessionComponent>();
+			if (session == nullptr || !context.IsValid(session->playerHandle)) { return false; }
+
+			const auto* mesh = context.GetComponent<aq::ecs::SkeletalMeshComponent>(session->playerHandle);
+			return mesh != nullptr && mesh->IsCompleted();
+		}
+
+
 		bool DungeonFlow::CreateTitleWorld(const std::shared_ptr<const DungeonData>& dungeon,
 		                                   const std::vector<std::shared_ptr<aq::res::ResourceBase>>& artResources)
 		{

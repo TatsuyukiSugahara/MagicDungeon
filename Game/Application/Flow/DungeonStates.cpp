@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "DungeonStates.h"
+#include "UI/Font/FontAssetCache.h"
 #include "Data/AttributeTable.h"
 #include "Data/DungeonData.h"
 #include "Data/EnemyTable.h"
@@ -67,6 +68,12 @@ namespace app
 
 			/** 通知欄の 1 行が消えるまでの時間 [秒](04 §2) */
 			static constexpr float NOTIFICATION_LIFETIME = 4.0f;
+
+			/** 見出しのフォント(MagicDungeonHeading.textstyle.json の fontPath と同じ) */
+			static constexpr const char* HEADING_FONT_PATH = "Assets/Font/ZenAntique/atlas.json";
+
+			/** 主人公のモデルが描けるようになるのを待つ上限 [秒](読めなくても、黒いままにしない) */
+			static constexpr float MODEL_WAIT_SECONDS = 3.0f;
 
 
 			/**
@@ -342,6 +349,8 @@ namespace app
 			mapLoaded_ = false;
 			ready_     = false;
 			has3D_     = false;
+			worldCreated_ = false;
+			modelWait_    = 0.0f;
 			starting_  = false;
 			cameraTime_ = 0.0f;
 			mapError_.clear();
@@ -381,13 +390,24 @@ namespace app
 					aq::StartupMarkf("[md] title: no 3d (art: %s)", (failedPath != nullptr) ? failedPath : "");
 					artLoader_.Clear();
 					ready_ = true;
+				} else if (worldCreated_) {
+					// 魔女のモデルが描けるようになってから明ける(明けた後に突然現れないように)
+					modelWait_ += dt;
+					ready_ = flow.IsPlayerModelReady() || modelWait_ >= MODEL_WAIT_SECONDS;
 				} else if (artLoader_.IsDone()) {
-					has3D_ = flow.CreateTitleWorld(dungeon_, artLoader_.Take());
-					if (!has3D_) { aq::StartupMark("[md] title: no 3d (world)"); }
-					ready_ = true;
+					has3D_        = flow.CreateTitleWorld(dungeon_, artLoader_.Take());
+					worldCreated_ = has3D_;
+					if (!has3D_) {
+						aq::StartupMark("[md] title: no 3d (world)");
+						ready_ = true;
+					}
 				}
 				if (ready_) {
 					aq::StartupMarkf("[md] title: ready has3d=%d", has3D_ ? 1 : 0);
+
+					// 見出しのフォント(ロード画面・魔法メニュー・結果の画面)を、使う前に読んでおく。
+					// 起動直後に読むと、ロゴや場面の読み込みを待たせる。
+					aq::ui::FontAssetCache::Get().Load(HEADING_FONT_PATH);
 				}
 			}
 
@@ -401,7 +421,7 @@ namespace app
 			if (has3D_) {
 				WriteCamera(cameraTime_);
 				FollowShadowCenter(witchFoot_);
-				cameraTime_ += dt;   // ready のフレームを t = 0 にする
+				if (ready_) { cameraTime_ += dt; }   // ready のフレームを t = 0 にする
 			}
 
 			// 2. 開始の演出中は、終わったらローディングへ。終了確認も入力も扱わない
@@ -645,6 +665,7 @@ namespace app
 			mpRestored_        = false;
 			acquiredMagic_     = -1;
 			acquiredSlot_      = -1;
+			modelWait_         = 0.0f;
 			elapsed_           = 0.0f;
 			menuOpen_          = false;
 			menuClosing_       = false;
@@ -771,7 +792,7 @@ namespace app
 				menuClosing_ = false;
 				menuOpen_    = false;
 				flow.SetGameplayPaused(false);
-				screens.Pop();
+				screens.Pop();   // 後ろの HUD は、Pop で HudScreen::OnResume が出し始める
 				aq::StartupMark("[md] menu: close");
 				return;
 			}
@@ -806,7 +827,6 @@ namespace app
 				} else if (back) {
 					menuClosing_ = true;
 					menu->BeginClose();
-					HudScreen::RevealBelow();
 					return;
 				}
 			} else {
@@ -872,6 +892,8 @@ namespace app
 				if (!paused) { elapsed_ += dt; }
 				if (auto* hud = dynamic_cast<HudScreen*>(screens.Top())) {
 					// 開いたフレームは Push の反映待ちで Top がまだ HUD なので、ここで止める(11 §4.3)。
+					modelWait_ += dt;
+					if (flow.IsPlayerModelReady() || modelWait_ >= MODEL_WAIT_SECONDS) { hud->SetWorldReady(); }
 					if (castDenied_) {
 						hud->ShakeSlot();
 						castDenied_ = false;

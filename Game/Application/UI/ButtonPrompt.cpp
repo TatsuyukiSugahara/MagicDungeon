@@ -5,6 +5,8 @@
 #include "UI/Component/UIImageComponent.h"
 #include "UI/Component/UITextComponent.h"
 #include "UI/Component/UITransformComponent.h"
+#include "UI/Font/FontAsset.h"
+#include "UI/Font/FontAssetCache.h"
 #include <cstring>
 
 
@@ -14,6 +16,9 @@ namespace app
 	{
 		namespace
 		{
+			/** 操作ガイドの文字のフォント(MagicDungeon.textstyle.json の fontPath と同じ) */
+			constexpr const char* PROMPT_FONT_PATH = "Assets/Font/BIZUDPGothic/atlas.json";
+
 			// 配置(キャンバスは 1920×1080 で、要素の基点は画面の中央)
 			constexpr float RIGHT_EDGE   = 888.0f;   // 右端(右の余白 72)
 			constexpr float CENTER_Y     = 420.0f;   // 並びの中心の高さ(HUD の下端の案内文 Info(y=490)と重ならないよう、少し上)
@@ -159,6 +164,24 @@ namespace app
 			dirty_    = true;
 			hidden_   = false;
 			Layout();
+		}
+
+
+		bool PromptedScreen::IsPromptFontReady()
+		{
+			const auto font = aq::ui::FontAssetCache::Get().Load(PROMPT_FONT_PATH);
+			return font && font->IsCompleted() && font->GetFontAsset() != nullptr && font->GetFontAsset()->GetAtlasSRV() != nullptr;
+		}
+
+
+		void PromptedScreen::SetPromptsAlpha(const float alpha)
+		{
+			for (const PromptParts& parts : slots_) {
+				for (aq::ui::UIObject* object : { parts.glyph, parts.keycap, parts.keyText, parts.label }) {
+					if (!object) { continue; }
+					if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) { transform->alpha = alpha; }
+				}
+			}
 		}
 
 

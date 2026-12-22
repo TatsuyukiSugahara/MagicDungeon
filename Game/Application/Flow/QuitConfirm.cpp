@@ -105,7 +105,6 @@ namespace app
 		{
 			closeStarted_ = true;
 			screen.BeginClose();
-			HudScreen::RevealBelow();
 		}
 
 

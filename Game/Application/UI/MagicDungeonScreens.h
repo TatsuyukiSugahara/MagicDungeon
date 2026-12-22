@@ -37,6 +37,7 @@ namespace app
 		private:
 			aq::ui::UIObject* dim_   = nullptr;
 			aq::ui::UIObject* logo_  = nullptr;
+			aq::ui::UIObject* logoShade_ = nullptr;   // ロゴの後ろの暗がり(明るい石壁の前で端の字が沈まないように)
 			aq::ui::UIObject* press_ = nullptr;
 			aq::ui::UIObject* pressBg_ = nullptr;   // 「PRESS START」の後ろの帯(これが明滅する)
 			aq::ui::UIObject* fade_  = nullptr;
@@ -44,14 +45,20 @@ namespace app
 			bool  ready_         = false;
 			bool  starting_      = false;
 			bool  startFinished_ = false;
-			float readyTime_     = 0.0f;    // SetReady からの秒数
+			float promptAlpha_   = 0.0f;    // 操作ガイドの不透明度(フォントが読めてから出す)
+			float introTime_     = 0.0f;    // 画面が出てからの秒数(ロゴ)
+			float readyTime_     = 0.0f;    // SetReady からの秒数(後ろの場面)
+			float dimTarget_     = 0.0f;    // 明けた後の Dim の濃さ
 			float startTime_     = 0.0f;    // BeginStart からの秒数
 
 		public:
 			void OnEnter() override;
 			void OnUpdate(float dt) override;
 
-			/** 入りの動きを始める。has3D で Dim の濃さを決める(3D があれば 0、無ければ 0.55)。2 回目以降は何もしない */
+			/**
+			 * 後ろの場面の準備ができた。それまでは黒い地にロゴだけを出し、ここから場面を明ける。
+			 * has3D で明けた後の Dim の濃さを決める(3D があれば 0、無ければ 0.55)。2 回目以降は何もしない
+			 */
 			void SetReady(bool has3D);
 
 			/** 開始の演出(PRESS START を強め、暗転する)を始める。2 回目以降は何もしない */
@@ -71,6 +78,8 @@ namespace app
 		class LoadingScreen : public aq::ui::UIScreen
 		{
 		private:
+			static constexpr int32_t PART_COUNT = 7;
+			aq::ui::UIObject* parts_[PART_COUNT] = {};   // 黒い地以外の要素(少し待ってから、まとめて出す)
 			aq::ui::UIObject* spinner_ = nullptr;
 			aq::ui::UIObject* text_    = nullptr;
 			float             time_    = 0.0f;   // 入ってからの秒数
@@ -251,6 +260,9 @@ namespace app
 			/** 入りの暗転(Dim)。最初の 1 フレームは灯りやカメラがそろっておらず、しばらく止まるので、黒で隠して明ける */
 			aq::ui::UIObject* dim_ = nullptr;
 
+			/** 場面(主人公のモデル)が描ける状態か。なるまで暗転を保ち、入りの動きを始めない */
+			bool worldReady_ = false;
+
 			/** 反応の時間(11 §18.3)。どれも Tick で進める */
 			UiTimer enterTimer_;                     // HUD が出た
 			UiTimer hpHitTimer_;                     // HP が減った
@@ -293,6 +305,7 @@ namespace app
 
 			/** 魔法の獲得の演出(11 §18.4) */
 			static constexpr int32_t ACQUIRE_TRAIL_COUNT = 10;
+			aq::ui::UIObject* acquireShade_ = nullptr;
 			aq::ui::UIObject* acquireBand_ = nullptr;
 			aq::ui::UIObject* acquireRing_ = nullptr;
 			aq::ui::UIObject* acquireName_ = nullptr;
@@ -375,14 +388,12 @@ namespace app
 
 			/**
 			 * 上の画面に隠れているか。隠れている間は HUD 全体を薄くして消す(スロットの表示が 2 つ重ならないように。11 §18.5)。
-			 * 開いたときは OnPause が隠し、閉じ始めたときに呼び出し側が出す(Pop を待つと、ゲームが動き出した直後に見えない)
+			 * 開いたときは OnPause が隠し、上の画面が消え切って Pop されたら OnResume が出す(閉じ始めから出すと、2 つの画面が重なって見える)
 			 */
 			void SetCovered(const bool covered) { covered_ = covered; }
 
 			void OnResume() override { covered_ = false; }
 
-			/** 積まれている HUD を出し始める(上の画面が閉じ始めたときに呼ぶ。HUD が無ければ何もしない) */
-			static void RevealBelow();
 
 			/** 上に画面が開いた。途中の演出を終わらせて、落ち着いた表示にしておく(開いている間 Tick は呼ばれない) */
 			void OnPause() override;
@@ -440,6 +451,9 @@ namespace app
 
 			/** MP が全回復した。MP ゲージの筋を一瞬明るくする */
 			void FlashMp();
+
+			/** 場面が描ける状態になった。暗転を明け、HUD を出し始める(2 回目以降は何もしない) */
+			void SetWorldReady() { worldReady_ = true; }
 
 			/** 魔法を撃てなかった。選択中のスロットを横に揺らす(11 §18.3) */
 			void ShakeSlot();
@@ -550,6 +564,7 @@ namespace app
 			aq::ui::UIObject* detailIcon_ = nullptr;
 			aq::ui::UIObject* detailName_ = nullptr;
 			aq::ui::UIObject* detailLine_ = nullptr;
+			aq::ui::UIObject* detailHint_ = nullptr;   // 空のスロットのときの案内
 			aq::ui::UIObject* detailKeys_[MAGIC_MENU_DETAIL_COUNT]   = {};
 			aq::ui::UIObject* detailValues_[MAGIC_MENU_DETAIL_COUNT] = {};
 
@@ -575,6 +590,8 @@ namespace app
 
 			/** カーソルの今の位置と大きさ */
 			Cell cursorNow_;
+
+			std::string shownHint_;
 
 			/** 入れる先を示す輪の濃さ(0〜1) */
 			float targetAlpha_ = 0.0f;
@@ -683,6 +700,7 @@ namespace app
 			aq::ui::UIObject* items_[RESULT_MENU_COUNT] = {};
 
 			aq::ui::UIObject* dim_        = nullptr;
+			aq::ui::UIObject* shade_      = nullptr;   // 文字の後ろの暗がり
 			aq::ui::UIObject* header_     = nullptr;
 			aq::ui::UIObject* headerLine_ = nullptr;
 			aq::ui::UIObject* underline_  = nullptr;   // 選択中の項目の下を滑る線
@@ -739,6 +757,7 @@ namespace app
 		private:
 			aq::ui::UIObject* statKeys_[CLEAR_STAT_COUNT]   = {};
 			aq::ui::UIObject* statValues_[CLEAR_STAT_COUNT] = {};
+			aq::ui::UIObject* statLines_[CLEAR_STAT_COUNT]  = {};
 			float             statKeyX_   = 0.0f;   // JSON に書いた x(滑り込みの基準)
 			float             statValueX_ = 0.0f;
 

@@ -32,8 +32,11 @@ namespace app
 	{
 		namespace
 		{
-			/** 仮の画面が使う日本語フォント(全文字版) */
-			static const char* UI_FONT_PATH = "Assets/Font/CorporateLogo/atlas.json";
+			/** 本文のフォント(MagicDungeon.textstyle.json の fontPath と同じ)。見出しのフォントは、タイトルが出てから TitleState が読む */
+			static const char* UI_FONT_PATH = "Assets/Font/BIZUDPGothic/atlas.json";
+
+			/** 最初に見せる絵。フォント(1 つ 1 秒ほどかかる)より先に読み始める */
+			static const char* TITLE_LOGO_PATH = "Assets/MagicDungeon/UI/md_title_logo.png";
 
 			/** 画面の背景の単色塗りに使う白テクスチャ(1x1) */
 			static const char* WHITE_TEXTURE_PATH = "Assets/UI/Textures/white.png";
@@ -79,8 +82,9 @@ namespace app
 
 			// 画面のフォントと背景テクスチャの先読み。未ロードの間はテキストが描画されないので、早く始めておく。
 			// 状態機械の生成と開始は OnPlayBegin。
-			aq::ui::FontAssetCache::Get().Load(UI_FONT_PATH);
 			aq::res::ResourceManager::Get().Load<aq::res::GPUResource>(WHITE_TEXTURE_PATH);
+			aq::res::ResourceManager::Get().Load<aq::res::GPUResource>(TITLE_LOGO_PATH);
+			aq::ui::FontAssetCache::Get().Load(UI_FONT_PATH);
 
 			// 標準の描画構成(Shadow + Deferred + PostProcess + Sky)。影の範囲だけ主人公の周りに狭める。IBL などは既定のまま。
 			{

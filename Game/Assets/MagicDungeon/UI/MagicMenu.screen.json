@@ -305,7 +305,7 @@
                     "name": "SlotKey0",
                     "components": {
                         "transform": {
-                            "position": [-758, -262, 0],
+                            "position": [-764, -266, 0],
                             "sizeDelta": [34, 34]
                         },
                         "text": {
@@ -354,7 +354,7 @@
                     "name": "SlotKey1",
                     "components": {
                         "transform": {
-                            "position": [-608, -262, 0],
+                            "position": [-614, -266, 0],
                             "sizeDelta": [34, 34]
                         },
                         "text": {
@@ -403,7 +403,7 @@
                     "name": "SlotKey2",
                     "components": {
                         "transform": {
-                            "position": [-458, -262, 0],
+                            "position": [-464, -266, 0],
                             "sizeDelta": [34, 34]
                         },
                         "text": {
@@ -436,7 +436,7 @@
                     "components": {
                         "transform": {
                             "active": false,
-                            "position": [-652, -26, 0],
+                            "position": [-646, -30, 0],
                             "sizeDelta": [34, 34]
                         },
                         "text": {
@@ -469,7 +469,7 @@
                     "components": {
                         "transform": {
                             "active": false,
-                            "position": [-502, -26, 0],
+                            "position": [-496, -30, 0],
                             "sizeDelta": [34, 34]
                         },
                         "text": {
@@ -502,7 +502,7 @@
                     "components": {
                         "transform": {
                             "active": false,
-                            "position": [-352, -26, 0],
+                            "position": [-346, -30, 0],
                             "sizeDelta": [34, 34]
                         },
                         "text": {
@@ -535,7 +535,7 @@
                     "components": {
                         "transform": {
                             "active": false,
-                            "position": [-652, 114, 0],
+                            "position": [-646, 110, 0],
                             "sizeDelta": [34, 34]
                         },
                         "text": {
@@ -568,7 +568,7 @@
                     "components": {
                         "transform": {
                             "active": false,
-                            "position": [-502, 114, 0],
+                            "position": [-496, 110, 0],
                             "sizeDelta": [34, 34]
                         },
                         "text": {
@@ -601,7 +601,7 @@
                     "components": {
                         "transform": {
                             "active": false,
-                            "position": [-352, 114, 0],
+                            "position": [-346, 110, 0],
                             "sizeDelta": [34, 34]
                         },
                         "text": {
@@ -657,6 +657,24 @@
                         "image": {
                             "texture": "Assets/MagicDungeon/UI/md_line_fade.png",
                             "color": [0.78, 0.62, 0.36, 1.0]
+                        }
+                    }
+                },
+                {
+                    "name": "DetailHint",
+                    "components": {
+                        "transform": {
+                            "position": [310, 114, 0],
+                            "sizeDelta": [900, 44]
+                        },
+                        "text": {
+                            "content": "",
+                            "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                            "fontSize": 26,
+                            "letterSpacing": 0.06,
+                            "alignH": "Left",
+                            "alignV": "Middle",
+                            "color": [0.7, 0.66, 0.58, 1.0]
                         }
                     }
                 },

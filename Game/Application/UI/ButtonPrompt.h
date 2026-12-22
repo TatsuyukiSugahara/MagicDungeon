@@ -74,6 +74,12 @@ namespace app
 			/** 入力の種類が変わったら並べ直す */
 			void OnUpdate(float dt) override;
 
+			/** 操作ガイドの文字が描ける状態か(フォントを読み終える前に出すと、中身の無いキーの枠だけが見える) */
+			static bool IsPromptFontReady();
+
+			/** 操作ガイド全体の不透明度(0〜1)。画面の動きに合わせて出すときに使う */
+			void SetPromptsAlpha(const float alpha);
+
 			/** 上に画面が開いたら隠し、閉じたら出す */
 			void OnPause() override;
 			void OnResume() override;

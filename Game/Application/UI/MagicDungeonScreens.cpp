@@ -94,8 +94,8 @@ namespace app
 
 			/** 選択中の後ろの光の直径 [px] と、明るさの揺れ(不透明度の中心・幅・速さ [ラジアン / 秒]) */
 			static constexpr float WHEEL_GLOW_SIZE        = 210.0f;
-			static constexpr float WHEEL_GLOW_ALPHA       = 0.40f;
-			static constexpr float WHEEL_GLOW_ALPHA_SWING = 0.10f;
+			static constexpr float WHEEL_GLOW_ALPHA       = 0.28f;
+			static constexpr float WHEEL_GLOW_ALPHA_SWING = 0.06f;
 			static constexpr float WHEEL_GLOW_PULSE_SPEED = 3.0f;
 
 			/** 選択中を指す三角と丸の上端の間 [px] */
@@ -125,8 +125,8 @@ namespace app
 			static constexpr float SLOT_DENY_CYCLES    = 3.0f;
 
 			/** 広がる輪: 撃ったとき・待ちが終わったときの、消えるときの大きさ(丸の倍率)・秒数・濃さ */
-			static constexpr float BURST_CAST_SCALE    = 1.50f;
-			static constexpr float BURST_CAST_SECONDS  = 0.30f;
+			static constexpr float BURST_CAST_SCALE    = 1.28f;
+			static constexpr float BURST_CAST_SECONDS  = 0.22f;
 			static constexpr float BURST_CAST_ALPHA    = 0.90f;
 			static constexpr float BURST_READY_SCALE   = 1.18f;
 			static constexpr float BURST_READY_SECONDS = 0.25f;
@@ -156,20 +156,20 @@ namespace app
 			 * 魔法の獲得(11 §18.4)。時刻は演出の始まりからの秒数。
 			 * 位置はキャンバスの中央からのずれ [px]
 			 */
-			static constexpr float ACQUIRE_ICON_Y        = -258.0f;
-			static constexpr float ACQUIRE_ICON_SIZE     = 132.0f;
+			static constexpr float ACQUIRE_ICON_Y        = -264.0f;
+			static constexpr float ACQUIRE_ICON_SIZE     = 156.0f;
 			static constexpr float ACQUIRE_ICON_SECONDS  = 0.35f;   // 弾んで出る秒数
 			static constexpr float ACQUIRE_ICON_FROM     = 0.35f;   // 始めの大きさ(倍率)
 			static constexpr float ACQUIRE_ICON_DRIFT    = 0.05f;   // 見せている間にゆっくり大きくなる量(倍率)
 			static constexpr float ACQUIRE_BAND_SECONDS  = 0.28f;
 			static constexpr float ACQUIRE_BAND_FROM     = 0.25f;   // 帯の始めの幅(倍率)
 			static constexpr float ACQUIRE_BAND_ALPHA    = 0.90f;
-			static constexpr float ACQUIRE_RING_DELAY    = 0.08f;
-			static constexpr float ACQUIRE_RING_SECONDS  = 0.55f;
+			static constexpr float ACQUIRE_RING_DELAY    = 0.05f;
+			static constexpr float ACQUIRE_RING_SECONDS  = 0.32f;
 			static constexpr float ACQUIRE_RING_FROM     = 0.80f;   // アイコンに対する倍率
-			static constexpr float ACQUIRE_RING_TO       = 2.60f;
-			static constexpr float ACQUIRE_NAME_DELAY    = 0.18f;
-			static constexpr float ACQUIRE_SUB_DELAY     = 0.28f;
+			static constexpr float ACQUIRE_RING_TO       = 1.75f;
+			static constexpr float ACQUIRE_NAME_DELAY    = 0.26f;
+			static constexpr float ACQUIRE_SUB_DELAY     = 0.34f;
 			static constexpr float ACQUIRE_TEXT_SECONDS  = 0.25f;
 			static constexpr float ACQUIRE_TEXT_SLIDE    = 20.0f;
 			static constexpr float ACQUIRE_FLY_START     = 1.50f;
@@ -185,10 +185,13 @@ namespace app
 			static constexpr float ARRIVE_BURST_SECONDS  = 0.45f;
 
 			/** 魔法メニュー(11 §18.5): 出入りの秒数とずれ [px]、カーソルの速さ [1 / 秒]・丸に対する大きさ・光の大きさ */
-			static constexpr float MENU_OPEN_SECONDS    = 0.20f;
-			static constexpr float MENU_OPEN_SLIDE      = 32.0f;
-			static constexpr float MENU_CLOSE_SECONDS   = 0.12f;
-			static constexpr float MENU_CLOSE_SLIDE     = 16.0f;
+			static constexpr float MENU_DIM_SECONDS     = 0.10f;    // 暗幕。先に暗くして、後ろの HUD と重なって見えないようにする
+			static constexpr float MENU_OPEN_DELAY      = 0.05f;
+			static constexpr float MENU_OPEN_SECONDS    = 0.15f;
+			static constexpr float MENU_DETAIL_OPEN_DELAY = 0.10f;  // 右の詳細は、左の列より少し遅れて出る
+			static constexpr float MENU_OPEN_SLIDE      = 20.0f;
+			static constexpr float MENU_CLOSE_SECONDS   = 0.09f;
+			static constexpr float MENU_CLOSE_SLIDE     = 10.0f;
 			static constexpr float MENU_CURSOR_SPEED    = 24.0f;
 			static constexpr float MENU_CURSOR_RATE     = 1.12f;
 			static constexpr float MENU_GLOW_RATE       = 210.0f / 136.0f;
@@ -204,18 +207,27 @@ namespace app
 			static constexpr float MENU_DETAIL_ICON     = 0.90f;
 
 			/** セット・外す: 飛ぶ秒数・弧のふくらみ [px]、着いた丸の弾み、外したアイコンが縮む秒数 */
-			static constexpr float MENU_ASSIGN_SECONDS  = 0.20f;
-			static constexpr float MENU_ASSIGN_ARC      = 60.0f;
+			static constexpr float MENU_ASSIGN_SECONDS  = 0.18f;
+			static constexpr float MENU_ASSIGN_ARC      = 24.0f;
 			static constexpr float MENU_POP_SECONDS     = 0.24f;
-			static constexpr float MENU_POP             = 0.18f;
+			static constexpr float MENU_POP             = 0.10f;
 			static constexpr float MENU_CLEAR_SECONDS   = 0.16f;
+			static constexpr float MENU_CURSOR_HIDE     = 0.06f;    // セットしている間、カーソルを消す・着いてから出す秒数
+			static constexpr float MENU_CURSOR_SHOW     = 0.08f;
 
 			/** 魔法が無い丸の輪の色 */
 			static const aq::math::Vector4 MENU_EMPTY_SLOT_COLOR  = { 0.45f, 0.45f, 0.45f, 1.0f };
 			static const aq::math::Vector4 MENU_EMPTY_OWNED_COLOR = { 0.20f, 0.20f, 0.20f, 1.0f };
 
 			/** HUD を隠す・出す秒数 */
-			static constexpr float HUD_COVER_SECONDS = 0.12f;
+			static constexpr float HUD_COVER_SECONDS = 0.07f;
+
+			/** ロード画面の文字と線を出すまでの秒数と、出る秒数 */
+			static constexpr float LOADING_SHOW_DELAY   = 0.30f;
+			static constexpr float LOADING_SHOW_SECONDS = 0.20f;
+
+			/** ロゴの後ろの暗がりの濃さ */
+			static constexpr float TITLE_LOGO_SHADE_ALPHA = 0.60f;
 
 			/** MP が全回復したときに筋が光る秒数と強さ */
 			static constexpr float MP_FLASH_SECONDS = 0.60f;
@@ -241,12 +253,12 @@ namespace app
 			static const aq::math::Vector4 ITEM_COLOR          = { 0.52f, 0.50f, 0.46f, 1.0f };
 			static const aq::math::Vector4 ITEM_SELECTED_COLOR = { 0.96f, 0.94f, 0.89f, 1.0f };
 			static constexpr float ITEM_SELECTED_SCALE = 1.08f;
-			static constexpr float ITEM_MOVE_SPEED     = 22.0f;   // 明るさと下線が移る速さ [1 / 秒]
+			static constexpr float ITEM_MOVE_SPEED     = 34.0f;   // 明るさと下線が移る速さ [1 / 秒]
 
 			/** ゲーム終了の確認(11 §18.6): 帯が開く秒数・文字の遅れと秒数、閉じる秒数 */
-			static constexpr float QUIT_OPEN_SECONDS  = 0.20f;
-			static constexpr float QUIT_TEXT_DELAY    = 0.08f;
-			static constexpr float QUIT_TEXT_SECONDS  = 0.14f;
+			static constexpr float QUIT_OPEN_SECONDS  = 0.15f;
+			static constexpr float QUIT_TEXT_DELAY    = 0.04f;
+			static constexpr float QUIT_TEXT_SECONDS  = 0.11f;
 			static constexpr float QUIT_CLOSE_SECONDS = 0.12f;
 
 			/** 結果の画面(11 §18.6): 暗くなる秒数、見出しの秒数と始めの字間 [em]、線、結果の行、項目の時刻 [秒] */
@@ -268,10 +280,14 @@ namespace app
 			static constexpr float TITLE_DIM_WITHOUT_3D = 0.55f;
 
 			/** タイトルの入り(11 §16.3): 暗転が明ける秒数、ロゴが出始めるまでの秒数・出きるまでの秒数・下からずれる量 [px] */
-			static constexpr float TITLE_FADE_IN_SECONDS   = 0.8f;
+			static constexpr float TITLE_FADE_IN_SECONDS   = 0.4f;
 			static constexpr float TITLE_LOGO_DELAY        = 0.3f;
 			static constexpr float TITLE_LOGO_SECONDS      = 1.0f;
 			static constexpr float TITLE_LOGO_RISE         = 12.0f;
+
+			/** 後ろの場面が黒から明ける秒数と、明け始めてから「PRESS START」が出るまでの秒数 */
+			static constexpr float TITLE_SCENE_SECONDS     = 1.6f;
+			static constexpr float TITLE_PRESS_DELAY       = 0.9f;
 
 			/** 「PRESS START」: 出始めてから出きるまでの秒数。文字は出たら消えず、後ろの帯の不透明度が下限〜上限を周期 [秒] で明滅する */
 			static constexpr float TITLE_PRESS_APPEAR_SECONDS = 0.6f;
@@ -395,6 +411,7 @@ namespace app
 
 			dim_   = Resolve(FindHandle("Dim"));
 			logo_  = Resolve(FindHandle("Logo"));
+			logoShade_ = Resolve(FindHandle("LogoShade"));
 			press_ = Resolve(FindHandle("Press"));
 			pressBg_ = Resolve(FindHandle("PressBg"));
 			fade_  = Resolve(FindHandle("Fade"));
@@ -407,13 +424,17 @@ namespace app
 			ready_         = false;
 			starting_      = false;
 			startFinished_ = false;
+			promptAlpha_   = 0.0f;
+			introTime_     = 0.0f;
 			readyTime_     = 0.0f;
 			startTime_     = 0.0f;
+			dimTarget_     = TITLE_DIM_WITHOUT_3D;
 
-			// SetReady までは暗転したまま(11 §16.3)
-			SetImageAlpha(dim_, TITLE_DIM_WITHOUT_3D);
+			// 場面の準備ができるまでは、黒い地(Dim)にロゴだけを出す(11 §16.3)
+			SetImageAlpha(dim_, 1.0f);
 			SetImageAlpha(logo_, 0.0f);
 			SetImageAlpha(press_, 0.0f);
+			SetPromptsAlpha(0.0f);
 			SetImageAlpha(pressBg_, 0.0f);
 			SetImageAlpha(fade_, 1.0f);
 		}
@@ -425,7 +446,7 @@ namespace app
 
 			ready_     = true;
 			readyTime_ = 0.0f;
-			SetImageAlpha(dim_, has3D ? TITLE_DIM_WITH_3D : TITLE_DIM_WITHOUT_3D);
+			dimTarget_ = has3D ? TITLE_DIM_WITH_3D : TITLE_DIM_WITHOUT_3D;
 		}
 
 
@@ -442,23 +463,29 @@ namespace app
 		{
 			PromptedScreen::OnUpdate(dt);
 
-			if (!ready_) { return; }
+			// 読み込みで長い 1 フレームがあっても、動きが飛ばないように進める量を抑える
+			introTime_ += std::min(dt, HUD_ENTER_MAX_DT);
+			if (ready_) { readyTime_ += std::min(dt, HUD_ENTER_MAX_DT); }
 
-			readyTime_ += dt;
+			// 入り: 黒い地にロゴが下から浮かび、場面の準備ができたら後ろが明ける
+			float fade = 1.0f - std::clamp(introTime_ / TITLE_FADE_IN_SECONDS, 0.0f, 1.0f);
+			{
+				const float scene = std::clamp(readyTime_ / TITLE_SCENE_SECONDS, 0.0f, 1.0f);
+				const float open  = scene * scene * (3.0f - 2.0f * scene);
+				SetImageAlpha(dim_, 1.0f + (dimTarget_ - 1.0f) * open);
+			}
 
-			// 入り: 暗転が明け、ロゴが下から浮かぶ
-			float fade = 1.0f - std::clamp(readyTime_ / TITLE_FADE_IN_SECONDS, 0.0f, 1.0f);
-
-			const float logoRate = EaseOut((readyTime_ - TITLE_LOGO_DELAY) / TITLE_LOGO_SECONDS);
+			const float logoRate = EaseOut((introTime_ - TITLE_LOGO_DELAY) / TITLE_LOGO_SECONDS);
 			SetImageAlpha(logo_, logoRate);
+			SetImageAlpha(logoShade_, TITLE_LOGO_SHADE_ALPHA * logoRate);
 			if (logo_) {
 				if (auto* transform = logo_->GetComponent<aq::ui::UITransformComponent>()) {
 					transform->localPosition.y = logoBaseY_ + TITLE_LOGO_RISE * (1.0f - logoRate);
 				}
 			}
 
-			// 「PRESS START」はロゴが出きってから出る。文字は消さず、後ろの帯がゆっくり明滅する(最初は濃い側から)
-			const float pressTime = readyTime_ - (TITLE_LOGO_DELAY + TITLE_LOGO_SECONDS);
+			// 「PRESS START」はロゴが出きって、場面が明けてきてから出る。文字は消さず、後ろの帯がゆっくり明滅する(最初は濃い側から)
+			const float pressTime = std::min(introTime_ - (TITLE_LOGO_DELAY + TITLE_LOGO_SECONDS), readyTime_ - TITLE_PRESS_DELAY);
 			float pressAlpha   = 0.0f;
 			float pressBgAlpha = 0.0f;
 			if (pressTime > 0.0f) {
@@ -483,6 +510,8 @@ namespace app
 			}
 
 			SetImageAlpha(press_, pressAlpha);
+			if (pressAlpha > 0.0f && IsPromptFontReady()) { promptAlpha_ = std::min(1.0f, promptAlpha_ + dt / TITLE_PRESS_APPEAR_SECONDS); }
+			SetPromptsAlpha(promptAlpha_);
 			SetImageAlpha(pressBg_, pressBgAlpha);
 			for (aq::ui::UIObject* object : { press_, pressBg_ }) {
 				if (!object) { continue; }
@@ -513,6 +542,13 @@ namespace app
 			text_    = Resolve(FindHandle("LoadingText"));
 			time_    = 0.0f;
 
+			// すぐ読み終わるなら黒いまま通り過ぎる。文字と線は少し待ってから一緒に出す(線だけが先に出ないように)。
+			static const char* const PART_NAMES[PART_COUNT] = { "GameName", "GameNameLine", "Hint", "Spinner", "LoadingText", "LineBrass", "LineRed" };
+			for (int32_t i = 0; i < PART_COUNT; ++i) {
+				parts_[i] = Resolve(FindHandle(PART_NAMES[i]));
+				SetObjectAlpha(parts_[i], 0.0f);
+			}
+
 			if (auto* hint = Resolve(FindHandle("Hint"))) {
 				if (auto* text = hint->GetComponent<aq::ui::UITextComponent>()) {
 					text->content = HINTS[hintCounter % (sizeof(HINTS) / sizeof(HINTS[0]))];
@@ -525,6 +561,8 @@ namespace app
 		void LoadingScreen::OnUpdate(const float dt)
 		{
 			time_ += dt;
+			const float shown = EaseOut((time_ - LOADING_SHOW_DELAY) / LOADING_SHOW_SECONDS);
+			for (aq::ui::UIObject* part : parts_) { SetObjectAlpha(part, shown); }
 
 			// リングは 1 周 1.2 秒で回す(円弧の始まりの角度をずらす)
 			if (spinner_) {
@@ -577,6 +615,7 @@ namespace app
 			gaugeTime_   = 0.0f;
 			tickDt_      = 0.0f;
 			promptShown_ = false;
+			worldReady_  = false;
 			covered_      = false;
 			coverVisible_ = 1.0f;
 			SetObjectAlpha(GetRoot(), 1.0f);
@@ -610,6 +649,7 @@ namespace app
 
 			// 魔法の獲得の演出
 			{
+				acquireShade_ = Resolve(FindHandle("AcquireShade"));
 				acquireBand_ = Resolve(FindHandle("AcquireBand"));
 				acquireRing_ = Resolve(FindHandle("AcquireRing"));
 				acquireName_ = Resolve(FindHandle("AcquireName"));
@@ -706,15 +746,6 @@ namespace app
 		}
 
 
-		void HudScreen::RevealBelow()
-		{
-			auto& screens = aq::ui::UIContext::Get().Screens();
-			for (int32_t i = 0; i < screens.StackSize(); ++i) {
-				if (auto* hud = dynamic_cast<HudScreen*>(screens.GetScreen(i))) { hud->SetCovered(false); }
-			}
-		}
-
-
 		void HudScreen::SetHud(const HudStatus& status)
 		{
 			// レベル(数字だけ)
@@ -762,7 +793,7 @@ namespace app
 			gaugeTime_ += dt;
 			tickDt_     = dt;
 
-			enterTimer_.Update(std::min(dt, HUD_ENTER_MAX_DT));
+			if (worldReady_) { enterTimer_.Update(std::min(dt, HUD_ENTER_MAX_DT)); }
 			for (UiTimer* timer : { &hpHitTimer_, &levelTimer_, &selectTimer_, &castTimer_, &denyTimer_, &burstTimer_, &promptTimer_, &acquireTimer_, &arriveTimer_, &mpFlashTimer_ }) { timer->Update(dt); }
 			for (UiTimer& timer : readyTimers_) { timer.Update(dt); }
 
@@ -965,7 +996,7 @@ namespace app
 			// 終わったら全部隠す(空きが無いときは、消えきったら終わり)
 			if (time >= 0.0f && !hasSlot && time >= outAt + ACQUIRE_OUT_SECONDS) { acquireTimer_.Stop(); }
 			const bool shown = (acquireTimer_.GetTime() >= 0.0f);
-			for (aq::ui::UIObject* object : { acquireBand_, acquireRing_, acquireName_, acquireSub_, acquireIcon_ }) { SetObjectActive(object, shown); }
+			for (aq::ui::UIObject* object : { acquireShade_, acquireBand_, acquireRing_, acquireName_, acquireSub_, acquireIcon_ }) { SetObjectActive(object, shown); }
 			for (aq::ui::UIObject* trail : acquireTrails_) { SetObjectActive(trail, false); }
 			if (!shown) { return; }
 
@@ -980,6 +1011,7 @@ namespace app
 						transform->alpha        = ACQUIRE_BAND_ALPHA * rate * out;
 					}
 				}
+				SetObjectAlpha(acquireShade_, rate * out);
 			}
 
 			// アイコンから広がる輪
@@ -1480,6 +1512,8 @@ namespace app
 			detailIcon_ = Resolve(FindHandle("DetailIcon"));
 			detailName_ = Resolve(FindHandle("DetailName"));
 			detailLine_ = Resolve(FindHandle("DetailLine"));
+			detailHint_ = Resolve(FindHandle("DetailHint"));
+			shownHint_.clear();
 			for (int32_t i = 0; i < MAGIC_MENU_DETAIL_COUNT; ++i) {
 				const std::string index = std::to_string(i);
 				detailKeys_[i]   = Resolve(FindHandle("DetailKey" + index));
@@ -1548,6 +1582,12 @@ namespace app
 		{
 			const bool slotsFocused = (view.focus == MAGIC_MENU_FOCUS_SLOTS);
 
+			// 飛んでいる間は、丸の色・アイコン・番号を前のままにし、着いたコマで替える
+			if (assignTimer_.IsPlaying(MENU_ASSIGN_SECONDS)) {
+				view_ = view;
+				return;
+			}
+
 			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 				const bool filled = (view.slotIcons[i] >= 0);
 				SetImageColor(slotFrames_[i], filled ? view.slotColors[i] : MENU_EMPTY_SLOT_COLOR);
@@ -1587,8 +1627,14 @@ namespace app
 				SetObjectActive(detailValues_[i], !view.detailValues[i].empty());
 			}
 
-			// 操作ガイド(11 §13)。スロット欄は決定・外す・閉じる、所持魔法欄はセット・戻る
-			if (slotsFocused) {
+			SetText(detailHint_, shownHint_, (view.detailIcon >= 0) ? "" : (view.ownedCount > 0) ? "所持魔法から選んでセットできる" : "宝箱を開けると魔法が手に入る");
+
+			// 操作ガイド(11 §13)。スロット欄は決定・外す・閉じる、所持魔法欄はセット・戻る。効かない操作は出さない
+			if (slotsFocused && view.ownedCount == 0) {
+				SetPrompts({ { GameAction::MagicMenu, "閉じる" } });
+			} else if (slotsFocused && view.slotIcons[view.slotCursor] < 0) {
+				SetPrompts({ { GameAction::Confirm, "決定" }, { GameAction::MagicMenu, "閉じる" } });
+			} else if (slotsFocused) {
 				SetPrompts({ { GameAction::Confirm, "決定" }, { GameAction::Attack, "外す" }, { GameAction::MagicMenu, "閉じる" } });
 			} else {
 				SetPrompts({ { GameAction::Confirm, "セット" }, { GameAction::MagicMenu, "戻る" } });
@@ -1650,10 +1696,10 @@ namespace app
 			// 出入り: 開くときは左から滑り込み、閉じるときは少し戻りながら消える
 			{
 				const bool  closing = (closeTimer_.GetTime() >= 0.0f);
-				const float in      = EaseOut(openTimer_.Rate(MENU_OPEN_SECONDS));
+				const float in      = EaseOut(openTimer_.Rate(MENU_OPEN_SECONDS, MENU_OPEN_DELAY));
 				const float out     = closing ? EaseIn(closeTimer_.Rate(MENU_CLOSE_SECONDS)) : 0.0f;
 				const float alpha   = in * (1.0f - out);
-				SetObjectAlpha(dim_, alpha);
+				SetObjectAlpha(dim_, EaseOut(openTimer_.Rate(MENU_DIM_SECONDS)) * (1.0f - out));
 				SetSlide(body_, -MENU_OPEN_SLIDE * (1.0f - in) - MENU_CLOSE_SLIDE * out, alpha);
 			}
 			if (!hasView_) { return; }
@@ -1662,10 +1708,22 @@ namespace app
 
 			// カーソル: 選んだ丸へ滑る。欄を移るときは大きさも変わる。
 			const Cell& goal = slotsFocused ? slotCells_[view_.slotCursor] : ownedCells_[view_.ownedCursor];
-			cursorNow_.position.x = Approach(cursorNow_.position.x, goal.position.x, MENU_CURSOR_SPEED, dt, 0.3f);
-			cursorNow_.position.y = Approach(cursorNow_.position.y, goal.position.y, MENU_CURSOR_SPEED, dt, 0.3f);
-			cursorNow_.size       = Approach(cursorNow_.size, goal.size, MENU_CURSOR_SPEED, dt, 0.1f);
+			if (!assignTimer_.IsPlaying(MENU_ASSIGN_SECONDS)) {
+				cursorNow_.position.x = Approach(cursorNow_.position.x, goal.position.x, MENU_CURSOR_SPEED, dt, 0.3f);
+				cursorNow_.position.y = Approach(cursorNow_.position.y, goal.position.y, MENU_CURSOR_SPEED, dt, 0.3f);
+				cursorNow_.size       = Approach(cursorNow_.size, goal.size, MENU_CURSOR_SPEED, dt, 0.1f);
+			}
 			const float cursorSize = cursorNow_.size * MENU_CURSOR_RATE;
+			// セットしている間は、飛ぶアイコンだけを見せる(カーソルも一緒に動くと、何が動いたか分からない)
+			float cursorAlpha = 1.0f;
+			if (assignTimer_.IsPlaying(MENU_ASSIGN_SECONDS)) {
+				cursorAlpha = 1.0f - assignTimer_.Rate(MENU_CURSOR_HIDE);
+				if (cursorAlpha <= 0.0f) { cursorNow_ = goal; }
+			} else if (popTimer_.IsPlaying(MENU_CURSOR_SHOW)) {
+				cursorAlpha = popTimer_.Rate(MENU_CURSOR_SHOW);
+			}
+			SetObjectAlpha(cursor_, cursorAlpha);
+			SetObjectAlpha(cursorGlow_, cursorAlpha);
 			PlaceSquare(cursor_, cursorNow_.position.x, cursorNow_.position.y, cursorSize);
 			PlaceSquare(cursorGlow_, cursorNow_.position.x, cursorNow_.position.y, cursorSize * MENU_GLOW_RATE);
 			SetImageAlpha(cursorGlow_, WHEEL_GLOW_ALPHA + WHEEL_GLOW_ALPHA_SWING * std::sin(time_ * WHEEL_GLOW_PULSE_SPEED));
@@ -1678,7 +1736,7 @@ namespace app
 				SetObjectAlpha(slotTarget_, targetAlpha_);
 			}
 
-			// アイコン: カーソルのあるものは少し大きく。飛んでいる間は、入る先を隠す。
+			// アイコン: カーソルのあるものは少し大きく。
 			const bool  flying    = assignTimer_.IsPlaying(MENU_ASSIGN_SECONDS);
 			if (assignTimer_.GetTime() >= MENU_ASSIGN_SECONDS) {
 				assignTimer_.Stop();
@@ -1690,7 +1748,6 @@ namespace app
 				PlaceSquare(slotFrames_[i], slotCells_[i].position.x, slotCells_[i].position.y, slotCells_[i].size * pop);
 				PlaceSquare(slotIcons_[i], slotCells_[i].position.x, slotCells_[i].position.y,
 				            slotCells_[i].size * MENU_ICON_RATE * (selected ? MENU_ICON_SELECTED : 1.0f) * pop);
-				SetObjectAlpha(slotIcons_[i], (flying && i == assignTo_) ? 0.0f : 1.0f);
 			}
 			for (int32_t i = 0; i < MAGIC_MENU_OWNED_COUNT; ++i) {
 				const bool selected = !slotsFocused && (i == view_.ownedCursor);
@@ -1701,6 +1758,12 @@ namespace app
 			// 飛ぶアイコン(セット)と、縮んで消えるアイコン(外す)
 			const bool clearing = clearTimer_.IsPlaying(MENU_CLEAR_SECONDS);
 			SetObjectActive(flyIcon_, flying || clearing);
+			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
+				// 飛んでくるアイコンと重ならないよう、入る先の中身(前の魔法か「+」)は近づくにつれて消す
+				const float rest = (flying && i == assignTo_) ? 1.0f - EaseOut(assignTimer_.Rate(MENU_ASSIGN_SECONDS)) : 1.0f;
+				SetObjectAlpha(slotIcons_[i], rest);
+				SetObjectAlpha(slotEmpties_[i], rest);
+			}
 			if (flying) {
 				const float t    = EaseOut(assignTimer_.Rate(MENU_ASSIGN_SECONDS));
 				const Cell& from = ownedCells_[assignFrom_];
@@ -1717,7 +1780,10 @@ namespace app
 
 			// 詳細: 替わったら、アイコンが少し大きくなり、文字が上の行から順に右から滑り込む
 			{
-				const float icon = EaseOut(detailTimer_.Rate(MENU_DETAIL_SECONDS));
+				const float open = EaseOut(openTimer_.Rate(MENU_OPEN_SECONDS, MENU_DETAIL_OPEN_DELAY));
+				const float icon = EaseOut(detailTimer_.Rate(MENU_DETAIL_SECONDS)) * open;
+				SetObjectAlpha(detailLine_, open);
+				SetObjectAlpha(detailHint_, icon);
 				if (detailIcon_) {
 					if (auto* transform = detailIcon_->GetComponent<aq::ui::UITransformComponent>()) {
 						const float scale = MENU_DETAIL_ICON + (1.0f - MENU_DETAIL_ICON) * icon;
@@ -1727,7 +1793,7 @@ namespace app
 				}
 				SetSlide(detailName_, detailNameX_ + MENU_DETAIL_SLIDE * (1.0f - icon), icon);
 				for (int32_t i = 0; i < MAGIC_MENU_DETAIL_COUNT; ++i) {
-					const float rate = EaseOut(detailTimer_.Rate(MENU_DETAIL_SECONDS, MENU_DETAIL_STAGGER * static_cast<float>(i + 1)));
+					const float rate = EaseOut(detailTimer_.Rate(MENU_DETAIL_SECONDS, MENU_DETAIL_STAGGER * static_cast<float>(i + 1))) * open;
 					SetSlide(detailKeys_[i], detailKeyX_ + MENU_DETAIL_SLIDE * (1.0f - rate), rate);
 					SetSlide(detailValues_[i], detailValueX_ + MENU_DETAIL_SLIDE * (1.0f - rate), rate);
 				}
@@ -1858,6 +1924,7 @@ namespace app
 			items_[MENU_RETRY] = Resolve(FindHandle("MenuRetry"));
 			items_[MENU_TITLE] = Resolve(FindHandle("MenuTitle"));
 			dim_        = Resolve(FindHandle("Dim"));
+			shade_      = Resolve(FindHandle("CenterShade"));
 			header_     = Resolve(FindHandle("Header"));
 			headerLine_ = Resolve(FindHandle("HeaderLine"));
 			underline_  = Resolve(FindHandle("Underline"));
@@ -1903,6 +1970,7 @@ namespace app
 		void ResultMenuScreen::Layout()
 		{
 			SetObjectAlpha(dim_, EaseOut(enterTimer_.Rate(RESULT_DIM_SECONDS)));
+			SetObjectAlpha(shade_, EaseOut(enterTimer_.Rate(RESULT_DIM_SECONDS)));
 
 			// 見出しは、広い字間から詰まりながら現れる。下の線は中央から左右へ伸びる
 			if (header_) {
@@ -1941,6 +2009,7 @@ namespace app
 			for (int32_t i = 0; i < CLEAR_STAT_COUNT; ++i) {
 				statKeys_[i]   = Resolve(FindHandle("StatKey" + std::to_string(i)));
 				statValues_[i] = Resolve(FindHandle("StatValue" + std::to_string(i)));
+				statLines_[i]  = Resolve(FindHandle("StatLine" + std::to_string(i)));
 			}
 			statKeyX_   = ReadPosition(statKeys_[0]).x;
 			statValueX_ = ReadPosition(statValues_[0]).x;
@@ -1962,6 +2031,7 @@ namespace app
 				const float shift = RESULT_STAT_SLIDE * (1.0f - rate);
 				SetSlide(statKeys_[i], statKeyX_ - shift, rate);
 				SetSlide(statValues_[i], statValueX_ + shift, rate);
+				SetObjectAlpha(statLines_[i], rate);
 			}
 		}
 

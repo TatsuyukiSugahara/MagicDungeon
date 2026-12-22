@@ -19,7 +19,20 @@
                 },
                 "image": {
                     "texture": "Assets/UI/Textures/white.png",
-                    "color": [0.0, 0.0, 0.0, 0.72]
+                    "color": [0.0, 0.0, 0.0, 0.8]
+                }
+            }
+        },
+        {
+            "name": "CenterShade",
+            "components": {
+                "transform": {
+                    "position": [0, -40, 0],
+                    "sizeDelta": [1500, 900]
+                },
+                "image": {
+                    "texture": "Assets/MagicDungeon/UI/md_soft_shade.png",
+                    "color": [1.0, 1.0, 1.0, 0.75]
                 }
             }
         },
@@ -34,10 +47,10 @@
                     "content": "ゲームオーバー",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonHeading.textstyle.json",
                     "fontSize": 92,
-                    "letterSpacing": 0.18,
+                    "letterSpacing": 0.06,
                     "alignH": "Center",
                     "alignV": "Middle",
-                    "color": [0.86, 0.42, 0.36, 1.0]
+                    "color": [0.0, 0.0, 0.0, 0.0]
                 }
             }
         },
@@ -46,11 +59,11 @@
             "components": {
                 "transform": {
                     "position": [0, -160, 0],
-                    "sizeDelta": [900, 2]
+                    "sizeDelta": [900, 3]
                 },
                 "image": {
                     "texture": "Assets/MagicDungeon/UI/md_line_both.png",
-                    "color": [0.78, 0.62, 0.36, 1.0]
+                    "color": [0.8, 0.2, 0.15, 1.0]
                 }
             }
         },

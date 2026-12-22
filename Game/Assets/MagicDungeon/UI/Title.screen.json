@@ -27,6 +27,13 @@
             }
         },
         {
+            "name": "LogoShade",
+            "components": {
+                "transform": { "position": [0, -250, 0], "sizeDelta": [1500, 380] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_soft_shade.png", "color": [1.0, 1.0, 1.0, 0.0] }
+            }
+        },
+        {
             "name": "Logo",
             "components": {
                 "transform": { "position": [0, -250, 0], "sizeDelta": [1152, 240] },

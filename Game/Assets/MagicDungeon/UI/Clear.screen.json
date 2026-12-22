@@ -24,6 +24,19 @@
             }
         },
         {
+            "name": "CenterShade",
+            "components": {
+                "transform": {
+                    "position": [0, 20, 0],
+                    "sizeDelta": [1500, 1000]
+                },
+                "image": {
+                    "texture": "Assets/MagicDungeon/UI/md_soft_shade.png",
+                    "color": [1.0, 1.0, 1.0, 0.7]
+                }
+            }
+        },
+        {
             "name": "Header",
             "components": {
                 "transform": {
@@ -34,7 +47,7 @@
                     "content": "ダンジョンクリア",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeonHeading.textstyle.json",
                     "fontSize": 92,
-                    "letterSpacing": 0.18,
+                    "letterSpacing": 0.1,
                     "alignH": "Center",
                     "alignV": "Middle",
                     "color": [0.0, 0.0, 0.0, 0.0]
@@ -51,6 +64,58 @@
                 "image": {
                     "texture": "Assets/MagicDungeon/UI/md_line_both.png",
                     "color": [0.78, 0.62, 0.36, 1.0]
+                }
+            }
+        },
+        {
+            "name": "StatLine3",
+            "components": {
+                "transform": {
+                    "position": [0, 93, 0],
+                    "sizeDelta": [540, 2]
+                },
+                "image": {
+                    "texture": "Assets/MagicDungeon/UI/md_line_both.png",
+                    "color": [1.0, 1.0, 1.0, 0.16]
+                }
+            }
+        },
+        {
+            "name": "StatLine2",
+            "components": {
+                "transform": {
+                    "position": [0, 39, 0],
+                    "sizeDelta": [540, 2]
+                },
+                "image": {
+                    "texture": "Assets/MagicDungeon/UI/md_line_both.png",
+                    "color": [1.0, 1.0, 1.0, 0.16]
+                }
+            }
+        },
+        {
+            "name": "StatLine1",
+            "components": {
+                "transform": {
+                    "position": [0, -15, 0],
+                    "sizeDelta": [540, 2]
+                },
+                "image": {
+                    "texture": "Assets/MagicDungeon/UI/md_line_both.png",
+                    "color": [1.0, 1.0, 1.0, 0.16]
+                }
+            }
+        },
+        {
+            "name": "StatLine0",
+            "components": {
+                "transform": {
+                    "position": [0, -69, 0],
+                    "sizeDelta": [540, 2]
+                },
+                "image": {
+                    "texture": "Assets/MagicDungeon/UI/md_line_both.png",
+                    "color": [1.0, 1.0, 1.0, 0.16]
                 }
             }
         },
@@ -93,7 +158,7 @@
             "name": "StatKey1",
             "components": {
                 "transform": {
-                    "position": [-90, -45, 0],
+                    "position": [-90, -41, 0],
                     "sizeDelta": [360, 44]
                 },
                 "text": {
@@ -111,7 +176,7 @@
             "name": "StatValue1",
             "components": {
                 "transform": {
-                    "position": [170, -45, 0],
+                    "position": [170, -41, 0],
                     "sizeDelta": [200, 44]
                 },
                 "text": {
@@ -128,7 +193,7 @@
             "name": "StatKey2",
             "components": {
                 "transform": {
-                    "position": [-90, 5, 0],
+                    "position": [-90, 13, 0],
                     "sizeDelta": [360, 44]
                 },
                 "text": {
@@ -146,7 +211,7 @@
             "name": "StatValue2",
             "components": {
                 "transform": {
-                    "position": [170, 5, 0],
+                    "position": [170, 13, 0],
                     "sizeDelta": [200, 44]
                 },
                 "text": {
@@ -163,7 +228,7 @@
             "name": "StatKey3",
             "components": {
                 "transform": {
-                    "position": [-90, 55, 0],
+                    "position": [-90, 67, 0],
                     "sizeDelta": [360, 44]
                 },
                 "text": {
@@ -181,7 +246,7 @@
             "name": "StatValue3",
             "components": {
                 "transform": {
-                    "position": [170, 55, 0],
+                    "position": [170, 67, 0],
                     "sizeDelta": [200, 44]
                 },
                 "text": {
@@ -198,7 +263,7 @@
             "name": "MenuRetry",
             "components": {
                 "transform": {
-                    "position": [0, 180, 0],
+                    "position": [0, 200, 0],
                     "sizeDelta": [800, 60]
                 },
                 "text": {
@@ -216,7 +281,7 @@
             "name": "MenuTitle",
             "components": {
                 "transform": {
-                    "position": [0, 258, 0],
+                    "position": [0, 278, 0],
                     "sizeDelta": [800, 60]
                 },
                 "text": {
@@ -234,7 +299,7 @@
             "name": "Underline",
             "components": {
                 "transform": {
-                    "position": [0, 214, 0],
+                    "position": [0, 234, 0],
                     "sizeDelta": [260, 3]
                 },
                 "image": {

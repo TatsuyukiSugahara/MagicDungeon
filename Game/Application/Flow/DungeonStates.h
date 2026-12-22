@@ -43,6 +43,8 @@ namespace app
 			/** 進行(読み込みが終わって画面を見せてよい / 3D を作れた / 開始の演出中) */
 			bool ready_    = false;
 			bool has3D_    = false;
+			bool  worldCreated_ = false;   // 3D の場面を作った(魔女のモデルが描けるようになるのを待っている)
+			float modelWait_    = 0.0f;    // 待っている秒数
 			bool starting_ = false;
 
 			/** ready になってからの秒数(カメラの動きの時刻。11 §16.5) */
@@ -137,6 +139,9 @@ namespace app
 
 			/** ゲーム終了の確認(11 §6)。開いている間は一時停止(SetGameplayPaused)。開閉とカーソルは QuitConfirm が持つ */
 			QuitConfirm quitConfirm_;
+
+			/** ゲームに入ってから、主人公のモデルが描けるようになるのを待っている秒数 */
+			float modelWait_ = 0.0f;
 
 			/** かかった時間 [秒]。魔法メニューかゲーム終了の確認を開いている間は数えない(クリア画面に出す) */
 			float elapsed_ = 0.0f;
