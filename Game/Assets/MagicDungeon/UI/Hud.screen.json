@@ -350,6 +350,13 @@
             }
         },
         {
+            "name": "SlotBurst",
+            "components": {
+                "transform": { "active": false, "position": [-775, 264, 0], "sizeDelta": [136, 136] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_burst_ring.png", "color": [1, 1, 1, 1] }
+            }
+        },
+        {
             "name": "WheelMarker",
             "components": {
                 "transform": { "position": [-775, 178, 0], "sizeDelta": [36, 24] },

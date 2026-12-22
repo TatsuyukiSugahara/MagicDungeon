@@ -85,6 +85,69 @@ namespace app
 			/** 選択中を指す三角と丸の上端の間 [px] */
 			static constexpr float WHEEL_MARKER_GAP = 14.0f;
 
+			/** 入り: 左上の表示がずれる量 [px]・段ごとの遅れ・1 段の秒数、ホイールの秒数・始めの大きさ(11 §18.3) */
+			static constexpr float HUD_ENTER_SLIDE         = 40.0f;
+			static constexpr float HUD_ENTER_FADE_SECONDS  = 0.40f;       // 暗転が明ける秒数
+			static constexpr float HUD_ENTER_DELAY         = 0.20f;       // 明けかけてから HUD を出す
+			static constexpr float HUD_ENTER_MAX_DT        = 1.0f / 30.0f;   // 読み込み直後の長い 1 フレームで動きが飛ばないように
+			static constexpr float HUD_ENTER_STAGGER       = 0.05f;
+			static constexpr float HUD_ENTER_SECONDS       = 0.30f;
+			static constexpr float HUD_ENTER_WHEEL_SECONDS = 0.30f;
+			static constexpr float HUD_ENTER_WHEEL_SCALE   = 0.90f;
+
+			/** スロットの反応: 秒数と、大きさの変化(丸の倍率)・ずれ [px] */
+			static constexpr float SLOT_SELECT_DELAY   = 0.08f;   // 丸が上に近づいてから弾むように遅らせる
+			static constexpr float SLOT_SELECT_SECONDS = 0.20f;
+			static constexpr float SLOT_SELECT_POP     = 0.08f;
+			static constexpr float SLOT_SELECT_NOD     = 6.0f;
+			static constexpr float SLOT_CAST_SECONDS   = 0.18f;
+			static constexpr float SLOT_CAST_PRESS     = 0.08f;
+			static constexpr float SLOT_READY_SECONDS  = 0.25f;
+			static constexpr float SLOT_READY_POP      = 0.06f;
+			static constexpr float SLOT_DENY_SECONDS   = 0.30f;
+			static constexpr float SLOT_DENY_SHIFT     = 10.0f;
+			static constexpr float SLOT_DENY_CYCLES    = 3.0f;
+
+			/** 広がる輪: 撃ったとき・待ちが終わったときの、消えるときの大きさ(丸の倍率)・秒数・濃さ */
+			static constexpr float BURST_CAST_SCALE    = 1.50f;
+			static constexpr float BURST_CAST_SECONDS  = 0.30f;
+			static constexpr float BURST_CAST_ALPHA    = 0.90f;
+			static constexpr float BURST_READY_SCALE   = 1.18f;
+			static constexpr float BURST_READY_SECONDS = 0.25f;
+			static constexpr float BURST_READY_ALPHA   = 0.60f;
+
+			/** md_burst_ring.png は 128 px で輪の半径 60 px。輪が丸の縁(半径 = 直径の 0.48)に重なる大きさにする倍率 */
+			static constexpr float BURST_IMAGE_RATE = 0.97f * 64.0f / 60.0f;
+
+			/** HP ゲージの反応: 揺れる秒数・幅 [px]・往復の回数、筋を明るくする強さ、脈打つ割合・周期 [秒]・強さの幅 */
+			static constexpr float HP_HIT_SECONDS   = 0.25f;
+			static constexpr float HP_HIT_SHIFT     = 4.0f;
+			static constexpr float HP_HIT_CYCLES    = 2.5f;
+			static constexpr float HP_HIT_GLOW      = 1.0f;
+			static constexpr float HP_LOW_RATE      = 0.25f;
+			static constexpr float HP_LOW_PERIOD    = 1.0f;
+			static constexpr float HP_LOW_GLOW_MIN  = 0.45f;
+			static constexpr float HP_LOW_GLOW_MAX  = 1.60f;
+
+			/** レベルが上がったとき: 秒数、数字の大きさの増し分、金の色、縦線の長さ [px] と伸びる量 */
+			static constexpr float LEVEL_UP_SECONDS   = 0.90f;
+			static constexpr float LEVEL_UP_POP       = 0.40f;
+			static const aq::math::Vector4 LEVEL_UP_COLOR = { 1.0f, 0.80f, 0.35f, 1.0f };
+			static constexpr float LEVEL_LINE_LENGTH  = 64.0f;
+			static constexpr float LEVEL_LINE_STRETCH = 32.0f;
+
+			/** 通知: 出る秒数・ずれ [px]、消える前に薄くする秒数、行が滑る速さ [1 / 秒] */
+			static constexpr float NOTICE_IN_SECONDS  = 0.15f;
+			static constexpr float NOTICE_IN_SLIDE    = 24.0f;
+			static constexpr float NOTICE_OUT_SECONDS = 0.30f;
+			static constexpr float NOTICE_MOVE_SPEED  = 18.0f;
+
+			/** 頭上の文字と操作ガイドが出る秒数と、始めの大きさ */
+			static constexpr float FLOAT_POP_SECONDS  = 0.12f;
+			static constexpr float FLOAT_POP_SCALE    = 1.30f;
+			static constexpr float PROMPT_POP_SECONDS = 0.12f;
+			static constexpr float PROMPT_POP_SCALE   = 0.85f;
+
 			/** 魔法のアイコンのアトラス(Tools/GenerateMagicIcons.py の md_icons.png)の列数と行数 */
 			static constexpr int32_t ICON_ATLAS_COLS = 3;
 			static constexpr int32_t ICON_ATLAS_ROWS = 2;
@@ -147,20 +210,30 @@ namespace app
 			}
 
 
+			/** 要素(と子)の不透明度を書く(部品の color には触らない) */
+			void SetObjectAlpha(aq::ui::UIObject* object, const float alpha)
+			{
+				if (!object) { return; }
+
+				if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) { transform->alpha = alpha; }
+			}
+
+
+			/** 文字の大きさの倍率を書く(文字には transform の localScale が効かない) */
+			void SetTextScale(aq::ui::UIObject* object, const float scale)
+			{
+				if (!object) { return; }
+
+				if (auto* text = object->GetComponent<aq::ui::UITextComponent>()) { text->scale = scale; }
+			}
+
+
 			/** 画像の不透明度(color の a)を書く */
 			void SetImageAlpha(aq::ui::UIObject* object, const float alpha)
 			{
 				if (!object) { return; }
 
 				if (auto* image = object->GetComponent<aq::ui::UIImageComponent>()) { image->color.w = alpha; }
-			}
-
-
-			/** 0〜1 に収めた割合を、減速の曲線(1 − (1 − t)^3)へ直す */
-			float EaseOut(const float t)
-			{
-				const float u = 1.0f - std::clamp(t, 0.0f, 1.0f);
-				return 1.0f - u * u * u;
 			}
 		}
 
@@ -331,6 +404,7 @@ namespace app
 		 */
 		void HudScreen::OnEnter()
 		{
+			dim_         = Resolve(FindHandle("Dim"));
 			levelText_   = Resolve(FindHandle("LevelText"));
 			hpBarFill_   = Resolve(FindHandle("HpBarFill"));
 			mpBarFill_   = Resolve(FindHandle("MpBarFill"));
@@ -343,6 +417,7 @@ namespace app
 			chestGauge_     = Resolve(FindHandle("ChestGauge"));
 			wheelRing_      = Resolve(FindHandle("WheelRing"));
 			slotGlow_       = Resolve(FindHandle("SlotGlow"));
+			slotBurst_      = Resolve(FindHandle("SlotBurst"));
 			wheelMarker_    = Resolve(FindHandle("WheelMarker"));
 			wheel_          = 0.0f;
 			wheelTarget_    = 0.0f;
@@ -353,8 +428,42 @@ namespace app
 			expGauge_    = TrailGauge();
 			hasStatus_   = false;
 			gaugeTime_   = 0.0f;
+			tickDt_      = 0.0f;
+			promptShown_ = false;
+
+			// 左上の表示の要素と、JSON に書いた元の位置
+			{
+				static const char* const STATUS_NAMES[STATUS_ROW_COUNT][STATUS_PART_COUNT] = {
+					{ "LevelText", "LevelLine" },
+					{ "HpBarTrack", "HpBarFill" },
+					{ "MpBarTrack", "MpBarFill" },
+					{ "ExpBarTrack", "ExpBarFill" },
+				};
+				for (int32_t row = 0; row < STATUS_ROW_COUNT; ++row) {
+					for (int32_t i = 0; i < STATUS_PART_COUNT; ++i) {
+						MovingPart& part = statusParts_[row][i];
+						part        = MovingPart();
+						part.object = Resolve(FindHandle(STATUS_NAMES[row][i]));
+						if (!part.object) { continue; }
+						if (const auto* transform = part.object->GetComponent<aq::ui::UITransformComponent>()) {
+							part.base = { transform->localPosition.x, transform->localPosition.y };
+						}
+					}
+				}
+				if (hpBarFill_) {
+					if (const auto* gauge = hpBarFill_->GetComponent<aq::ui::UIWaveGaugeComponent>()) { hpGlow_ = gauge->glowColor; }
+				}
+			}
+
+			// 反応は入りだけ始め、ほかは終わった状態にしておく
+			enterTimer_.Start();
+			for (UiTimer* timer : { &hpHitTimer_, &levelTimer_, &selectTimer_, &castTimer_, &denyTimer_, &burstTimer_, &promptTimer_ }) { timer->Stop(); }
 
 			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
+				readyTimers_[i].Stop();
+				prevSlotIcons_[i]     = -1;
+				prevSlotCooldowns_[i] = 0.0f;
+
 				const std::string index = std::to_string(i);
 				slotFrames_[i]    = Resolve(FindHandle("SlotFrame" + index));
 				slotFrameSels_[i] = Resolve(FindHandle("SlotFrameSel" + index));
@@ -371,6 +480,13 @@ namespace app
 				const std::string name = "Notice" + std::to_string(i);
 				notificationTexts_[i] = Resolve(FindHandle(name));
 				shownNotifications_[i].clear();
+				noticeIds_[i]   = 0;
+				noticeBases_[i] = { 0.0f, 0.0f };
+				if (notificationTexts_[i]) {
+					if (const auto* transform = notificationTexts_[i]->GetComponent<aq::ui::UITransformComponent>()) {
+						noticeBases_[i] = { transform->localPosition.x, transform->localPosition.y };
+					}
+				}
 			}
 
 			for (int32_t i = 0; i < HUD_FLOATING_TEXT_COUNT; ++i) {
@@ -393,6 +509,7 @@ namespace app
 
 			// JSON では全部が輪の中心にあるので、最初の SetSlots を待たずに並べる(待つ間、番号と「+」が重なって見えるため)。
 			LayoutWheel();
+			LayoutStatus();
 		}
 
 
@@ -403,6 +520,7 @@ namespace app
 				if (auto* text = levelText_->GetComponent<aq::ui::UITextComponent>()) {
 					text->content = std::to_string(status.level);
 				}
+				if (shownLevel_ >= 0 && status.level > shownLevel_) { levelTimer_.Start(); }
 				shownLevel_ = status.level;
 			}
 
@@ -427,6 +545,7 @@ namespace app
 					gauge.trail = gauge.target;
 					gauge.wait  = 0.0f;
 				} else if (gauge.target < gauge.fill) {
+					if (i == 0) { hpHitTimer_.Start(); }
 					gauge.fill = gauge.target;
 					gauge.wait = GAUGE_TRAIL_WAIT_SECONDS;
 				}
@@ -439,6 +558,11 @@ namespace app
 		void HudScreen::Tick(const float dt)
 		{
 			gaugeTime_ += dt;
+			tickDt_     = dt;
+
+			enterTimer_.Update(std::min(dt, HUD_ENTER_MAX_DT));
+			for (UiTimer* timer : { &hpHitTimer_, &levelTimer_, &selectTimer_, &castTimer_, &denyTimer_, &burstTimer_, &promptTimer_ }) { timer->Update(dt); }
+			for (UiTimer& timer : readyTimers_) { timer.Update(dt); }
 
 			// 回復: 表示を本当の値へ指数的に近づける(十分近づいたら合わせる)。
 			const float rise = 1.0f - std::exp(-GAUGE_RISE_SPEED * dt);
@@ -474,6 +598,92 @@ namespace app
 			WriteWaveGauge(hpBarFill_, hpGauge_.fill, hpGauge_.trail, gaugeTime_);
 			WriteWaveGauge(mpBarFill_, mpGauge_.fill, mpGauge_.trail, gaugeTime_);
 			WriteWaveGauge(expBarFill_, expGauge_.fill, expGauge_.fill, gaugeTime_);   // 経験値は遅れて減る分を持たない
+
+			LayoutStatus();
+		}
+
+
+		void HudScreen::LayoutStatus()
+		{
+			SetImageAlpha(dim_, 1.0f - enterTimer_.Rate(HUD_ENTER_FADE_SECONDS));
+
+			const float hpShift = HP_HIT_SHIFT * Shake(hpHitTimer_.Rate(HP_HIT_SECONDS), HP_HIT_CYCLES);
+
+			for (int32_t row = 0; row < STATUS_ROW_COUNT; ++row) {
+				// 入り: 上の段から順に、左から滑り込みながら現れる
+				const float enter = EaseOut(enterTimer_.Rate(HUD_ENTER_SECONDS, HUD_ENTER_DELAY + HUD_ENTER_STAGGER * static_cast<float>(row)));
+				const float x     = -HUD_ENTER_SLIDE * (1.0f - enter);
+				const float y     = (row == STATUS_ROW_HP) ? hpShift : 0.0f;
+				for (const MovingPart& part : statusParts_[row]) {
+					if (!part.object) { continue; }
+					if (auto* transform = part.object->GetComponent<aq::ui::UITransformComponent>()) {
+						transform->localPosition.x = part.base.x + x;
+						transform->localPosition.y = part.base.y + y;
+						transform->alpha           = enter;
+					}
+				}
+			}
+
+			// HP の筋: 減った瞬間は白く明るくして戻す。残りが少ない間は明るさを脈打たせる
+			if (hpBarFill_) {
+				if (auto* gauge = hpBarFill_->GetComponent<aq::ui::UIWaveGaugeComponent>()) {
+					const float hit   = hpHitTimer_.IsPlaying(HP_HIT_SECONDS) ? 1.0f - hpHitTimer_.Rate(HP_HIT_SECONDS) : 0.0f;
+					float       power = 1.0f + HP_HIT_GLOW * hit;
+					if (hasStatus_ && hpGauge_.target > 0.0f && hpGauge_.target <= HP_LOW_RATE) {
+						constexpr float TWO_PI = 6.28318531f;
+						const float wave = 0.5f + 0.5f * std::sin(TWO_PI * gaugeTime_ / HP_LOW_PERIOD);
+						power += (HP_LOW_GLOW_MIN + (HP_LOW_GLOW_MAX - HP_LOW_GLOW_MIN) * wave) - 1.0f;
+					}
+					gauge->glowColor = {
+						hpGlow_.x + (1.0f - hpGlow_.x) * hit,
+						hpGlow_.y + (1.0f - hpGlow_.y) * hit,
+						hpGlow_.z + (1.0f - hpGlow_.z) * hit,
+						hpGlow_.w * power
+					};
+				}
+			}
+
+			// レベル: 数字が弾んで金から白へ戻り、縦線が伸び縮みする
+			const float level = levelTimer_.Rate(LEVEL_UP_SECONDS);
+			if (levelText_) {
+				if (auto* text = levelText_->GetComponent<aq::ui::UITextComponent>()) {
+					const float rest = 1.0f - EaseOut(level);
+					text->scale = 1.0f + LEVEL_UP_POP * rest;
+					text->color = {
+						1.0f + (LEVEL_UP_COLOR.x - 1.0f) * rest,
+						1.0f + (LEVEL_UP_COLOR.y - 1.0f) * rest,
+						1.0f + (LEVEL_UP_COLOR.z - 1.0f) * rest,
+						1.0f
+					};
+				}
+			}
+			if (aq::ui::UIObject* line = statusParts_[STATUS_ROW_LEVEL][1].object) {
+				if (auto* transform = line->GetComponent<aq::ui::UITransformComponent>()) {
+					transform->sizeDelta.y = LEVEL_LINE_LENGTH + LEVEL_LINE_STRETCH * Pulse(level);
+				}
+			}
+		}
+
+
+		void HudScreen::StartBurst(const int32_t slot, const aq::math::Vector4& color, const float scale, const float seconds, const float alpha)
+		{
+			burstSlot_    = slot;
+			burstScale_   = scale;
+			burstSeconds_ = seconds;
+			burstAlpha_   = alpha;
+			burstTimer_.Start();
+			if (!slotBurst_) { return; }
+
+			if (auto* image = slotBurst_->GetComponent<aq::ui::UIImageComponent>()) {
+				// 暗い属性色でも輪が見えるよう、少し白へ寄せる
+				image->color = { 0.35f + 0.65f * color.x, 0.35f + 0.65f * color.y, 0.35f + 0.65f * color.z, 1.0f };
+			}
+		}
+
+
+		void HudScreen::ShakeSlot()
+		{
+			denyTimer_.Start();
 		}
 
 
@@ -488,6 +698,7 @@ namespace app
 					wheel_       = wheelTarget_;
 				} else {
 					const int32_t step = (selectedSlot - shownSelected_ + HUD_SLOT_COUNT) % HUD_SLOT_COUNT;
+					selectTimer_.Start();
 					wheelTarget_ += (step * 2 <= HUD_SLOT_COUNT) ? static_cast<float>(step) : static_cast<float>(step - HUD_SLOT_COUNT);
 				}
 				shownSelected_ = selectedSlot;
@@ -501,6 +712,24 @@ namespace app
 				const HudSlot& slot     = slots[i];
 				const bool     selected = (i == selectedSlot);
 				const bool     cooling  = slot.hasMagic && slot.cooldown > 0.0f;
+
+				// 再使用待ちは魔法に付くので、前のフレームと同じ魔法のときだけ比べる(メニューで付け替えただけでは反応しない)。
+				// 待ちが増えたら撃った、0 になったら待ちが終わった。
+				if (slot.hasMagic && slot.iconIndex >= 0 && slot.iconIndex == prevSlotIcons_[i]) {
+					if (slot.cooldown > prevSlotCooldowns_[i]) {
+						castSlot_ = i;
+						castTimer_.Start();
+						StartBurst(i, slot.color, BURST_CAST_SCALE, BURST_CAST_SECONDS, BURST_CAST_ALPHA);
+					} else if (prevSlotCooldowns_[i] > 0.0f && slot.cooldown <= 0.0f) {
+						readyTimers_[i].Start();
+						// 撃った輪が広がっている間は、そちらを残す
+						if (!burstTimer_.IsPlaying(burstSeconds_)) {
+							StartBurst(i, slot.color, BURST_READY_SCALE, BURST_READY_SECONDS, BURST_READY_ALPHA);
+						}
+					}
+				}
+				prevSlotIcons_[i]     = slot.hasMagic ? slot.iconIndex : -1;
+				prevSlotCooldowns_[i] = slot.cooldown;
 
 				// 丸: 選んでいない丸(属性色を掛ける。空は灰)と選択中の丸(真鍮の輪)を active で出し分ける(11 §15)。
 				if (slotFrames_[i]) {
@@ -579,26 +808,60 @@ namespace app
 			constexpr float STEP_RAD = 2.0f * PI / static_cast<float>(HUD_SLOT_COUNT);
 			const bool      showKeys = !GameInput::Get().IsPadLastUsed();   // 番号はキーボードの 1〜3。パッドでは出さない
 
+			// 入り: 全体が中心から少し広がりながら現れる
+			const float enter     = EaseOut(enterTimer_.Rate(HUD_ENTER_WHEEL_SECONDS, HUD_ENTER_DELAY));
+			const float wheelRate = HUD_ENTER_WHEEL_SCALE + (1.0f - HUD_ENTER_WHEEL_SCALE) * enter;
+			const float radius    = WHEEL_RADIUS * wheelRate;
+
 			// 輪は回り具合に合わせて回す(画面の y が下向きなので、正の角度は時計回り)。
 			if (wheelRing_) {
-				PlaceSquare(wheelRing_, WHEEL_CENTER_X, WHEEL_CENTER_Y, WHEEL_RING_SIZE);
+				PlaceSquare(wheelRing_, WHEEL_CENTER_X, WHEEL_CENTER_Y, WHEEL_RING_SIZE * wheelRate);
 				if (auto* transform = wheelRing_->GetComponent<aq::ui::UITransformComponent>()) {
 					transform->rotation = -wheel_ * 360.0f / static_cast<float>(HUD_SLOT_COUNT);
+					transform->alpha    = enter;
 				}
 			}
+
+			// 選択中の丸の位置と大きさ(光を一緒に動かす)。まだ選択を受け取っていなければ上の位置
+			float selectedX    = WHEEL_CENTER_X;
+			float selectedY    = WHEEL_CENTER_Y - radius;
+			float selectedSize = WHEEL_SLOT_SIZE_TOP * wheelRate;
+			bool  burstShown   = false;
 
 			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 				// 上(-90 度)からの角度。スロット wheel_ が上に来る。
 				const float offset = (static_cast<float>(i) - wheel_) * STEP_RAD;
 				const float angle  = -0.5f * PI + offset;
-				const float x      = WHEEL_CENTER_X + std::cos(angle) * WHEEL_RADIUS;
-				const float y      = WHEEL_CENTER_Y + std::sin(angle) * WHEEL_RADIUS;
+				float       x      = WHEEL_CENTER_X + std::cos(angle) * radius;
+				const float y      = WHEEL_CENTER_Y + std::sin(angle) * radius;
 
 				// 上からのずれ(-π〜π)が小さいほど大きく。120 度で横の大きさ(なめらかに補間)。
 				const float wrapped = std::remainder(offset, 2.0f * PI);
 				float       k       = std::clamp(1.0f - std::fabs(wrapped) / STEP_RAD, 0.0f, 1.0f);
 				k                   = k * k * (3.0f - 2.0f * k);
-				const float size    = WHEEL_SLOT_SIZE_SIDE + (WHEEL_SLOT_SIZE_TOP - WHEEL_SLOT_SIZE_SIDE) * k;
+				float       size    = (WHEEL_SLOT_SIZE_SIDE + (WHEEL_SLOT_SIZE_TOP - WHEEL_SLOT_SIZE_SIDE) * k) * wheelRate;
+
+				// 広がる輪は、弾む前の大きさから広げる(丸の弾みと一緒に脈打たないように)
+				if (slotBurst_ && i == burstSlot_ && burstTimer_.IsPlaying(burstSeconds_)) {
+					const float t = burstTimer_.Rate(burstSeconds_);
+					PlaceSquare(slotBurst_, x, y, size * BURST_IMAGE_RATE * (1.0f + (burstScale_ - 1.0f) * EaseOut(t)));
+					SetObjectAlpha(slotBurst_, burstAlpha_ * (1.0f - t) * enter);
+					burstShown = true;
+				}
+
+				// 反応: 切り替えと待ちの終わりは弾み、撃つと沈み、撃てないと横に揺れる
+				float pop = 1.0f + SLOT_READY_POP * Pulse(readyTimers_[i].Rate(SLOT_READY_SECONDS));
+				if (i == castSlot_) { pop -= SLOT_CAST_PRESS * Pulse(castTimer_.Rate(SLOT_CAST_SECONDS)); }
+				if (i == shownSelected_) {
+					pop += SLOT_SELECT_POP * Pulse(selectTimer_.Rate(SLOT_SELECT_SECONDS, SLOT_SELECT_DELAY));
+					x   += SLOT_DENY_SHIFT * Shake(denyTimer_.Rate(SLOT_DENY_SECONDS), SLOT_DENY_CYCLES);
+				}
+				size *= pop;
+				if (i == shownSelected_) {
+					selectedX    = x;
+					selectedY    = y;
+					selectedSize = size;
+				}
 
 				PlaceSquare(slotFrames_[i], x, y, size);
 				PlaceSquare(slotFrameSels_[i], x, y, size);
@@ -606,6 +869,11 @@ namespace app
 				PlaceSquare(slotDims_[i], x, y, size * WHEEL_DIM_RATE);
 				PlaceSquare(slotEmpties_[i], x, y, 0.0f);
 				PlaceSquare(slotCooldowns_[i], x, y, 0.0f);
+				SetTextScale(slotEmpties_[i], wheelRate * pop);
+				SetTextScale(slotCooldowns_[i], wheelRate * pop);
+				for (aq::ui::UIObject* object : { slotFrames_[i], slotFrameSels_[i], slotIcons_[i], slotDims_[i], slotEmpties_[i], slotCooldowns_[i], slotKeys_[i] }) {
+					SetObjectAlpha(object, enter);
+				}
 
 				if (slotKeys_[i]) {
 					const float keyAngle = angle + WHEEL_KEY_TURN_DEG * PI / 180.0f;
@@ -617,17 +885,27 @@ namespace app
 				}
 			}
 
-			// 選択中の位置(上)の光と三角は動かさない。光はゆっくり明滅させる。
-			const float topY = WHEEL_CENTER_Y - WHEEL_RADIUS;
-			PlaceSquare(slotGlow_, WHEEL_CENTER_X, topY, WHEEL_GLOW_SIZE);
-			if (slotGlow_) {
-				if (auto* image = slotGlow_->GetComponent<aq::ui::UIImageComponent>()) {
-					image->color.w = WHEEL_GLOW_ALPHA + WHEEL_GLOW_ALPHA_SWING * std::sin(gaugeTime_ * WHEEL_GLOW_PULSE_SPEED);
-				}
+			if (!burstShown && slotBurst_) {
+				if (auto* transform = slotBurst_->GetComponent<aq::ui::UITransformComponent>()) { transform->active = false; }
+			} else if (slotBurst_) {
+				if (auto* transform = slotBurst_->GetComponent<aq::ui::UITransformComponent>()) { transform->active = true; }
 			}
+
+			// 光は選択中の丸に付いて動き、ゆっくり明滅する。
+			PlaceSquare(slotGlow_, selectedX, selectedY, WHEEL_GLOW_SIZE * selectedSize / WHEEL_SLOT_SIZE_TOP);
+			SetImageAlpha(slotGlow_, WHEEL_GLOW_ALPHA + WHEEL_GLOW_ALPHA_SWING * std::sin(gaugeTime_ * WHEEL_GLOW_PULSE_SPEED));
+			SetObjectAlpha(slotGlow_, enter);
+
+			// 山形は上の位置を指したまま、切り替えたときに下へうなずく。
 			if (wheelMarker_) {
 				if (auto* transform = wheelMarker_->GetComponent<aq::ui::UITransformComponent>()) {
-					transform->localPosition = { WHEEL_CENTER_X, topY - WHEEL_SLOT_SIZE_TOP * 0.5f - WHEEL_MARKER_GAP - transform->sizeDelta.y * 0.5f, 0.0f };
+					const float nod = SLOT_SELECT_NOD * Pulse(selectTimer_.Rate(SLOT_SELECT_SECONDS, SLOT_SELECT_DELAY));
+					transform->localPosition = {
+						WHEEL_CENTER_X,
+						WHEEL_CENTER_Y - radius - WHEEL_SLOT_SIZE_TOP * 0.5f - WHEEL_MARKER_GAP - transform->sizeDelta.y * 0.5f + nod,
+						0.0f
+					};
+					transform->alpha = enter;
 				}
 			}
 		}
@@ -635,6 +913,8 @@ namespace app
 
 		void HudScreen::SetActionPrompt(const bool visible, const float u, const float v, const GameAction action, const char* label)
 		{
+			if (visible && !promptShown_) { promptTimer_.Start(); }
+			promptShown_ = visible;
 			if (!visible) {
 				HidePrompt(actionPrompt_);
 				return;
@@ -647,15 +927,36 @@ namespace app
 			PlacePromptGlyph(actionPrompt_, action, pad, x, y);
 			// 動作名は、宝箱の長押しゲージの輪(絵より片側 14 px 大きい)にかからない位置から置く。
 			PlacePromptLabel(actionPrompt_, label, x + PromptGlyphWidth(action, pad) * 0.5f + 14.0f + PROMPT_LABEL_GAP, y);
+
+			// 出るときは少し小さい所から現れる(文字は localScale が効かないので text の倍率で合わせる)。
+			const float rate  = EaseOut(promptTimer_.Rate(PROMPT_POP_SECONDS));
+			const float scale = PROMPT_POP_SCALE + (1.0f - PROMPT_POP_SCALE) * rate;
+			for (aq::ui::UIObject* object : { actionPrompt_.glyph, actionPrompt_.keycap, actionPrompt_.keyText, actionPrompt_.label }) {
+				if (!object) { continue; }
+				if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) {
+					transform->localScale = { scale, scale };
+					transform->alpha      = rate;
+				}
+				SetTextScale(object, scale);
+			}
 		}
 
 
-		void HudScreen::SetNotifications(const std::string* lines, const int32_t count)
+		void HudScreen::SetNotifications(const HudNotice* notices, const int32_t count)
 		{
-			const int32_t shownCount = (lines != nullptr) ? std::clamp(count, 0, HUD_NOTIFICATION_COUNT) : 0;
+			const int32_t shownCount = (notices != nullptr) ? std::clamp(count, 0, HUD_NOTIFICATION_COUNT) : 0;
 			const int32_t firstRow   = HUD_NOTIFICATION_COUNT - shownCount;   // 下の行から詰める(新しいものが下)
 
+			// 前のフレームの行(番号と高さ)。行がずれても、同じ番号の高さを引き継ぐ。
+			uint32_t prevIds[HUD_NOTIFICATION_COUNT];
+			float    prevY[HUD_NOTIFICATION_COUNT];
 			for (int32_t row = 0; row < HUD_NOTIFICATION_COUNT; ++row) {
+				prevIds[row] = noticeIds_[row];
+				prevY[row]   = noticeY_[row];
+			}
+
+			for (int32_t row = 0; row < HUD_NOTIFICATION_COUNT; ++row) {
+				noticeIds_[row] = 0;
 				aq::ui::UIObject* object = notificationTexts_[row];
 				if (!object) { continue; }
 
@@ -668,13 +969,29 @@ namespace app
 				}
 
 				transform->active = true;
-				const std::string& line = lines[row - firstRow];
-				if (shownNotifications_[row] != line) {
+				const HudNotice& notice = notices[row - firstRow];
+				if (shownNotifications_[row] != notice.text) {
 					if (auto* text = object->GetComponent<aq::ui::UITextComponent>()) {
-						text->content = line;
+						text->content = notice.text;
 					}
-					shownNotifications_[row] = line;
+					shownNotifications_[row] = notice.text;
 				}
+
+				// 高さ: 初めて出た行はそのまま置き、押し上がった行は今の高さから滑らせる。
+				float y = noticeBases_[row].y;
+				for (int32_t i = 0; i < HUD_NOTIFICATION_COUNT; ++i) {
+					if (prevIds[i] == notice.id && notice.id != 0) {
+						y = Approach(prevY[i], noticeBases_[row].y, NOTICE_MOVE_SPEED, tickDt_, 0.5f);
+						break;
+					}
+				}
+				noticeIds_[row] = notice.id;
+				noticeY_[row]   = y;
+
+				const float in = EaseOut(notice.age / NOTICE_IN_SECONDS);
+				transform->localPosition.x = noticeBases_[row].x - NOTICE_IN_SLIDE * (1.0f - in);
+				transform->localPosition.y = y;
+				transform->alpha           = std::min(in, std::clamp(notice.remaining / NOTICE_OUT_SECONDS, 0.0f, 1.0f));
 			}
 		}
 
@@ -700,14 +1017,16 @@ namespace app
 				transform->active          = true;
 				transform->localPosition.x = (item.u - 0.5f) * canvasSize_.x;
 				transform->localPosition.y = (item.v - 0.5f) * canvasSize_.y;
+				transform->alpha           = std::clamp(item.alpha, 0.0f, 1.0f);
 
 				if (auto* text = object->GetComponent<aq::ui::UITextComponent>()) {
 					if (shownFloatingTexts_[i] != item.text) {
 						text->content          = item.text;
 						shownFloatingTexts_[i] = item.text;
 					}
-					// 色は数値なら白、「無効」なら灰。a が 0 だと TextStyle の色(不透明)に戻るので、0 にはしない。
-					text->color = { item.color.x, item.color.y, item.color.z, std::clamp(item.alpha, 0.05f, 1.0f) };
+					// 色は数値なら白、「無効」なら灰。薄くするのは transform の alpha(縁も一緒に消える)。
+					text->color = { item.color.x, item.color.y, item.color.z, 1.0f };
+					text->scale = FLOAT_POP_SCALE + (1.0f - FLOAT_POP_SCALE) * EaseOut(item.age / FLOAT_POP_SECONDS);
 				}
 			}
 		}

@@ -43,6 +43,9 @@
     <ClCompile Include="Application\UI\ButtonPrompt.cpp">
       <Filter>UI</Filter>
     </ClCompile>
+    <ClCompile Include="Application\UI\UiMotion.cpp">
+      <Filter>UI</Filter>
+    </ClCompile>
     <ClCompile Include="Application\UI\MagicDungeonScreens.cpp">
       <Filter>UI</Filter>
     </ClCompile>
@@ -161,6 +164,9 @@
       <Filter>Flow</Filter>
     </ClInclude>
     <ClInclude Include="Application\UI\ButtonPrompt.h">
+      <Filter>UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\UI\UiMotion.h">
       <Filter>UI</Filter>
     </ClInclude>
     <ClInclude Include="Application\UI\MagicDungeonScreens.h">

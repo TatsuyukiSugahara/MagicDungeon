@@ -314,6 +314,7 @@ namespace app
 							item.text  = text->text;
 							item.color = text->color;
 							item.alpha = text->remaining / ecs::FLOATING_TEXT_LIFETIME;
+							item.age   = ecs::FLOATING_TEXT_LIFETIME - text->remaining;
 							++count;
 						});
 				}
@@ -634,7 +635,8 @@ namespace app
 		void InGameState::OnEnter(DungeonFlow& flow)
 		{
 			flow.SetGameplayPaused(false);
-			notificationCount_ = 0;
+			noticeCount_       = 0;
+			castDenied_        = false;
 			elapsed_           = 0.0f;
 			menuOpen_          = false;
 			menuFocus_         = MAGIC_MENU_FOCUS_SLOTS;
@@ -659,31 +661,41 @@ namespace app
 		{
 			// 1. 時間切れの行を除く(古い順を保って詰める)。
 			int32_t kept = 0;
-			for (int32_t i = 0; i < notificationCount_; ++i) {
-				const float remaining = notificationRemaining_[i] - dt;
-				if (remaining <= 0.0f) { continue; }
-				if (kept != i) { notifications_[kept] = std::move(notifications_[i]); }
-				notificationRemaining_[kept] = remaining;
+			for (int32_t i = 0; i < noticeCount_; ++i) {
+				notices_[i].age       += dt;
+				notices_[i].remaining -= dt;
+				if (notices_[i].remaining <= 0.0f) { continue; }
+				if (kept != i) { notices_[kept] = std::move(notices_[i]); }
 				++kept;
 			}
-			notificationCount_ = static_cast<uint8_t>(kept);
+			noticeCount_ = static_cast<uint8_t>(kept);
 
 			// 2. 未読の通知を取り出して下に足す。行が埋まっていたら一番古い行を押し出す。
 			//    読む側の位置を進めるのはメインスレッドのここだけ(02 §7)。
 			auto* notification = aq::ecs::EntityContext::Get().GetComponent<ecs::NotificationComponent>(session.playerHandle);
 			if (notification == nullptr) { return; }
 
-			while (const char* text = notification->Front()) {
-				if (notificationCount_ >= HUD_NOTIFICATION_COUNT) {
-					for (int32_t i = 1; i < notificationCount_; ++i) {
-						notifications_[i - 1]         = std::move(notifications_[i]);
-						notificationRemaining_[i - 1] = notificationRemaining_[i];
-					}
-					--notificationCount_;
+			while (const ecs::Notification* item = notification->Front()) {
+				const bool castFailed = (item->kind == ecs::NotificationKind::CastFailed);
+				if (castFailed) { castDenied_ = true; }
+
+				// 撃てない通知は連打で同じ行が並ぶので、一番下が同じ文なら足さずに残り時間だけ延ばす。
+				if (castFailed && noticeCount_ > 0 && notices_[noticeCount_ - 1].text == item->text) {
+					notices_[noticeCount_ - 1].remaining = NOTIFICATION_LIFETIME;
+					notification->Pop();
+					continue;
 				}
-				notifications_[notificationCount_]         = text;
-				notificationRemaining_[notificationCount_] = NOTIFICATION_LIFETIME;
-				++notificationCount_;
+
+				if (noticeCount_ >= HUD_NOTIFICATION_COUNT) {
+					for (int32_t i = 1; i < noticeCount_; ++i) { notices_[i - 1] = std::move(notices_[i]); }
+					--noticeCount_;
+				}
+				HudNotice& notice = notices_[noticeCount_];
+				notice.text      = item->text;
+				notice.id        = ++noticeSerial_;
+				notice.age       = 0.0f;
+				notice.remaining = NOTIFICATION_LIFETIME;
+				++noticeCount_;
 				notification->Pop();
 			}
 		}
@@ -812,9 +824,10 @@ namespace app
 			auto& screens = aq::ui::UIContext::Get().Screens();
 
 			// HUD(Top が HUD でない間 = Replace の反映待ちは dynamic_cast が null になるので何もしない)。
-			// 通知は HUD が出ていなくても取り出し、時間も進める(リングに溜めたままにしない)。
+			// 通知は HUD が出ていなくても取り出す(リングに溜めたままにしない)。メニューと終了の確認の間は時間を進めない
+			// (HUD を見ていないうちに消えないように。11 §18.3)。
 			if (session != nullptr) {
-				UpdateNotifications(*session, dt);
+				UpdateNotifications(*session, (menuOpen_ || quitConfirm_.IsOpen()) ? 0.0f : dt);
 
 				// ゲーム終了の確認を先に処理し、扱ったフレームは魔法メニューの入力を読まない(1 回の押下で 1 段だけ。11 §6.1)。
 				const bool resultDecided = (result != nullptr && result->result != ecs::DungeonResult::None);
@@ -827,8 +840,12 @@ namespace app
 				if (!paused) { elapsed_ += dt; }
 				if (auto* hud = dynamic_cast<HudScreen*>(screens.Top())) {
 					// 開いたフレームは Push の反映待ちで Top がまだ HUD なので、ここで止める(11 §4.3)。
+					if (castDenied_) {
+						hud->ShakeSlot();
+						castDenied_ = false;
+					}
 					UpdateHud(*hud, *session, paused, paused ? 0.0f : dt);
-					hud->SetNotifications(notifications_, notificationCount_);
+					hud->SetNotifications(notices_, noticeCount_);
 				}
 			}
 

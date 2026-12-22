@@ -1,6 +1,7 @@
 #pragma once
 #include "UI/Screen/UIScreen.h"
 #include "ButtonPrompt.h"
+#include "UiMotion.h"
 #include <string>
 
 
@@ -97,6 +98,7 @@ namespace app
 			std::string       text;
 			aq::math::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };   // 文字の色(a は使わず、alpha で薄くする)
 			float             alpha = 1.0f;                          // 0〜1(消える前に薄くする)
+			float             age   = 0.0f;                          // 出てからの秒数(出るときの弾みに使う)
 		};
 
 
@@ -104,6 +106,16 @@ namespace app
 
 		/** HUD の通知欄の行数(04 §2。新しいものが下。レイアウト JSON の Notice0〜Notice2 で、Notice2 が一番下) */
 		static constexpr int32_t HUD_NOTIFICATION_COUNT = 3;
+
+
+		/** HUD の通知欄に渡す 1 行 */
+		struct HudNotice
+		{
+			std::string text;
+			uint32_t    id        = 0;      // 通し番号(行が押し上がっても、同じ通知だと分かるように。0 は無し)
+			float       age       = 0.0f;   // 出てからの秒数
+			float       remaining = 0.0f;   // 消えるまでの秒数
+		};
 
 
 		/**
@@ -156,8 +168,9 @@ namespace app
 		 * 通知欄・敵の頭上の文字・宝箱と階段の頭上の操作ガイド。
 		 * 値は InGameState から SetHud / SetSlots / SetActionPrompt / SetNotifications / SetFloatingTexts で受け取り、
 		 * Tick で波ゲージの時間と遅れて減る分を進める(画面クラスは ECS を読まない。02 §7)。
-		 * 要素の名前(レイアウト JSON): LevelText(レベルの数字)、HpBarFill・MpBarFill・ExpBarFill(波ゲージ)、
-		 * 魔法ホイールの WheelRing(スロットを結ぶ輪)・SlotGlow(選択中の後ろの光)・WheelMarker(選択中を指す三角)、
+		 * 細かい動き(11 §18.3)は、受け取った値を前のフレームと比べて始め、Tick の dt で進める(止めている間は止まる)。
+		 * 要素の名前(レイアウト JSON): LevelText(レベルの数字)・LevelLine(縦線)、{Hp,Mp,Exp}BarTrack(地)・{Hp,Mp,Exp}BarFill(波ゲージ)、
+		 * 魔法ホイールの WheelRing(スロットを結ぶ輪)・SlotGlow(選択中の後ろの光)・SlotBurst(反応で広がる輪)・WheelMarker(選択中を指す山形)、
 		 * スロット i(0〜2)ごとに SlotFrame{i}(選んでいない丸。属性色を掛ける)・SlotFrameSel{i}(選択中の丸)・SlotIcon{i}・SlotEmpty{i}・
 		 * SlotKey{i}(キーボードの番号)・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)、ActGlyph / ActKeycap / ActKeyText / ActLabel(宝箱・階段の頭上の操作ガイド。11 §14)、
 		 * Notice0〜Notice2、Float0〜Float15、ChestGaugeBack・ChestGauge(宝箱の長押しの円形ゲージ。下地と進み。10 §2.3)
@@ -178,6 +191,25 @@ namespace app
 			};
 
 
+			/** 左上の表示の段(入りで 1 段ずつずらして滑り込む) */
+			static constexpr int32_t STATUS_ROW_LEVEL = 0;
+			static constexpr int32_t STATUS_ROW_HP    = 1;
+			static constexpr int32_t STATUS_ROW_MP    = 2;
+			static constexpr int32_t STATUS_ROW_EXP   = 3;
+			static constexpr int32_t STATUS_ROW_COUNT = 4;
+
+			/** 1 段の要素の数(レベルは数字と縦線、ゲージは地と中身) */
+			static constexpr int32_t STATUS_PART_COUNT = 2;
+
+
+			/** 動かす要素と、JSON に書いた元の位置 */
+			struct MovingPart
+			{
+				aq::ui::UIObject* object = nullptr;
+				aq::math::Vector2 base   = { 0.0f, 0.0f };
+			};
+
+
 		// ── メンバ変数 ──
 		private:
 			/** Lv と 3 本の波ゲージ(名前解決は OnEnter で一度だけ行いキャッシュ) */
@@ -194,6 +226,44 @@ namespace app
 			TrailGauge mpGauge_;
 			TrailGauge expGauge_;
 			bool       hasStatus_ = false;   // 一度でも SetHud を受け取ったか(最初は trail = fill にする)
+
+			/** 左上の表示(レベル・ゲージ 3 本)の要素 */
+			MovingPart statusParts_[STATUS_ROW_COUNT][STATUS_PART_COUNT];
+
+			/** ゲージの筋の元の色(JSON の glowColor。反応で明るくして戻す) */
+			aq::math::Vector4 hpGlow_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+
+			/** 入りの暗転(Dim)。最初の 1 フレームは灯りやカメラがそろっておらず、しばらく止まるので、黒で隠して明ける */
+			aq::ui::UIObject* dim_ = nullptr;
+
+			/** 反応の時間(11 §18.3)。どれも Tick で進める */
+			UiTimer enterTimer_;                     // HUD が出た
+			UiTimer hpHitTimer_;                     // HP が減った
+			UiTimer levelTimer_;                     // レベルが上がった
+			UiTimer selectTimer_;                    // スロットを切り替えた
+			UiTimer castTimer_;                      // 魔法を撃った
+			UiTimer denyTimer_;                      // 撃てなかった
+			UiTimer readyTimers_[HUD_SLOT_COUNT];    // 再使用待ちが終わった
+			UiTimer burstTimer_;                     // 輪が広がる
+			UiTimer promptTimer_;                    // 頭上の操作ガイドが出た
+
+			int32_t castSlot_ = 0;                   // 撃ったスロット
+
+			/** 広がる輪(SlotBurst)。1 つを使い回し、後から始まった方を優先する */
+			aq::ui::UIObject* slotBurst_    = nullptr;
+			int32_t           burstSlot_    = 0;
+			float             burstScale_   = 1.0f;     // 消えるときの大きさ(丸の直径に対する倍率)
+			float             burstSeconds_ = 0.0f;
+			float             burstAlpha_   = 1.0f;
+
+			/** 前のフレームのスロットの魔法(アイコンの番号)と再使用待ち。撃った・待ちが終わったに気づくために比べる */
+			int32_t prevSlotIcons_[HUD_SLOT_COUNT]     = { -1, -1, -1 };
+			float   prevSlotCooldowns_[HUD_SLOT_COUNT] = {};
+
+			/** Tick で受け取った dt(通知の行を滑らせるのに使う) */
+			float tickDt_ = 0.0f;
+
+			bool promptShown_ = false;   // 頭上の操作ガイドを出している
 
 			/** 波ゲージの時間 [秒](Tick で進める。3 本に同じ値を書く) */
 			float gaugeTime_ = 0.0f;
@@ -237,6 +307,11 @@ namespace app
 			/** 通知欄の各行に出している文字(変わったときだけ書き直す) */
 			std::string shownNotifications_[HUD_NOTIFICATION_COUNT];
 
+			/** 各行の元の位置と、出している通知の番号・今の高さ(行が押し上がるときに滑らせる) */
+			aq::math::Vector2 noticeBases_[HUD_NOTIFICATION_COUNT] = {};
+			uint32_t          noticeIds_[HUD_NOTIFICATION_COUNT]   = {};
+			float             noticeY_[HUD_NOTIFICATION_COUNT]     = {};
+
 			/** 頭上の文字のプール */
 			aq::ui::UIObject* floatingTexts_[HUD_FLOATING_TEXT_COUNT] = {};
 
@@ -257,6 +332,12 @@ namespace app
 			 * スロットは中心のまわりに 120 度おきに並び、上に来たものほど大きく描く
 			 */
 			void LayoutWheel();
+
+			/** 左上の表示(レベル・ゲージ)を、入りの滑り込みと揺れを足して置く */
+			void LayoutStatus();
+
+			/** スロットから輪を広げる。scale は消えるときの大きさ(丸の直径に対する倍率) */
+			void StartBurst(const int32_t slot, const aq::math::Vector4& color, const float scale, const float seconds, const float alpha);
 
 		public:
 			/**
@@ -281,6 +362,9 @@ namespace app
 			 */
 			void SetSlots(const HudSlot* slots, const int32_t selectedSlot);
 
+			/** 魔法を撃てなかった。選択中のスロットを横に揺らす(11 §18.3) */
+			void ShakeSlot();
+
 			/**
 			 * 宝箱・階段の頭上の操作ガイドを出す / 隠す(11 §14)。(u, v) は画面の割合(左上 (0, 0)・右下 (1, 1))で、ボタンの絵の中心。
 			 * 絵は最後に使った入力(パッドの丸ボタンかキーキャップ)で、動作名は絵の右に置く。visible が false なら隠す
@@ -288,10 +372,11 @@ namespace app
 			void SetActionPrompt(const bool visible, const float u, const float v, const GameAction action, const char* label);
 
 			/**
-			 * 通知欄を更新する。lines は古い順に count 行(HUD_NOTIFICATION_COUNT まで)。
-			 * 新しいものが下になるよう、下の行から詰めて置き、使わない上の行は隠す
+			 * 通知欄を更新する。notices は古い順に count 行(HUD_NOTIFICATION_COUNT まで)。
+			 * 新しいものが下になるよう、下の行から詰めて置き、使わない上の行は隠す。
+			 * 出るときは左から滑り、消える前に薄くなり、行が押し上がるときは今の高さから滑る(11 §18.3)
 			 */
-			void SetNotifications(const std::string* lines, const int32_t count);
+			void SetNotifications(const HudNotice* notices, const int32_t count);
 
 			/** 頭上の文字を出す。count 個までをプールの先頭から使い、残りは隠す(プールより多い分は出さない) */
 			void SetFloatingTexts(const HudFloatingText* texts, const int32_t count);

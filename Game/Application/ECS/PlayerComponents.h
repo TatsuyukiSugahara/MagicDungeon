@@ -196,6 +196,24 @@ namespace app
 			static constexpr uint32_t NOTIFICATION_TEXT_SIZE = 128;
 
 
+			/** 通知の種類(11 §18.4)。文字のほかに HUD が反応を出すもの */
+			enum class NotificationKind : uint8_t
+			{
+				None,         // 文字だけ
+				CastFailed,   // 魔法を撃てなかった(MP 不足・魔法なし)。選択中のスロットが揺れる
+			};
+
+
+			/** 通知 1 件 */
+			struct Notification
+			{
+				/** 通知の文字列(UTF-8。終端あり) */
+				char text[NOTIFICATION_TEXT_SIZE] = {};
+
+				NotificationKind kind = NotificationKind::None;
+			};
+
+
 			/**
 			 * 表示待ちの通知(02 §3.2・§7)。プレイヤーのエンティティに付ける。
 			 * System(P3 は CombatSystem のレベルアップ)が Push で積み、メインスレッドの InGameState が
@@ -209,8 +227,8 @@ namespace app
 				ecsComponent(app::md::ecs::NotificationComponent);
 
 			public:
-				/** 通知の文字列(UTF-8。終端あり)。添字は 通し番号 % NOTIFICATION_RING_COUNT */
-				char texts[NOTIFICATION_RING_COUNT][NOTIFICATION_TEXT_SIZE] = {};
+				/** 通知。添字は 通し番号 % NOTIFICATION_RING_COUNT */
+				Notification notifications[NOTIFICATION_RING_COUNT];
 
 				/** 積んだ数の通し番号(System だけが書く) */
 				uint32_t writeCount = 0;
@@ -224,7 +242,7 @@ namespace app
 				 * 通知を積む(System 側)。リングが埋まっていたら積まずに false(読む側の位置は書かない)。
 				 * 長すぎる文字列は、UTF-8 の文字の途中で切らないように詰める。
 				 */
-				bool Push(const char* text)
+				bool Push(const char* text, const NotificationKind kind = NotificationKind::None)
 				{
 					if (text == nullptr) { return false; }
 					if (writeCount - readCount >= NOTIFICATION_RING_COUNT) { return false; }
@@ -236,9 +254,10 @@ namespace app
 						while (length > 0 && (static_cast<uint8_t>(text[length]) & 0xC0) == 0x80) { --length; }
 					}
 
-					char* slot = texts[writeCount % NOTIFICATION_RING_COUNT];
-					std::memcpy(slot, text, length);
-					slot[length] = '\0';
+					Notification& slot = notifications[writeCount % NOTIFICATION_RING_COUNT];
+					std::memcpy(slot.text, text, length);
+					slot.text[length] = '\0';
+					slot.kind         = kind;
 					++writeCount;
 					return true;
 				}
@@ -247,9 +266,9 @@ namespace app
 				bool HasPending() const { return readCount != writeCount; }
 
 				/** 一番古い未読の通知(メインスレッド側)。無ければ nullptr */
-				const char* Front() const
+				const Notification* Front() const
 				{
-					return HasPending() ? texts[readCount % NOTIFICATION_RING_COUNT] : nullptr;
+					return HasPending() ? &notifications[readCount % NOTIFICATION_RING_COUNT] : nullptr;
 				}
 
 				/** 一番古い未読の通知を取り出し済みにする(メインスレッド側) */

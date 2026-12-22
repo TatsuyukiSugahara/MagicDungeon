@@ -334,14 +334,14 @@ namespace app
 							if (magicIndex < 0 || magicIndex >= static_cast<int32_t>(magicTable->magics.size()) || ownedIndex < 0) {
 								// 空のスロット(04 §2 の文言)。
 								aq::StartupMark("[md] cast failed: reason=NoMagic");
-								notification->Push("魔法がありません");
+								notification->Push("魔法がありません", NotificationKind::CastFailed);
 							} else {
 								const MagicDef& def    = magicTable->magics[static_cast<uint32_t>(magicIndex)];
 								const int32_t   mpCost = static_cast<int32_t>(std::lround(def.mpCost));
 
 								if (stats->mp < mpCost) {
 									aq::StartupMark("[md] cast failed: reason=NoMp");
-									notification->Push("MP が足りません");
+									notification->Push("MP が足りません", NotificationKind::CastFailed);
 								} else if (inventory.cooldown[ownedIndex] > 0.0f) {
 									// 再使用待ちの間は何もしない(通知なし。ログだけ)。
 									aq::StartupMark("[md] cast failed: reason=Cooldown");

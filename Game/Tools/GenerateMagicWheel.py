@@ -8,6 +8,7 @@ HUD の魔法ホイール(Game/Docs/11_UI改装設計.md §15・§17.3)の画像
     -> Game/Assets/MagicDungeon/UI/md_slot_ring.png    (128x128。選んでいないスロットの丸。白い輪と透ける黒の地。輪の色は UI の color で付ける)
     -> Game/Assets/MagicDungeon/UI/md_slot_sel.png     (128x128。選択中のスロットの丸。暗い地と真鍮の輪)
     -> Game/Assets/MagicDungeon/UI/md_slot_glow.png    (128x128。選択中のスロットの後ろの光。白で、色は UI の color で付ける)
+    -> Game/Assets/MagicDungeon/UI/md_burst_ring.png   (128x128。反応で広がる輪。中は透明で、色は UI の color で付ける)
     -> Game/Assets/MagicDungeon/UI/md_wheel_marker.png (48x32。選択中のスロットを上から指す細い山形)
     -> Game/Assets/MagicDungeon/UI/md_disc.png         (64x64。白い円。再使用待ちの暗幕に使う)
 
@@ -61,7 +62,7 @@ def slot_ring_shade(px, py):
         return CLEAR
     if r > 60.0:
         return WHITE + (255,)
-    return (0, 0, 0, 255 * (0.42 + 0.26 * smoothstep(r / 60.0)))
+    return (8, 7, 7, 255 * (0.80 + 0.10 * smoothstep(r / 60.0)))   # 明るいエフェクトの上でも絵が沈まない濃さ
 
 
 def slot_sel_shade(px, py):
@@ -86,6 +87,13 @@ def glow_shade(px, py):
     return WHITE + (255 * a,)
 
 
+def burst_ring_shade(px, py):
+    """広がる輪: 外は鋭く、内側へやわらかく消える。中は透明(下の丸を暗くしない)"""
+    d = math.hypot(px - 64.0, py - 64.0) - 60.0
+    a = math.exp(-(d / 1.3) ** 2) if d > 0.0 else 0.75 * math.exp(-(d / 1.6) ** 2) + 0.25 * math.exp(-(d / 9.0) ** 2)
+    return WHITE + (255 * a,) if a > 0.004 else CLEAR
+
+
 def marker_shade(px, py):
     """下を指す細い山形(頂点 (24, 22))。両端へ消える"""
     x = abs(px - 24.0)
@@ -104,6 +112,7 @@ def main():
     write_png(os.path.join(UI_DIR, "md_slot_ring.png"), 128, 128, slot_ring_shade)
     write_png(os.path.join(UI_DIR, "md_slot_sel.png"), 128, 128, slot_sel_shade)
     write_png(os.path.join(UI_DIR, "md_slot_glow.png"), 128, 128, glow_shade)
+    write_png(os.path.join(UI_DIR, "md_burst_ring.png"), 128, 128, burst_ring_shade)
     write_png(os.path.join(UI_DIR, "md_wheel_marker.png"), 48, 32, marker_shade)
     write_png(os.path.join(UI_DIR, "md_disc.png"), 64, 64, disc_shade)
 

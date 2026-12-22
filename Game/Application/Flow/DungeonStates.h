@@ -111,10 +111,13 @@ namespace app
 		class InGameState : public IDungeonState
 		{
 		private:
-			/** 通知欄に出している通知(古い順)と、それぞれが消えるまでの残り時間 [秒] */
-			std::string notifications_[HUD_NOTIFICATION_COUNT];
-			float       notificationRemaining_[HUD_NOTIFICATION_COUNT] = {};
-			uint8_t         notificationCount_ = 0;
+			/** 通知欄に出している通知(古い順)。id は通し番号 */
+			HudNotice notices_[HUD_NOTIFICATION_COUNT];
+			uint8_t   noticeCount_  = 0;
+			uint32_t  noticeSerial_ = 0;
+
+			/** 魔法を撃てなかった通知を受け取った(次に HUD を更新するときにスロットを揺らす) */
+			bool castDenied_ = false;
 
 			/** 魔法メニュー(04 §3)。開いている間は一時停止(SetGameplayPaused)。カーソルと欄は InGameState が持つ */
 			bool  menuOpen_        = false;
@@ -140,7 +143,7 @@ namespace app
 
 
 		private:
-			/** 通知の残り時間を減らして消えたものを除き、NotificationComponent の未読を取り出して足す */
+			/** 通知の時間を dt 進めて(メニューを開いている間は 0)消えたものを除き、NotificationComponent の未読を取り出して足す */
 			void UpdateNotifications(const ecs::DungeonSessionComponent& session, const float dt);
 
 			/**

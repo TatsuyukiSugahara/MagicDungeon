@@ -99,7 +99,7 @@ try {
     $n = 1
     foreach ($s in $plan) {
         Send-GameKey $vks[$s.Key] $s.Hold
-        for ($i = 0; $i -lt $s.Burst; $i++) { Add-Frame ("{0:00}_b{1:00}" -f $n, $i) }
+        for ($i = 0; $i -lt $s.Burst; $i++) { Add-Frame ("{0:00}_b{1:000}" -f $n, $i) }
         Start-Sleep -Milliseconds ([int]($s.Wait * 1000))
         if ($script:game.HasExited) { Write-Warning "ゲームが終了した(手順 $n の後)"; break }
         if ($s.Shot) { Add-Frame ("{0:00}" -f $n) }
