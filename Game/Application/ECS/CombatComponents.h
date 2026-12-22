@@ -237,15 +237,15 @@ namespace app
 			/** 頭上の文字が出ている時間 [秒](04 §2) */
 			static constexpr float FLOATING_TEXT_LIFETIME = 0.8f;
 
-			/** 頭上の文字のバイト数(UTF-8。終端を含む。「無効」は 6 バイト) */
-			static constexpr uint32_t FLOATING_TEXT_SIZE = 16;
+			/** 頭上の文字のバイト数(UTF-8。終端を含む。「ジャスト回避」は 18 バイト) */
+			static constexpr uint32_t FLOATING_TEXT_SIZE = 32;
 
 
 			/**
 			 * 敵の頭上に出る文字(02 §3.3)。CombatSystem が遅延コマンドで作り、FloatingTextSystem だけが
 			 * 残り時間を減らして上へ動かし、0 で破棄の遅延コマンドを積む。
 			 * 表示は InGameState(メインスレッド)が読んで HUD に渡す(04 §2)。
-			 * 文字はダメージの数値(「12」。白)か、相性が合わないときの「無効」(灰)。
+			 * 文字はダメージの数値(「12」。白)か、相性が合わないときの「無効」(灰)か、主人公の頭上の「ジャスト回避」(青。12 §2.3)。
 			 */
 			class FloatingTextComponent : public aq::ecs::IComponent
 			{
@@ -260,6 +260,9 @@ namespace app
 
 				/** ワールド座標 */
 				aq::math::Vector3 position;
+
+				/** 付いて動く相手。無効なハンドルなら、出した所から動かない */
+				aq::ecs::EntityHandle owner;
 
 				/** 残り時間 [秒] */
 				float remaining = 0.0f;

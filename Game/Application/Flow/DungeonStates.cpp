@@ -642,6 +642,7 @@ namespace app
 			}
 			preloadFx(growth->melee.fx.swing);
 			preloadFx(growth->dodge.fx.step);
+			preloadFx(growth->dodge.fx.just);
 			// 絵のアセット(床・壁・天井・松明・がれき・宝箱・扉・階段。09 §11.2・§11.9)の読み込みも同時に始める。ファイルが無い・読めないときは、待っている間の確認でエラーにする。
 			artLoader_.Start();
 
@@ -715,6 +716,13 @@ namespace app
 				const bool castFailed = (item->kind == ecs::NotificationKind::CastFailed);
 				if (castFailed) { castDenied_ = true; }
 				if (item->kind == ecs::NotificationKind::MpRestored) { mpRestored_ = true; }
+
+				// ジャスト回避は通知欄に出さず、画面の縁の光で出す(12 §2.3)。
+				if (item->kind == ecs::NotificationKind::JustDodge) {
+					justDodged_ = true;
+					notification->Pop();
+					continue;
+				}
 
 				// 新しい魔法は通知欄に出さず、獲得の演出で出す(11 §18.4)。
 				if (item->kind == ecs::NotificationKind::MagicAcquired) {
@@ -907,6 +915,10 @@ namespace app
 					if (mpRestored_) {
 						hud->FlashMp();
 						mpRestored_ = false;
+					}
+					if (justDodged_) {
+						hud->FlashJust();
+						justDodged_ = false;
 					}
 					// スロットの表示を更新する前に始める(先に更新すると、飛ぶ前のアイコンが 1 フレーム出る)。
 					if (acquiredMagic_ >= 0 && session->magicTable

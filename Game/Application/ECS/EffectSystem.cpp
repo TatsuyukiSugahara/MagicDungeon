@@ -22,6 +22,13 @@ namespace app
 					if (magicIndex < 0 || magicIndex >= static_cast<int32_t>(session->magicTable->magics.size())) { return "?"; }
 					return session->magicTable->magics[static_cast<uint32_t>(magicIndex)].id.c_str();
 				}
+
+
+				/** 予備動作の間だけ出す演出で、その持ち主が止まっているか */
+				bool IsWaitingOwner(const EffectComponent& effect)
+				{
+					return effect.ownerMustWindup && aq::ecs::EntityContext::Get().IsFrozen(effect.owner);
+				}
 			}
 
 
@@ -51,6 +58,9 @@ namespace app
 								}
 							}
 
+							// 予備動作が止まっている間は、寿命も止める(12 §2.3)。
+							if (IsWaitingOwner(*effect)) { return; }
+
 							effect->remaining -= dt;
 							if (effect->remaining > 0.0f) { return; }
 
@@ -71,11 +81,12 @@ namespace app
 						transform->position.z = owner->position.z;
 					});
 
-				// 2. パーティクル: ゲームが動いていない間は止める(粒子の更新も新規放出も止まる。弾の位置に塊ができない)。
+				// 2. パーティクル: ゲームが動いていない間と、持ち主の予備動作が止まっている間は止める(粒子の更新も新規放出も止まる。弾の位置に塊ができない)。
 				int32_t emitterCount = 0;
-				aq::ecs::Foreach<aq::ecs::ParticleEmitterComponent>([&](const aq::ecs::Entity&, aq::ecs::ParticleEmitterComponent* emitter)
+				aq::ecs::Foreach<aq::ecs::ParticleEmitterComponent>([&](const aq::ecs::Entity& entity, aq::ecs::ParticleEmitterComponent* emitter)
 					{
-						emitter->SetPlaying(active);
+						const auto* effect = entity.GetComponent<EffectComponent>();
+						emitter->SetPlaying(active && (effect == nullptr || !IsWaitingOwner(*effect)));
 						++emitterCount;
 					});
 

@@ -109,8 +109,18 @@ namespace app
 				float dirZ = 0.0f;
 				bool  back = false;
 
+				/** 始めた位置(XZ)。ジャスト回避の判定に使う */
+				float startX = 0.0f;
+				float startZ = 0.0f;
+
+				/** この回避でジャスト回避が成立したか */
+				bool justDone = false;
+
 				/** 次の回避までの待ち [秒] */
 				float cooldown = 0.0f;
+
+				/** ジャスト回避で次に MP が回復するまでの待ち [秒] */
+				float mpWait = 0.0f;
 
 				/** 終わり際に押した攻撃・魔法の残り時間 [秒]。0 より大きい間は、終わったあと待ちが明けたら出す */
 				float attackBuffer = 0.0f;
@@ -251,6 +261,7 @@ namespace app
 				CastFailed,      // 魔法を撃てなかった(MP 不足・魔法なし)。選択中のスロットが揺れる
 				MagicAcquired,   // 新しい魔法を手に入れた。通知欄ではなく獲得の演出で出す(magicIndex と slot を使う)
 				MpRestored,      // 持っていた魔法で MP が全回復した。MP ゲージが光る
+				JustDodge,       // ジャスト回避。通知欄には出さず、画面の縁と MP ゲージが光る(12 §2.3)
 			};
 
 

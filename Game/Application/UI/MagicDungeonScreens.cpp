@@ -236,6 +236,10 @@ namespace app
 			static constexpr float MP_FLASH_SECONDS = 0.60f;
 			static constexpr float MP_FLASH_GLOW    = 1.20f;
 
+			/** ジャスト回避で画面の縁が光る秒数と、始めの濃さ。敵が止まる長さ(Growth.json の justFreeze)に合わせ、尾を引いて消す */
+			static constexpr float JUST_EDGE_SECONDS = 0.60f;
+			static constexpr float JUST_EDGE_ALPHA   = 0.55f;
+
 			/** 通知: 出る秒数・ずれ [px]、消える前に薄くする秒数、行が滑る速さ [1 / 秒] */
 			static constexpr float NOTICE_IN_SECONDS  = 0.15f;
 			static constexpr float NOTICE_IN_SLIDE    = 24.0f;
@@ -662,6 +666,9 @@ namespace app
 				acquireTimer_.Stop();
 				arriveTimer_.Stop();
 				mpFlashTimer_.Stop();
+				justEdge_ = Resolve(FindHandle("JustEdge"));
+				justTimer_.Stop();
+				SetImageAlpha(justEdge_, 0.0f);
 				acquireFresh_ = false;
 				for (HudSlot& slot : lastSlots_) { slot = HudSlot(); }
 			}
@@ -798,7 +805,7 @@ namespace app
 			tickDt_     = dt;
 
 			if (worldReady_) { enterTimer_.Update(std::min(dt, HUD_ENTER_MAX_DT)); }
-			for (UiTimer* timer : { &hpHitTimer_, &levelTimer_, &selectTimer_, &castTimer_, &denyTimer_, &burstTimer_, &promptTimer_, &acquireTimer_, &arriveTimer_, &mpFlashTimer_ }) { timer->Update(dt); }
+			for (UiTimer* timer : { &hpHitTimer_, &levelTimer_, &selectTimer_, &castTimer_, &denyTimer_, &burstTimer_, &promptTimer_, &acquireTimer_, &arriveTimer_, &mpFlashTimer_, &justTimer_ }) { timer->Update(dt); }
 			for (UiTimer& timer : readyTimers_) { timer.Update(dt); }
 
 			// 回復: 表示を本当の値へ指数的に近づける(十分近づいたら合わせる)。
@@ -843,6 +850,7 @@ namespace app
 		void HudScreen::LayoutStatus()
 		{
 			SetImageAlpha(dim_, 1.0f - enterTimer_.Rate(HUD_ENTER_FADE_SECONDS));
+			SetImageAlpha(justEdge_, justTimer_.IsPlaying(JUST_EDGE_SECONDS) ? JUST_EDGE_ALPHA * (1.0f - EaseOut(justTimer_.Rate(JUST_EDGE_SECONDS))) : 0.0f);
 
 			const float hpShift = HP_HIT_SHIFT * Shake(hpHitTimer_.Rate(HP_HIT_SECONDS), HP_HIT_CYCLES);
 
@@ -938,6 +946,13 @@ namespace app
 
 		void HudScreen::FlashMp()
 		{
+			mpFlashTimer_.Start();
+		}
+
+
+		void HudScreen::FlashJust()
+		{
+			justTimer_.Start();
 			mpFlashTimer_.Start();
 		}
 

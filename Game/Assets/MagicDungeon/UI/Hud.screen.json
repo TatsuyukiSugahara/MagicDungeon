@@ -13,6 +13,13 @@
             }
         },
         {
+            "name": "JustEdge",
+            "components": {
+                "transform": { "position": [0, 0, 0], "sizeDelta": [1920, 1080] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_edge_glow.png", "color": [0.30, 0.62, 1.0, 0.0] }
+            }
+        },
+        {
             "name": "LevelText",
             "components": {
                 "transform": { "position": [-858, -452, 0], "sizeDelta": [80, 80] },
@@ -629,7 +636,7 @@
         {
             "name": "Float0",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -643,7 +650,7 @@
         {
             "name": "Float1",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -657,7 +664,7 @@
         {
             "name": "Float2",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -671,7 +678,7 @@
         {
             "name": "Float3",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -685,7 +692,7 @@
         {
             "name": "Float4",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -699,7 +706,7 @@
         {
             "name": "Float5",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -713,7 +720,7 @@
         {
             "name": "Float6",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -727,7 +734,7 @@
         {
             "name": "Float7",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -741,7 +748,7 @@
         {
             "name": "Float8",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -755,7 +762,7 @@
         {
             "name": "Float9",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -769,7 +776,7 @@
         {
             "name": "Float10",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -783,7 +790,7 @@
         {
             "name": "Float11",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -797,7 +804,7 @@
         {
             "name": "Float12",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -811,7 +818,7 @@
         {
             "name": "Float13",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -825,7 +832,7 @@
         {
             "name": "Float14",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
@@ -839,7 +846,7 @@
         {
             "name": "Float15",
             "components": {
-                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [200, 60] },
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [400, 60] },
                 "text": {
                     "content": "0",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",

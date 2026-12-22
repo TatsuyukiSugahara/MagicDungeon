@@ -106,7 +106,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
 | `PlayerInputComponent`(md 版) | 移動ベクトル、攻撃・魔法・調べるの押下、スロット切り替え | `GameInput` から転写する。AquaDash の同名 Component とは名前空間で分ける |
 | `MoverComponent` | 速度、向き(Y 回転)、当たり半径 | プレイヤーと敵が共有する移動の状態 |
 | `PlayerStatsComponent` | レベル、今のレベルで貯めた経験値、現在 HP / MP、ステータス 6 種([01 §6](01_ゲームルール設計.md))、無敵の残り時間、物理攻撃の再使用待ち | 成長と戦闘 |
-| `DodgeComponent` | 回避の経過・向き・次までの待ち・終わり際に押した攻撃と魔法([12](12_回避設計.md)) | プレイヤー |
+| `DodgeComponent` | 回避の経過・向き・始めた位置・次までの待ち・終わり際に押した攻撃と魔法・ジャスト回避の印と MP 回復までの待ち([12](12_回避設計.md)) | プレイヤー |
 | `MagicInventoryComponent` | 所持魔法リスト(最大 6)、スロット 3 つ、選択中スロット、魔法ごとの再使用待ち | 魔法の所持と装備([01 §4](01_ゲームルール設計.md)) |
 | `NotificationComponent` | 表示待ちの通知(8 件の固定長リング。1 件は最終の文言を入れる `char[128]` と、種類 `NotificationKind`(文字だけ / 撃てなかった / 新しい魔法 / MP が回復した。11 §18.4)、新しい魔法の番号と入ったスロット。文字列 ID と引数にはしなかった) | 宝箱・レベルアップ・「無効」などの通知を System から UI へ渡す。プレイヤーのエンティティに付く(`ECS/PlayerComponents.h`) |
 
@@ -120,7 +120,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
 | `ChestComponent` | 宝箱 ID、中身の魔法 ID、開いたかどうか | 宝箱 |
 | `DoorComponent` | 扉 ID、開く条件の部屋 ID、開いたかどうか、塞いでいるマスの位置 | 扉 |
 | `StairsComponent` | なし(印) | 階段 |
-| `FloatingTextComponent` | 文字(ダメージ数値 / 「無効」)、ワールド座標、残り時間 | 敵の頭上に出る文字。表示はメインスレッドの UI が読んで出す([04 §2](04_UI設計.md)) |
+| `FloatingTextComponent` | 文字(ダメージ数値 / 「無効」/「ジャスト回避」)、ワールド座標、付いて動く相手、残り時間 | 敵の頭上に出る文字(「ジャスト回避」は主人公の頭上で、付いて動く)。表示はメインスレッドの UI が読んで出す([04 §2](04_UI設計.md)) |
 
 - **当たって消えた弾**は、破棄の遅延コマンドを積むのと同時に「消えた印」を立てる。**倒れた敵**は、「倒れた印」を立てて撃破の猶予(0.25 秒。[08](08_戦闘の手応え設計.md) §2.3)の間は残し、見た目を縮めたあと `EnemyAISystem` が破棄を積む(結果が出たあとも進める)。
   破棄が反映されるまでの間(弾は同じフレームの後ろの System、敵は猶予の間)は、どの System もこの印の付いたものを無視する。

@@ -50,7 +50,8 @@ namespace app
 		 */
 		struct DodgeFx
 		{
-			FxDef step;
+			FxDef step;   // 残像(始めたときに出し、主人公に付いて動く)
+			FxDef just;   // ジャスト回避(成立した所に出す)
 		};
 
 
@@ -63,6 +64,10 @@ namespace app
 			float duration   = 0.32f;   // 長さ [秒]
 			float invincible = 0.25f;   // 始めから無敵の間 [秒](duration 以下)
 			float cooldown   = 0.5f;    // 終わってから次の回避までの待ち [秒]
+			float justWindow     = 0.2f;   // 始めからこの間に敵の攻撃が出たらジャスト回避 [秒](invincible 以下)
+			float justFreeze     = 0.6f;   // ジャスト回避で敵が止まる長さ [秒]
+			float justMp         = 8.0f;   // ジャスト回避の MP の回復量
+			float justMpInterval = 3.0f;   // MP が回復してから、次に回復できるまで [秒]
 			DodgeFx fx;                 // エフェクト(省略可)
 		};
 
@@ -115,7 +120,8 @@ namespace app
 		 *   level 以外の項目は nextExp / maxHp / maxMp / attack / magic / defense / moveSpeed のどれかで、知らない項目名はエラー
 		 * - melee は必須で range / angle / cooldown すべて。maxHp・radius・melee.range・melee.angle は 0 より大きく、melee.cooldown は 0 以上
 		 * - melee.fx は任意。あれば swing だけ(知らない項目名はエラー)で、file(空でない文字列)と lifetime(0 より大きい数)が必須
-		 * - dodge は任意。あれば distance / duration(0 より大きい)・invincible(0 以上で duration 以下)・cooldown(0 以上)・fx(step だけ)のどれかで、
+		 * - dodge は任意。あれば distance / duration(0 より大きい)・invincible(0 以上で duration 以下)・cooldown(0 以上)・
+		 *   justWindow(0 以上で invincible 以下)・justFreeze / justMp / justMpInterval(0 以上)・fx(step / just)のどれかで、
 		 *   書いた項目だけが既定値を置き換える。知らない項目名はエラー
 		 * - 計算結果: Lv1〜maxLevel の StatsAtLevel を作り、どのステータスもレベルが上がって下がることがあればエラー。
 		 *   NextExp が 1 未満になる Lv(1〜maxLevel − 1)があればエラー

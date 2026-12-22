@@ -39,6 +39,13 @@ namespace app
 			}
 
 
+			bool IsJustDodge(const DodgeDef& def, const float elapsed, const bool alreadyDone, const bool hitNow, const bool hitAtStart)
+			{
+				if (alreadyDone || !(hitNow || hitAtStart)) { return false; }
+				return elapsed >= 0.0f && elapsed <= def.justWindow + BOUNDARY_EPSILON;
+			}
+
+
 			bool IsDodgeActionBufferable(const DodgeDef& def, const float elapsed)
 			{
 				return elapsed + BOUNDARY_EPSILON >= def.duration - DODGE_ACTION_BUFFER_START;

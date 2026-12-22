@@ -190,6 +190,75 @@ namespace app
 							}
 						});
 				}
+
+
+				/**
+				 * 敵の見た目を進める(08 §2.4)。判定(Mover::radius・攻撃の円)は変えず、見た目の scale と位置・色だけを書く。
+				 * 止まっている敵(frozen)は体の動き(歩き・攻撃の伸び)を進めず、当てた反応(光・潰れ)だけを進める(12 §2.3)。予備動作の点滅も消す
+				 */
+				void UpdateEnemyLook(const aq::ecs::Entity& entity, EnemyComponent& enemy, const MoverComponent& mover, aq::ecs::TransformComponent& transform,
+				                     const EnemyDef& def, const AttributeTable* attributeTable, const float dt, const bool frozen)
+				{
+					const float bodyDt = frozen ? 0.0f : dt;
+
+					// モデルの敵(09 §14.3)は跳ねる・溜める・体当たりをアニメが出すので、歩き・溜め・攻撃の伸びはかけず、
+					// 被弾の潰れだけを 1 倍の大きさにかける。
+					const bool isModel = entity.GetComponent<aq::ecs::SkeletalMeshComponent>() != nullptr;
+					enemy.hitTimer      = std::fmax(0.0f, enemy.hitTimer - dt);
+					enemy.flourishTimer = std::fmax(0.0f, enemy.flourishTimer - bodyDt);
+
+					// 歩き。動いている間だけ経過時間を進め、止まったら 0 へ戻す(縦は 1)。
+					const float speedXZ = std::sqrt(mover.velocity.x * mover.velocity.x + mover.velocity.z * mover.velocity.z);
+					float       tall    = 1.0f;
+					float       thin    = 1.0f;
+					if (speedXZ > WALK_SPEED_THRESHOLD) {
+						enemy.walkTimer += bodyDt;
+						tall *= 1.0f + WALK_BOB_AMPLITUDE * std::sin(2.0f * 3.14159265f * enemy.walkTimer / WALK_BOB_PERIOD);
+					} else {
+						enemy.walkTimer = 0.0f;
+					}
+
+					// 予備動作の溜め(p は 0 → 1)。しゃがんで横へ広がる。
+					if (enemy.state == EnemyState::Windup) {
+						const float windup = def.attacks[enemy.attackIndex].windup;
+						const float p      = (windup > 0.0f) ? std::fmin(1.0f, std::fmax(0.0f, 1.0f - enemy.stateTimer / windup)) : 1.0f;
+						tall *= 1.0f - WINDUP_CROUCH_NARROW * p;
+						thin *= 1.0f + WINDUP_CROUCH_WIDE * p;
+					}
+
+					// 攻撃の伸び(q は 1 → 0)。縦へ伸びて横が細くなる。
+					if (enemy.flourishTimer > 0.0f) {
+						const float q = std::fmin(1.0f, enemy.flourishTimer / ENEMY_FLOURISH_TIME);
+						tall *= 1.0f + FLOURISH_TALL * q;
+						thin *= 1.0f - FLOURISH_THIN * q;
+					}
+
+					// 被弾の潰れ(t は 1 → 0)。横に広がり縦に縮む。箱の足元が地面に着くよう y は scale.y の半分。
+					// モデルは底が原点なので y は 0 のまま。無効のときは潰さず、青灰色に光るだけ(通ったときの白い光と見分ける)
+					const float hitRate = enemy.hitGuarded ? 0.0f : std::fmin(1.0f, enemy.hitTimer / ENEMY_HIT_REACT_TIME);
+					const float wide    = 1.0f + HIT_SQUASH_WIDE * hitRate;
+					const float narrow  = 1.0f - HIT_SQUASH_NARROW * hitRate;
+					if (isModel) {
+						transform.scale.Set(wide, narrow, wide);
+						transform.position.y = 0.0f;
+					} else {
+						transform.scale.Set(def.scale * wide * thin, def.scale * narrow * tall, def.scale * wide * thin);
+						transform.position.y = transform.scale.y * 0.5f;
+					}
+
+					// 色の優先順位は 被弾 > 予備動作の点滅 > 属性色(撃破は先頭で return 済みで、UpdateDefeated が書く)。変わるときだけ書く。
+					EnemyColorState colorState = EnemyColorState::Base;
+					if (enemy.hitTimer > 0.0f) {
+						colorState = enemy.hitGuarded ? EnemyColorState::Guard : EnemyColorState::Hit;
+					} else if (!frozen && enemy.state == EnemyState::Windup
+					        && std::fmod(enemy.stateTimer, WINDUP_FLASH_PERIOD) >= WINDUP_FLASH_PERIOD * 0.5f) {
+						colorState = EnemyColorState::Flash;
+					}
+					if (colorState != enemy.colorState) {
+						ApplyEnemyColor(entity, colorState, enemy.attribute, attributeTable, def.model.tint);
+						enemy.colorState = colorState;
+					}
+				}
 			}
 
 
@@ -412,64 +481,16 @@ namespace app
 							break;
 						}
 
-						// 見た目(08 §2.4)。判定(Mover::radius・攻撃の円)は変えず、見た目の scale と位置・色だけを書く。
-						// モデルの敵(09 §14.3)は跳ねる・溜める・体当たりをアニメが出すので、歩き・溜め・攻撃の伸びはかけず、
-						// 被弾の潰れだけを 1 倍の大きさにかける。
-						const bool isModel = entity.GetComponent<aq::ecs::SkeletalMeshComponent>() != nullptr;
-						enemy->hitTimer       = std::fmax(0.0f, enemy->hitTimer - dt);
-						enemy->flourishTimer  = std::fmax(0.0f, enemy->flourishTimer - dt);
+						UpdateEnemyLook(entity, *enemy, *mover, *transform, def, attributeTable, dt, false);
+					});
 
-						// 歩き。動いている間だけ経過時間を進め、止まったら 0 へ戻す(縦は 1)。
-						const float speedXZ = std::sqrt(mover->velocity.x * mover->velocity.x + mover->velocity.z * mover->velocity.z);
-						float       tall    = 1.0f;
-						float       thin    = 1.0f;
-						if (speedXZ > WALK_SPEED_THRESHOLD) {
-							enemy->walkTimer += dt;
-							tall *= 1.0f + WALK_BOB_AMPLITUDE * std::sin(2.0f * 3.14159265f * enemy->walkTimer / WALK_BOB_PERIOD);
-						} else {
-							enemy->walkTimer = 0.0f;
-						}
-
-						// 予備動作の溜め(p は 0 → 1)。しゃがんで横へ広がる。
-						if (enemy->state == EnemyState::Windup) {
-							const float windup = def.attacks[enemy->attackIndex].windup;
-							const float p      = (windup > 0.0f) ? std::fmin(1.0f, std::fmax(0.0f, 1.0f - enemy->stateTimer / windup)) : 1.0f;
-							tall *= 1.0f - WINDUP_CROUCH_NARROW * p;
-							thin *= 1.0f + WINDUP_CROUCH_WIDE * p;
-						}
-
-						// 攻撃の伸び(q は 1 → 0)。縦へ伸びて横が細くなる。
-						if (enemy->flourishTimer > 0.0f) {
-							const float q = std::fmin(1.0f, enemy->flourishTimer / ENEMY_FLOURISH_TIME);
-							tall *= 1.0f + FLOURISH_TALL * q;
-							thin *= 1.0f - FLOURISH_THIN * q;
-						}
-
-						// 被弾の潰れ(t は 1 → 0)。横に広がり縦に縮む。箱の足元が地面に着くよう y は scale.y の半分。
-						// モデルは底が原点なので y は 0 のまま。無効のときは潰さず、青灰色に光るだけ(通ったときの白い光と見分ける)
-						const float hitRate = enemy->hitGuarded ? 0.0f : std::fmin(1.0f, enemy->hitTimer / ENEMY_HIT_REACT_TIME);
-						const float wide    = 1.0f + HIT_SQUASH_WIDE * hitRate;
-						const float narrow  = 1.0f - HIT_SQUASH_NARROW * hitRate;
-						if (isModel) {
-							transform->scale.Set(wide, narrow, wide);
-							transform->position.y = 0.0f;
-						} else {
-							transform->scale.Set(def.scale * wide * thin, def.scale * narrow * tall, def.scale * wide * thin);
-							transform->position.y = transform->scale.y * 0.5f;
-						}
-
-						// 色の優先順位は 被弾 > 予備動作の点滅 > 属性色(撃破は先頭で return 済みで、UpdateDefeated が書く)。変わるときだけ書く。
-						EnemyColorState colorState = EnemyColorState::Base;
-						if (enemy->hitTimer > 0.0f) {
-							colorState = enemy->hitGuarded ? EnemyColorState::Guard : EnemyColorState::Hit;
-						} else if (enemy->state == EnemyState::Windup
-						        && std::fmod(enemy->stateTimer, WINDUP_FLASH_PERIOD) >= WINDUP_FLASH_PERIOD * 0.5f) {
-							colorState = EnemyColorState::Flash;
-						}
-						if (colorState != enemy->colorState) {
-							ApplyEnemyColor(entity, colorState, enemy->attribute, attributeTable, def.model.tint);
-							enemy->colorState = colorState;
-						}
+				// 止まっている敵も、当てた反応はその場で出す(12 §2.3)。
+				aq::ecs::Foreach<EnemyComponent, MoverComponent, aq::ecs::TransformComponent>(
+					[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, MoverComponent* mover, aq::ecs::TransformComponent* transform)
+					{
+						if (enemy->state == EnemyState::Defeated || !context.IsFrozen(entity.GetHandle())) { return; }
+						if (enemy->defIndex < 0 || enemy->defIndex >= static_cast<int32_t>(enemyTable.enemies.size())) { return; }
+						UpdateEnemyLook(entity, *enemy, *mover, *transform, enemyTable.enemies[static_cast<uint32_t>(enemy->defIndex)], attributeTable, dt, true);
 					});
 			}
 		}

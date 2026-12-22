@@ -579,6 +579,23 @@ def dodge_step(dodge):
     ])
 
 
+def dodge_just(dodge):
+    """ジャスト回避(設計書 12 §2.3)。足元から広がる光の輪と、体を包んで昇る細い光の柱。敵が止まる 0.6 秒の間に消える"""
+    blue, white = (0.45, 0.75, 1.0), (0.85, 0.95, 1.0)
+    out = gradient([(0.0, (1, 1, 1)), (1.0, (0.45, 0.55, 1.0))], [(0.0, 1.0), (0.5, 0.8), (1.0, 0.0)])
+    circle = {"type": "Circle", "radius": 0.85, "radiusThickness": 0.0}   # 中心から出すと、出始めが白い塊になる
+    thin = {"type": "StretchedBillboard", "lengthScale": 5.0, "speedScale": 0.03}
+    return particle("Dodge_Just", [
+        burst("ring", 170, const(0.40), const(6.5), const(0.045), (0.62, 0.86, 1.0), circle, local_pos=[0, 0.12, 0], renderer=thin, grad=out),
+        burst("ring2", 110, const(0.40), const(4.2), const(0.03), blue, circle, local_pos=[0, 0.10, 0], delay=0.05, renderer=thin, grad=out),
+        burst("pillar", 46, between(0.22, 0.45), between(3.0, 7.0), between(0.025, 0.05), blue, {"type": "Cone", "angle": 1.0, "radius": 0.55},
+              renderer={"type": "StretchedBillboard", "lengthScale": 9.0, "speedScale": 0.08}, grad=out),
+        burst("mote", 40, between(0.4, 0.65), between(0.4, 1.8), between(0.025, 0.05), white, {"type": "Sphere", "radius": 0.5},
+              local_pos=[0, 0.8, 0], gravity=-0.15, grad=out),
+        flash("glow", 1.8, 0.12, (0.16, 0.30, 0.55)),
+    ])
+
+
 MELEE_ARC_RATE = 0.95   # 振りの弧の半径(melee.range に対する割合。届く距離の検証 ±20% の内側)
 
 
@@ -812,6 +829,7 @@ def render_all():
                 files[fx_stem(fx[kind]) + ".particle"] = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
     growth = load_json(os.path.join(DATA, "Growth.json"))
     files["Dodge_Step.particle"] = json.dumps(dodge_step(growth["dodge"]), ensure_ascii=False, indent=1) + "\n"
+    files["Dodge_Just.particle"] = json.dumps(dodge_just(growth["dodge"]), ensure_ascii=False, indent=1) + "\n"
     melee = growth["melee"]
     files["Melee_Swing.particle"] = json.dumps(melee_swing(melee), ensure_ascii=False, indent=1) + "\n"
     return files

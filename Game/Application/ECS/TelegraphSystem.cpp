@@ -47,14 +47,18 @@ namespace app
 							transform->position.z = owner->position.z;
 						}
 
-						if (active) { telegraph->elapsed += dt; }
+						// 持ち主が止まっている間は、予備動作の残りも減らないので、波も止める(12 §2.3)
+						if (active) {
+							telegraph->age += dt;
+							if (!context.IsFrozen(effect->owner)) { telegraph->elapsed += dt; }
+						}
 						const float progress = (telegraph->duration > 0.0f) ? std::min(1.0f, telegraph->elapsed / telegraph->duration) : 1.0f;
 
 						// 塗りは中心から縁へ広がる(経過 0 → 1 で fill 0 → 1)。縁に届いたときが当たりの瞬間。
 						mesh->SetDiscParams(progress, LINE_WIDTH);
 
 						const float remaining = telegraph->duration - telegraph->elapsed;
-						const float appear    = std::min(1.0f, telegraph->elapsed / FADE_IN_TIME);
+						const float appear    = std::min(1.0f, telegraph->age / FADE_IN_TIME);
 						const float flash     = std::clamp(1.0f - remaining / FLASH_TIME, 0.0f, 1.0f);
 						aq::math::Vector4 color(COLOR.x + (COLOR_FLASH.x - COLOR.x) * flash,
 						                        COLOR.y + (COLOR_FLASH.y - COLOR.y) * flash,

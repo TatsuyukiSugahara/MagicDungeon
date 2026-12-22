@@ -29,6 +29,12 @@ namespace app
 
 						text->remaining  -= dt;
 						text->position.y += FLOATING_TEXT_RISE_SPEED * dt;
+						if (context.IsValid(text->owner)) {
+							if (const auto* owner = context.GetComponent<aq::ecs::TransformComponent>(text->owner)) {
+								text->position.x = owner->position.x;
+								text->position.z = owner->position.z;
+							}
+						}
 						if (text->remaining > 0.0f) { return; }
 
 						// 破棄は遅延コマンドで積む(System の中で即時に消さない。02 §6)。

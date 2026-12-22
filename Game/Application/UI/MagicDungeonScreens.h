@@ -321,6 +321,10 @@ namespace app
 
 			/** MP ゲージの光(持っていた魔法で全回復したとき)と、筋の元の色 */
 			UiTimer           mpFlashTimer_;
+
+			/** ジャスト回避の、画面の縁の光 */
+			aq::ui::UIObject* justEdge_ = nullptr;
+			UiTimer           justTimer_;
 			aq::math::Vector4 mpGlow_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 			/** 波ゲージの時間 [秒](Tick で進める。3 本に同じ値を書く) */
@@ -453,6 +457,9 @@ namespace app
 
 			/** MP が全回復した。MP ゲージの筋を一瞬明るくする */
 			void FlashMp();
+
+			/** ジャスト回避。画面の縁を一瞬青く光らせ、MP ゲージの筋も明るくする(12 §2.3) */
+			void FlashJust();
 
 			/** 場面が描ける状態になった。暗転を明け、HUD を出し始める(2 回目以降は何もしない) */
 			void SetWorldReady() { worldReady_ = true; }

@@ -1609,7 +1609,7 @@ static void TestGroupBits()
 // ---- T20 回避(12) ----------------------------------------------------------
 static void TestDodge()
 {
-	Section("T20 回避(CalcDodgeStep・IsDodgeInvincible・Growth.json の dodge)");
+	Section("T20 回避(CalcDodgeStep・IsDodgeInvincible・IsJustDodge・Growth.json の dodge)");
 	const DodgeDef def;
 
 	// フレームの長さによらず、合計が距離になる。どのフレームも後ろへは戻らず、だんだん遅くなる
@@ -1641,6 +1641,13 @@ static void TestDodge()
 	CHECK(!rules::IsDodgeInvincible(def, 0.26f) && !rules::IsDodgeInvincible(def, 0.32f));
 	CHECK(!rules::IsDodgeActionBufferable(def, 0.19f) && rules::IsDodgeActionBufferable(def, 0.20f) && rules::IsDodgeActionBufferable(def, 0.32f));
 
+	// ジャスト回避(12 §2.3)。境目の 0.20 秒、今の位置と出した位置のどちらか、1 回の回避で 1 回だけ
+	CHECK(rules::IsJustDodge(def, 0.0f, false, true, true) && rules::IsJustDodge(def, 0.20f, false, true, true));
+	CHECK(!rules::IsJustDodge(def, 0.21f, false, true, true) && !rules::IsJustDodge(def, -1.0f, false, true, true));
+	CHECK(rules::IsJustDodge(def, 0.1f, false, true, false) && rules::IsJustDodge(def, 0.1f, false, false, true));
+	CHECK(!rules::IsJustDodge(def, 0.1f, false, false, false));
+	CHECK(!rules::IsJustDodge(def, 0.1f, true, true, true));
+
 	// Growth.json の dodge。melee のあとに書き足して試す
 	const std::string melee = "\"melee\": { \"range\": 1.6, \"angle\": 100.0, \"cooldown\": 0.45 }, ";
 	auto With = [&melee](const std::string& body) { GJ g; g.melee = melee + "\"dodge\": " + body + ", "; return g; };
@@ -1648,6 +1655,7 @@ static void TestDodge()
 		bool ok = false;
 		const GrowthTable t = LoadGJ(GJ(), &ok);     // 省略
 		CHECK(ok && Near(t.dodge.distance, 2.8f) && Near(t.dodge.duration, 0.32f) && Near(t.dodge.invincible, 0.25f) && Near(t.dodge.cooldown, 0.5f));
+		CHECK(Near(t.dodge.justWindow, 0.2f) && Near(t.dodge.justFreeze, 0.6f) && Near(t.dodge.justMp, 8.0f) && Near(t.dodge.justMpInterval, 3.0f));
 		const GrowthTable u = LoadGJ(With("{ \"distance\": 3.5, \"cooldown\": 0 }"), &ok);
 		CHECK(ok && Near(u.dodge.distance, 3.5f) && Near(u.dodge.cooldown, 0.0f) && Near(u.dodge.duration, 0.32f));
 	}
@@ -1658,6 +1666,10 @@ static void TestDodge()
 	CHECK(GJFails(With("{ \"invincible\": -0.1 }"), "dodge.invincible"));
 	CHECK(GJFails(With("{ \"cooldown\": -1 }"), "dodge.cooldown"));
 	CHECK(GJFails(With("{ \"distance\": \"far\" }"), "dodge.distance"));
+	CHECK(GJFails(With("{ \"justWindow\": 0.3 }"), "dodge.justWindow"));
+	CHECK(GJFails(With("{ \"justFreeze\": -1 }"), "dodge.justFreeze"));
+	CHECK(GJFails(With("{ \"justMp\": -1 }"), "dodge.justMp"));
+	CHECK(GJFails(With("{ \"justMpInterval\": -1 }"), "dodge.justMpInterval"));
 	CHECK(GJFails(With("{ \"bogus\": 1 }"), "dodge.bogus"));
 	{
 		bool ok = false;

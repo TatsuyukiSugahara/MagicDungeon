@@ -328,6 +328,7 @@ namespace app
 						// 回避(12 §2.1)。終わり際に押した攻撃・魔法は、待ちが明けるまで少しだけ覚えておく。
 						dodge->attackBuffer = std::fmax(0.0f, dodge->attackBuffer - dt);
 						dodge->castBuffer   = std::fmax(0.0f, dodge->castBuffer - dt);
+						dodge->mpWait       = std::fmax(0.0f, dodge->mpWait - dt);
 						if (!dodge->IsActive()) {
 							dodge->cooldown = std::fmax(0.0f, dodge->cooldown - dt);
 							if (playerInput->dodgeBuffer > 0.0f && dodge->cooldown <= 0.0f) {
@@ -344,6 +345,9 @@ namespace app
 									mover->yaw  = std::atan2(dodge->dirX, dodge->dirZ);
 								}
 								dodge->elapsed           = 0.0f;
+								dodge->startX            = transform->position.x;
+								dodge->startZ            = transform->position.z;
+								dodge->justDone          = false;
 								dodge->attackBuffer      = 0.0f;
 								dodge->castBuffer        = 0.0f;
 								dodge->animRequested     = true;

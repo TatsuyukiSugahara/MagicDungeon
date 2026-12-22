@@ -124,6 +124,9 @@ namespace app
 			/** 持っていた魔法で MP が全回復した通知を受け取った(次に HUD を更新するときに MP ゲージを光らせる) */
 			bool mpRestored_ = false;
 
+			/** ジャスト回避が成立した。画面の縁を光らせる */
+			bool justDodged_ = false;
+
 			/** 新しい魔法を手に入れた(MagicTable の添字。-1 は無し)と、入ったスロット。次に HUD を更新するときに演出を始める */
 			int32_t acquiredMagic_ = -1;
 			int32_t acquiredSlot_  = -1;
