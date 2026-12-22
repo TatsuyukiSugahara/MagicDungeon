@@ -119,6 +119,13 @@ namespace app
 			/** 魔法を撃てなかった通知を受け取った(次に HUD を更新するときにスロットを揺らす) */
 			bool castDenied_ = false;
 
+			/** 持っていた魔法で MP が全回復した通知を受け取った(次に HUD を更新するときに MP ゲージを光らせる) */
+			bool mpRestored_ = false;
+
+			/** 新しい魔法を手に入れた(MagicTable の添字。-1 は無し)と、入ったスロット。次に HUD を更新するときに演出を始める */
+			int32_t acquiredMagic_ = -1;
+			int32_t acquiredSlot_  = -1;
+
 			/** 魔法メニュー(04 §3)。開いている間は一時停止(SetGameplayPaused)。カーソルと欄は InGameState が持つ */
 			bool  menuOpen_        = false;
 			uint8_t   menuFocus_       = MAGIC_MENU_FOCUS_SLOTS;

@@ -29,6 +29,22 @@ namespace app
 		}
 
 
+		aq::math::Vector4 MagicIconColor(const int32_t iconIndex)
+		{
+			// 並びは MagicIconIndex と同じ。Tools/GenerateMagicIcons.py の光の色を、暗い背景で文字が読めるよう白へ寄せた
+			static const aq::math::Vector4 COLORS[] = {
+				{ 1.00f, 0.62f, 0.30f, 1.0f },   // FireBall
+				{ 0.50f, 0.95f, 0.72f, 1.0f },   // WindCutter
+				{ 0.52f, 0.78f, 1.00f, 1.0f },   // IceLance
+				{ 1.00f, 0.84f, 0.38f, 1.0f },   // Thunder
+				{ 1.00f, 0.92f, 0.70f, 1.0f },   // Holy
+				{ 0.78f, 0.60f, 1.00f, 1.0f },   // DarkOrb
+			};
+			if (iconIndex < 0 || iconIndex >= static_cast<int32_t>(sizeof(COLORS) / sizeof(COLORS[0]))) { return { 1.0f, 1.0f, 1.0f, 1.0f }; }
+			return COLORS[iconIndex];
+		}
+
+
 		namespace
 		{
 			/** 遅れて減る分(11 §4.2): 下がってから動かし始めるまでの待ち [秒] と、下げる速さ [ゲージ全体に対する割合 / 秒] */
@@ -136,6 +152,42 @@ namespace app
 			static constexpr float LEVEL_LINE_LENGTH  = 64.0f;
 			static constexpr float LEVEL_LINE_STRETCH = 32.0f;
 
+			/**
+			 * 魔法の獲得(11 §18.4)。時刻は演出の始まりからの秒数。
+			 * 位置はキャンバスの中央からのずれ [px]
+			 */
+			static constexpr float ACQUIRE_ICON_Y        = -258.0f;
+			static constexpr float ACQUIRE_ICON_SIZE     = 132.0f;
+			static constexpr float ACQUIRE_ICON_SECONDS  = 0.35f;   // 弾んで出る秒数
+			static constexpr float ACQUIRE_ICON_FROM     = 0.35f;   // 始めの大きさ(倍率)
+			static constexpr float ACQUIRE_ICON_DRIFT    = 0.05f;   // 見せている間にゆっくり大きくなる量(倍率)
+			static constexpr float ACQUIRE_BAND_SECONDS  = 0.28f;
+			static constexpr float ACQUIRE_BAND_FROM     = 0.25f;   // 帯の始めの幅(倍率)
+			static constexpr float ACQUIRE_BAND_ALPHA    = 0.90f;
+			static constexpr float ACQUIRE_RING_DELAY    = 0.08f;
+			static constexpr float ACQUIRE_RING_SECONDS  = 0.55f;
+			static constexpr float ACQUIRE_RING_FROM     = 0.80f;   // アイコンに対する倍率
+			static constexpr float ACQUIRE_RING_TO       = 2.60f;
+			static constexpr float ACQUIRE_NAME_DELAY    = 0.18f;
+			static constexpr float ACQUIRE_SUB_DELAY     = 0.28f;
+			static constexpr float ACQUIRE_TEXT_SECONDS  = 0.25f;
+			static constexpr float ACQUIRE_TEXT_SLIDE    = 20.0f;
+			static constexpr float ACQUIRE_FLY_START     = 1.50f;
+			static constexpr float ACQUIRE_FLY_SECONDS   = 0.45f;
+			static constexpr float ACQUIRE_FLY_ARC       = 150.0f;  // 弧のふくらみ(上向き)
+			static constexpr float ACQUIRE_FULL_HOLD     = 2.20f;   // 空きが無いとき、消え始めるまで
+			static constexpr float ACQUIRE_OUT_SECONDS   = 0.25f;
+			static constexpr float ACQUIRE_TRAIL_STEP    = 0.007f;  // 残像 1 つの遅れ [秒]
+			static constexpr float ACQUIRE_TRAIL_ALPHA   = 0.26f;
+			static constexpr float ARRIVE_SECONDS        = 0.32f;
+			static constexpr float ARRIVE_POP            = 0.22f;
+			static constexpr float ARRIVE_BURST_SCALE    = 1.90f;
+			static constexpr float ARRIVE_BURST_SECONDS  = 0.45f;
+
+			/** MP が全回復したときに筋が光る秒数と強さ */
+			static constexpr float MP_FLASH_SECONDS = 0.60f;
+			static constexpr float MP_FLASH_GLOW    = 1.20f;
+
 			/** 通知: 出る秒数・ずれ [px]、消える前に薄くする秒数、行が滑る速さ [1 / 秒] */
 			static constexpr float NOTICE_IN_SECONDS  = 0.15f;
 			static constexpr float NOTICE_IN_SLIDE    = 24.0f;
@@ -225,6 +277,26 @@ namespace app
 				if (!object) { return; }
 
 				if (auto* text = object->GetComponent<aq::ui::UITextComponent>()) { text->scale = scale; }
+			}
+
+
+			/** 要素の表示を切り替える */
+			void SetObjectActive(aq::ui::UIObject* object, const bool active)
+			{
+				if (!object) { return; }
+				if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) { transform->active = active; }
+			}
+
+
+			/** アイコンの画像の切り出し(アトラスの番号)と色を書く */
+			void SetIconImage(aq::ui::UIObject* object, const int32_t iconIndex)
+			{
+				if (!object || iconIndex < 0 || iconIndex >= ICON_ATLAS_COLS * ICON_ATLAS_ROWS) { return; }
+				if (auto* image = object->GetComponent<aq::ui::UIImageComponent>()) {
+					const float w = 1.0f / static_cast<float>(ICON_ATLAS_COLS);
+					const float h = 1.0f / static_cast<float>(ICON_ATLAS_ROWS);
+					image->uvRect = { w * static_cast<float>(iconIndex % ICON_ATLAS_COLS), h * static_cast<float>(iconIndex / ICON_ATLAS_COLS), w, h };
+				}
 			}
 
 
@@ -453,6 +525,24 @@ namespace app
 				if (hpBarFill_) {
 					if (const auto* gauge = hpBarFill_->GetComponent<aq::ui::UIWaveGaugeComponent>()) { hpGlow_ = gauge->glowColor; }
 				}
+				if (mpBarFill_) {
+					if (const auto* gauge = mpBarFill_->GetComponent<aq::ui::UIWaveGaugeComponent>()) { mpGlow_ = gauge->glowColor; }
+				}
+			}
+
+			// 魔法の獲得の演出
+			{
+				acquireBand_ = Resolve(FindHandle("AcquireBand"));
+				acquireRing_ = Resolve(FindHandle("AcquireRing"));
+				acquireName_ = Resolve(FindHandle("AcquireName"));
+				acquireSub_  = Resolve(FindHandle("AcquireSub"));
+				acquireIcon_ = Resolve(FindHandle("AcquireIcon"));
+				for (int32_t i = 0; i < ACQUIRE_TRAIL_COUNT; ++i) { acquireTrails_[i] = Resolve(FindHandle("AcquireTrail" + std::to_string(i))); }
+				acquireTimer_.Stop();
+				arriveTimer_.Stop();
+				mpFlashTimer_.Stop();
+				acquireFresh_ = false;
+				for (HudSlot& slot : lastSlots_) { slot = HudSlot(); }
 			}
 
 			// 反応は入りだけ始め、ほかは終わった状態にしておく
@@ -510,6 +600,18 @@ namespace app
 			// JSON では全部が輪の中心にあるので、最初の SetSlots を待たずに並べる(待つ間、番号と「+」が重なって見えるため)。
 			LayoutWheel();
 			LayoutStatus();
+			LayoutAcquire();
+		}
+
+
+		void HudScreen::OnPause()
+		{
+			// 獲得の演出の途中でメニューを開くと、付け替えで飛ぶ先と中身が食い違うので、着いた状態にしておく(11 §18.4)。
+			// 開いている間は動かないので、広がりかけの輪も残さない。
+			FinishAcquire();
+			arriveTimer_.Stop();
+			burstTimer_.Stop();
+			if (shownSelected_ >= 0) { SetSlots(lastSlots_, shownSelected_); }
 		}
 
 
@@ -561,7 +663,7 @@ namespace app
 			tickDt_     = dt;
 
 			enterTimer_.Update(std::min(dt, HUD_ENTER_MAX_DT));
-			for (UiTimer* timer : { &hpHitTimer_, &levelTimer_, &selectTimer_, &castTimer_, &denyTimer_, &burstTimer_, &promptTimer_ }) { timer->Update(dt); }
+			for (UiTimer* timer : { &hpHitTimer_, &levelTimer_, &selectTimer_, &castTimer_, &denyTimer_, &burstTimer_, &promptTimer_, &acquireTimer_, &arriveTimer_, &mpFlashTimer_ }) { timer->Update(dt); }
 			for (UiTimer& timer : readyTimers_) { timer.Update(dt); }
 
 			// 回復: 表示を本当の値へ指数的に近づける(十分近づいたら合わせる)。
@@ -643,6 +745,19 @@ namespace app
 				}
 			}
 
+			// MP の筋: 全回復したときに明るくして戻す
+			if (mpBarFill_) {
+				if (auto* gauge = mpBarFill_->GetComponent<aq::ui::UIWaveGaugeComponent>()) {
+					const float flash = mpFlashTimer_.IsPlaying(MP_FLASH_SECONDS) ? 1.0f - mpFlashTimer_.Rate(MP_FLASH_SECONDS) : 0.0f;
+					gauge->glowColor = {
+						mpGlow_.x + (1.0f - mpGlow_.x) * flash,
+						mpGlow_.y + (1.0f - mpGlow_.y) * flash,
+						mpGlow_.z + (1.0f - mpGlow_.z) * flash,
+						mpGlow_.w * (1.0f + MP_FLASH_GLOW * flash)
+					};
+				}
+			}
+
 			// レベル: 数字が弾んで金から白へ戻り、縦線が伸び縮みする
 			const float level = levelTimer_.Rate(LEVEL_UP_SECONDS);
 			if (levelText_) {
@@ -675,8 +790,7 @@ namespace app
 			if (!slotBurst_) { return; }
 
 			if (auto* image = slotBurst_->GetComponent<aq::ui::UIImageComponent>()) {
-				// 暗い属性色でも輪が見えるよう、少し白へ寄せる
-				image->color = { 0.35f + 0.65f * color.x, 0.35f + 0.65f * color.y, 0.35f + 0.65f * color.z, 1.0f };
+				image->color = color;
 			}
 		}
 
@@ -687,9 +801,157 @@ namespace app
 		}
 
 
+		void HudScreen::FlashMp()
+		{
+			mpFlashTimer_.Start();
+		}
+
+
+		void HudScreen::PlayAcquire(const HudAcquire& acquire)
+		{
+			FinishAcquire();
+
+			acquire_      = acquire;
+			acquireFresh_ = true;
+			acquireTimer_.Start();
+			arriveTimer_.Stop();
+
+			SetIconImage(acquireIcon_, acquire_.iconIndex);
+			for (aq::ui::UIObject* trail : acquireTrails_) { SetIconImage(trail, acquire_.iconIndex); }
+
+			const aq::math::Vector4 bright = MagicIconColor(acquire_.iconIndex);
+			if (acquireRing_) {
+				if (auto* image = acquireRing_->GetComponent<aq::ui::UIImageComponent>()) { image->color = bright; }
+			}
+			if (acquireName_) {
+				if (auto* text = acquireName_->GetComponent<aq::ui::UITextComponent>()) {
+					text->content = acquire_.name;
+					text->color   = bright;
+				}
+			}
+			if (acquireSub_) {
+				if (auto* text = acquireSub_->GetComponent<aq::ui::UITextComponent>()) {
+					text->content = (acquire_.slot >= 0) ? "魔法を習得" : "スロットがいっぱい  魔法メニューでセット";
+				}
+			}
+		}
+
+
+		bool HudScreen::IsAcquireFlying() const
+		{
+			return acquire_.slot >= 0 && acquireTimer_.IsPlaying(ACQUIRE_FLY_START + ACQUIRE_FLY_SECONDS);
+		}
+
+
+		void HudScreen::FinishAcquire()
+		{
+			if (acquireTimer_.GetTime() < 0.0f) { return; }
+
+			acquireTimer_.Stop();
+			if (acquire_.slot >= 0 && acquire_.slot < HUD_SLOT_COUNT) {
+				arriveSlot_ = acquire_.slot;
+				arriveTimer_.Start();
+				StartBurst(acquire_.slot, MagicIconColor(acquire_.iconIndex), ARRIVE_BURST_SCALE, ARRIVE_BURST_SECONDS, 1.0f);
+			}
+		}
+
+
+		void HudScreen::LayoutAcquire()
+		{
+			const float time    = acquireTimer_.GetTime();
+			const bool  hasSlot = (acquire_.slot >= 0 && acquire_.slot < HUD_SLOT_COUNT);
+			const float outAt   = hasSlot ? ACQUIRE_FLY_START : ACQUIRE_FULL_HOLD;
+
+			// 終わったら全部隠す(空きが無いときは、消えきったら終わり)
+			if (time >= 0.0f && !hasSlot && time >= outAt + ACQUIRE_OUT_SECONDS) { acquireTimer_.Stop(); }
+			const bool shown = (acquireTimer_.GetTime() >= 0.0f);
+			for (aq::ui::UIObject* object : { acquireBand_, acquireRing_, acquireName_, acquireSub_, acquireIcon_ }) { SetObjectActive(object, shown); }
+			for (aq::ui::UIObject* trail : acquireTrails_) { SetObjectActive(trail, false); }
+			if (!shown) { return; }
+
+			const float out = 1.0f - EaseIn(acquireTimer_.Rate(ACQUIRE_OUT_SECONDS, outAt));
+
+			// 帯: 中央から左右へ広がる
+			{
+				const float rate = EaseOut(acquireTimer_.Rate(ACQUIRE_BAND_SECONDS));
+				if (acquireBand_) {
+					if (auto* transform = acquireBand_->GetComponent<aq::ui::UITransformComponent>()) {
+						transform->localScale.x = ACQUIRE_BAND_FROM + (1.0f - ACQUIRE_BAND_FROM) * rate;
+						transform->alpha        = ACQUIRE_BAND_ALPHA * rate * out;
+					}
+				}
+			}
+
+			// アイコンから広がる輪
+			{
+				const float t    = acquireTimer_.Rate(ACQUIRE_RING_SECONDS, ACQUIRE_RING_DELAY);
+				const float size = ACQUIRE_ICON_SIZE * (ACQUIRE_RING_FROM + (ACQUIRE_RING_TO - ACQUIRE_RING_FROM) * EaseOut(t));
+				PlaceSquare(acquireRing_, 0.0f, ACQUIRE_ICON_Y, size);
+				SetObjectAlpha(acquireRing_, (t > 0.0f) ? (1.0f - t) : 0.0f);
+			}
+
+			// 名前と 2 行目: 少しずつ遅れて、右から滑り込む
+			{
+				aq::ui::UIObject* texts[2]  = { acquireName_, acquireSub_ };
+				const float       delays[2] = { ACQUIRE_NAME_DELAY, ACQUIRE_SUB_DELAY };
+				for (int32_t i = 0; i < 2; ++i) {
+					if (!texts[i]) { continue; }
+					if (auto* transform = texts[i]->GetComponent<aq::ui::UITransformComponent>()) {
+						const float rate = EaseOut(acquireTimer_.Rate(ACQUIRE_TEXT_SECONDS, delays[i]));
+						transform->localPosition.x = ACQUIRE_TEXT_SLIDE * (1.0f - rate);
+						transform->alpha           = rate * out;
+					}
+				}
+			}
+
+			// アイコン: 弾んで出て、ゆっくり大きくなり、弧を描いてスロットへ縮みながら飛ぶ
+			const auto place = [&](aq::ui::UIObject* object, const float at, const float alpha)
+				{
+					const float in    = std::clamp(at / ACQUIRE_ICON_SECONDS, 0.0f, 1.0f);
+					const float drift = 1.0f + ACQUIRE_ICON_DRIFT * std::clamp(at / ACQUIRE_FLY_START, 0.0f, 1.0f);
+					const float show  = ACQUIRE_ICON_SIZE * (ACQUIRE_ICON_FROM + (1.0f - ACQUIRE_ICON_FROM) * EaseOutBack(in)) * drift;
+					float x    = 0.0f;
+					float y    = ACQUIRE_ICON_Y;
+					float size = show;
+					if (hasSlot && at > ACQUIRE_FLY_START) {
+						// 動き出しはゆっくり、着くときは速いまま入る(着いた反応が効くように)
+						const float t = std::clamp((at - ACQUIRE_FLY_START) / ACQUIRE_FLY_SECONDS, 0.0f, 1.0f);
+						const float e = t * t * (1.6f - 0.6f * t);
+						const aq::math::Vector2 goal = slotPositions_[acquire_.slot];
+						x    = goal.x * e;
+						y    = ACQUIRE_ICON_Y + (goal.y - ACQUIRE_ICON_Y) * e - ACQUIRE_FLY_ARC * 4.0f * e * (1.0f - e);
+						size = show + (slotSizes_[acquire_.slot] * WHEEL_ICON_RATE - show) * e;
+					}
+					PlaceSquare(object, x, y, size);
+					SetObjectAlpha(object, alpha);
+				};
+			const float appear = EaseOut(time / 0.12f);
+			place(acquireIcon_, time, hasSlot ? appear : appear * out);
+
+			if (hasSlot && time > ACQUIRE_FLY_START) {
+				for (int32_t i = 0; i < ACQUIRE_TRAIL_COUNT; ++i) {
+					SetObjectActive(acquireTrails_[i], true);
+					const float fade = 1.0f - static_cast<float>(i) / static_cast<float>(ACQUIRE_TRAIL_COUNT);
+					place(acquireTrails_[i], time - ACQUIRE_TRAIL_STEP * static_cast<float>(i + 1), ACQUIRE_TRAIL_ALPHA * fade);
+				}
+			}
+		}
+
+
 		void HudScreen::SetSlots(const HudSlot* slots, const int32_t selectedSlot)
 		{
 			if (slots == nullptr) { return; }
+
+			// 獲得の演出: 着いたか、待たずに使い始めた(撃った・自分で切り替えた)ら、着いた状態にする。
+			if (acquire_.slot >= 0 && acquireTimer_.GetTime() >= 0.0f) {
+				const bool switched = (!acquireFresh_ && selectedSlot != shownSelected_);
+				const bool used     = (acquire_.slot < HUD_SLOT_COUNT && slots[acquire_.slot].cooldown > 0.0f);
+				if (switched || used || !IsAcquireFlying()) { FinishAcquire(); }
+			}
+			acquireFresh_ = false;
+			if (slots != lastSlots_) {
+				for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) { lastSlots_[i] = slots[i]; }
+			}
 
 			// 回る先: 最初は合わせる。1 つ先へ進んだら +1、1 つ戻ったら -1(3 つなので、どの選び方でも近い向きへ 120 度回る)。
 			if (selectedSlot >= 0 && selectedSlot < HUD_SLOT_COUNT && selectedSlot != shownSelected_) {
@@ -709,7 +971,9 @@ namespace app
 			}
 
 			for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
-				const HudSlot& slot     = slots[i];
+				// 飛んでいる間は、入る先を空に見せる(魔法そのものはもう使える)。
+				static const HudSlot EMPTY_SLOT;
+				const HudSlot& slot     = (IsAcquireFlying() && i == acquire_.slot) ? EMPTY_SLOT : slots[i];
 				const bool     selected = (i == selectedSlot);
 				const bool     cooling  = slot.hasMagic && slot.cooldown > 0.0f;
 
@@ -719,12 +983,12 @@ namespace app
 					if (slot.cooldown > prevSlotCooldowns_[i]) {
 						castSlot_ = i;
 						castTimer_.Start();
-						StartBurst(i, slot.color, BURST_CAST_SCALE, BURST_CAST_SECONDS, BURST_CAST_ALPHA);
+						StartBurst(i, MagicIconColor(slot.iconIndex), BURST_CAST_SCALE, BURST_CAST_SECONDS, BURST_CAST_ALPHA);
 					} else if (prevSlotCooldowns_[i] > 0.0f && slot.cooldown <= 0.0f) {
 						readyTimers_[i].Start();
 						// 撃った輪が広がっている間は、そちらを残す
 						if (!burstTimer_.IsPlaying(burstSeconds_)) {
-							StartBurst(i, slot.color, BURST_READY_SCALE, BURST_READY_SECONDS, BURST_READY_ALPHA);
+							StartBurst(i, MagicIconColor(slot.iconIndex), BURST_READY_SCALE, BURST_READY_SECONDS, BURST_READY_ALPHA);
 						}
 					}
 				}
@@ -799,6 +1063,7 @@ namespace app
 			}
 
 			LayoutWheel();
+			LayoutAcquire();
 		}
 
 
@@ -851,11 +1116,14 @@ namespace app
 
 				// 反応: 切り替えと待ちの終わりは弾み、撃つと沈み、撃てないと横に揺れる
 				float pop = 1.0f + SLOT_READY_POP * Pulse(readyTimers_[i].Rate(SLOT_READY_SECONDS));
+				if (i == arriveSlot_) { pop += ARRIVE_POP * Pulse(arriveTimer_.Rate(ARRIVE_SECONDS)); }
 				if (i == castSlot_) { pop -= SLOT_CAST_PRESS * Pulse(castTimer_.Rate(SLOT_CAST_SECONDS)); }
 				if (i == shownSelected_) {
 					pop += SLOT_SELECT_POP * Pulse(selectTimer_.Rate(SLOT_SELECT_SECONDS, SLOT_SELECT_DELAY));
 					x   += SLOT_DENY_SHIFT * Shake(denyTimer_.Rate(SLOT_DENY_SECONDS), SLOT_DENY_CYCLES);
 				}
+				slotPositions_[i] = { x, y };
+				slotSizes_[i]     = size;
 				size *= pop;
 				if (i == shownSelected_) {
 					selectedX    = x;
@@ -1099,13 +1367,6 @@ namespace app
 
 		namespace
 		{
-			/** 要素の表示を切り替える */
-			void SetObjectActive(aq::ui::UIObject* object, const bool active)
-			{
-				if (!object) { return; }
-				if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) { transform->active = active; }
-			}
-
 			/** 枠(nineSlice)の色を書く */
 			void SetFrameColor(aq::ui::UIObject* object, const aq::math::Vector4& color)
 			{
@@ -1120,11 +1381,7 @@ namespace app
 				SetObjectActive(object, show);
 				if (!show) { shown = -1; return; }
 				if (shown == iconIndex || !object) { return; }
-				if (auto* image = object->GetComponent<aq::ui::UIImageComponent>()) {
-					const float w = 1.0f / static_cast<float>(ICON_ATLAS_COLS);
-					const float h = 1.0f / static_cast<float>(ICON_ATLAS_ROWS);
-					image->uvRect = { w * static_cast<float>(iconIndex % ICON_ATLAS_COLS), h * static_cast<float>(iconIndex / ICON_ATLAS_COLS), w, h };
-				}
+				SetIconImage(object, iconIndex);
 				shown = iconIndex;
 			}
 

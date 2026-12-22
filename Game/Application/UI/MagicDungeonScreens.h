@@ -155,10 +155,24 @@ namespace app
 
 
 		/**
+		 * HUD に渡す、新しく手に入れた魔法(11 §18.4)
+		 */
+		struct HudAcquire
+		{
+			std::string       name;                                    // 魔法名
+			int32_t           iconIndex = -1;                          // アイコンのアトラスの番号
+			int32_t           slot      = -1;                          // 入ったスロット(0〜2)。空きが無ければ -1
+		};
+
+
+		/**
 		 * 魔法の id からアイコンのアトラス(md_icons.png。3 列 × 2 行)の番号を引く。知らない id は -1
 		 * (並びは Tools/GenerateMagicIcons.py と同じ。11 §11)
 		 */
 		int32_t MagicIconIndex(const std::string& magicId);
+
+		/** アイコンに合う明るい色(絵の光の色を白へ寄せたもの。名前や広がる輪に使う)。範囲の外は白 */
+		aq::math::Vector4 MagicIconColor(const int32_t iconIndex);
 
 
 
@@ -173,6 +187,7 @@ namespace app
 		 * 魔法ホイールの WheelRing(スロットを結ぶ輪)・SlotGlow(選択中の後ろの光)・SlotBurst(反応で広がる輪)・WheelMarker(選択中を指す山形)、
 		 * スロット i(0〜2)ごとに SlotFrame{i}(選んでいない丸。属性色を掛ける)・SlotFrameSel{i}(選択中の丸)・SlotIcon{i}・SlotEmpty{i}・
 		 * SlotKey{i}(キーボードの番号)・SlotDim{i}(再使用待ちの暗幕)・SlotCool{i}(残り秒数)、ActGlyph / ActKeycap / ActKeyText / ActLabel(宝箱・階段の頭上の操作ガイド。11 §14)、
+		 * AcquireBand / AcquireRing / AcquireName / AcquireSub / AcquireTrail0〜9 / AcquireIcon(魔法の獲得の演出。11 §18.4)、
 		 * Notice0〜Notice2、Float0〜Float15、ChestGaugeBack・ChestGauge(宝箱の長押しの円形ゲージ。下地と進み。10 §2.3)
 		 */
 		class HudScreen : public aq::ui::UIScreen
@@ -265,6 +280,31 @@ namespace app
 
 			bool promptShown_ = false;   // 頭上の操作ガイドを出している
 
+			/** LayoutWheel が最後に置いたスロットの位置と大きさ(獲得のアイコンが飛ぶ先) */
+			aq::math::Vector2 slotPositions_[HUD_SLOT_COUNT] = {};
+			float             slotSizes_[HUD_SLOT_COUNT]     = {};
+
+			/** 最後に受け取ったスロット(止まる前に並べ直すのに使う) */
+			HudSlot lastSlots_[HUD_SLOT_COUNT];
+
+			/** 魔法の獲得の演出(11 §18.4) */
+			static constexpr int32_t ACQUIRE_TRAIL_COUNT = 10;
+			aq::ui::UIObject* acquireBand_ = nullptr;
+			aq::ui::UIObject* acquireRing_ = nullptr;
+			aq::ui::UIObject* acquireName_ = nullptr;
+			aq::ui::UIObject* acquireSub_  = nullptr;
+			aq::ui::UIObject* acquireIcon_ = nullptr;
+			aq::ui::UIObject* acquireTrails_[ACQUIRE_TRAIL_COUNT] = {};   // 飛ぶアイコンの残像
+			HudAcquire        acquire_;
+			UiTimer           acquireTimer_;          // 演出の時間(終わったら Stop)
+			UiTimer           arriveTimer_;           // スロットに着いてからの弾み
+			int32_t           arriveSlot_   = 0;
+			bool              acquireFresh_ = false;  // 始めたフレーム(最初の魔法で選択が自動で動くのを、切り替えに数えない)
+
+			/** MP ゲージの光(持っていた魔法で全回復したとき)と、筋の元の色 */
+			UiTimer           mpFlashTimer_;
+			aq::math::Vector4 mpGlow_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+
 			/** 波ゲージの時間 [秒](Tick で進める。3 本に同じ値を書く) */
 			float gaugeTime_ = 0.0f;
 
@@ -326,6 +366,9 @@ namespace app
 		public:
 			void OnEnter() override;
 
+			/** 上に画面が開いた。途中の演出を終わらせて、落ち着いた表示にしておく(開いている間 Tick は呼ばれない) */
+			void OnPause() override;
+
 		private:
 			/**
 			 * 魔法ホイールの丸・アイコン・番号・暗幕・秒数と輪・光・三角を、今の回り具合(wheel_)で置く(11 §15)。
@@ -335,6 +378,15 @@ namespace app
 
 			/** 左上の表示(レベル・ゲージ)を、入りの滑り込みと揺れを足して置く */
 			void LayoutStatus();
+
+			/** 魔法の獲得の演出の要素を、今の時間で置く。飛ぶ先は LayoutWheel が置いたスロット */
+			void LayoutAcquire();
+
+			/** 演出中で、入る先のスロットをまだ空に見せているか */
+			bool IsAcquireFlying() const;
+
+			/** 演出を到着まで飛ばす(演出中でなければ何もしない) */
+			void FinishAcquire();
 
 			/** スロットから輪を広げる。scale は消えるときの大きさ(丸の直径に対する倍率) */
 			void StartBurst(const int32_t slot, const aq::math::Vector4& color, const float scale, const float seconds, const float alpha);
@@ -361,6 +413,15 @@ namespace app
 			 * 空は「+」(SlotEmpty)。再使用待ちの間は暗くし残り秒数(小数 1 桁)を重ねる。MP が足りない魔法はアイコンを灰色にし、丸の輪を沈める(選択中は赤くする。11 §11.3)
 			 */
 			void SetSlots(const HudSlot* slots, const int32_t selectedSlot);
+
+			/**
+			 * 新しい魔法を手に入れた。画面の上でアイコンと名前を見せ、入ったスロットへ飛ばす(空きが無ければその場で消す)。
+			 * SetSlots より前に呼ぶ。前の演出が残っていれば、到着まで飛ばしてから始める
+			 */
+			void PlayAcquire(const HudAcquire& acquire);
+
+			/** MP が全回復した。MP ゲージの筋を一瞬明るくする */
+			void FlashMp();
 
 			/** 魔法を撃てなかった。選択中のスロットを横に揺らす(11 §18.3) */
 			void ShakeSlot();

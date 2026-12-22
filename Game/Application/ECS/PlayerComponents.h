@@ -199,8 +199,10 @@ namespace app
 			/** 通知の種類(11 §18.4)。文字のほかに HUD が反応を出すもの */
 			enum class NotificationKind : uint8_t
 			{
-				None,         // 文字だけ
-				CastFailed,   // 魔法を撃てなかった(MP 不足・魔法なし)。選択中のスロットが揺れる
+				None,            // 文字だけ
+				CastFailed,      // 魔法を撃てなかった(MP 不足・魔法なし)。選択中のスロットが揺れる
+				MagicAcquired,   // 新しい魔法を手に入れた。通知欄ではなく獲得の演出で出す(magicIndex と slot を使う)
+				MpRestored,      // 持っていた魔法で MP が全回復した。MP ゲージが光る
 			};
 
 
@@ -211,6 +213,10 @@ namespace app
 				char text[NOTIFICATION_TEXT_SIZE] = {};
 
 				NotificationKind kind = NotificationKind::None;
+
+				/** MagicAcquired の魔法(MagicTable の添字)と、入ったスロット(0〜2。空きが無ければ -1) */
+				int8_t magicIndex = -1;
+				int8_t slot       = -1;
 			};
 
 
@@ -242,7 +248,7 @@ namespace app
 				 * 通知を積む(System 側)。リングが埋まっていたら積まずに false(読む側の位置は書かない)。
 				 * 長すぎる文字列は、UTF-8 の文字の途中で切らないように詰める。
 				 */
-				bool Push(const char* text, const NotificationKind kind = NotificationKind::None)
+				bool Push(const char* text, const NotificationKind kind = NotificationKind::None, const int32_t magicIndex = -1, const int32_t magicSlot = -1)
 				{
 					if (text == nullptr) { return false; }
 					if (writeCount - readCount >= NOTIFICATION_RING_COUNT) { return false; }
@@ -258,6 +264,8 @@ namespace app
 					std::memcpy(slot.text, text, length);
 					slot.text[length] = '\0';
 					slot.kind         = kind;
+					slot.magicIndex   = static_cast<int8_t>(magicIndex);
+					slot.slot         = static_cast<int8_t>(magicSlot);
 					++writeCount;
 					return true;
 				}

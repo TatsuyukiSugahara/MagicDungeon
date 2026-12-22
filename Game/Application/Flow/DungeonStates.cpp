@@ -637,6 +637,9 @@ namespace app
 			flow.SetGameplayPaused(false);
 			noticeCount_       = 0;
 			castDenied_        = false;
+			mpRestored_        = false;
+			acquiredMagic_     = -1;
+			acquiredSlot_      = -1;
 			elapsed_           = 0.0f;
 			menuOpen_          = false;
 			menuFocus_         = MAGIC_MENU_FOCUS_SLOTS;
@@ -678,6 +681,15 @@ namespace app
 			while (const ecs::Notification* item = notification->Front()) {
 				const bool castFailed = (item->kind == ecs::NotificationKind::CastFailed);
 				if (castFailed) { castDenied_ = true; }
+				if (item->kind == ecs::NotificationKind::MpRestored) { mpRestored_ = true; }
+
+				// 新しい魔法は通知欄に出さず、獲得の演出で出す(11 §18.4)。
+				if (item->kind == ecs::NotificationKind::MagicAcquired) {
+					acquiredMagic_ = item->magicIndex;
+					acquiredSlot_  = item->slot;
+					notification->Pop();
+					continue;
+				}
 
 				// 撃てない通知は連打で同じ行が並ぶので、一番下が同じ文なら足さずに残り時間だけ延ばす。
 				if (castFailed && noticeCount_ > 0 && notices_[noticeCount_ - 1].text == item->text) {
@@ -843,6 +855,21 @@ namespace app
 					if (castDenied_) {
 						hud->ShakeSlot();
 						castDenied_ = false;
+					}
+					if (mpRestored_) {
+						hud->FlashMp();
+						mpRestored_ = false;
+					}
+					// スロットの表示を更新する前に始める(先に更新すると、飛ぶ前のアイコンが 1 フレーム出る)。
+					if (acquiredMagic_ >= 0 && session->magicTable
+					    && acquiredMagic_ < static_cast<int32_t>(session->magicTable->magics.size())) {
+						const MagicDef& def = session->magicTable->magics[static_cast<uint32_t>(acquiredMagic_)];
+						HudAcquire acquire;
+						acquire.name      = def.name;
+						acquire.iconIndex = MagicIconIndex(def.id);
+						acquire.slot      = acquiredSlot_;
+						hud->PlayAcquire(acquire);
+						acquiredMagic_ = -1;
 					}
 					UpdateHud(*hud, *session, paused, paused ? 0.0f : dt);
 					hud->SetNotifications(notices_, noticeCount_);

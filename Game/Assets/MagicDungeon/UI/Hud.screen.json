@@ -436,6 +436,127 @@
             }
         },
         {
+            "name": "AcquireBand",
+            "components": {
+                "transform": { "active": false, "position": [0, -214, 0], "sizeDelta": [1100, 300] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_title_press_bg.png", "color": [1, 1, 1, 1] }
+            }
+        },
+        {
+            "name": "AcquireRing",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_burst_ring.png", "color": [1, 1, 1, 1] }
+            }
+        },
+        {
+            "name": "AcquireName",
+            "components": {
+                "transform": { "active": false, "position": [0, -160, 0], "sizeDelta": [900, 60] },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 42,
+                    "letterSpacing": 0.08,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [1, 1, 1, 1]
+                }
+            }
+        },
+        {
+            "name": "AcquireSub",
+            "components": {
+                "transform": { "active": false, "position": [0, -118, 0], "sizeDelta": [900, 36] },
+                "text": {
+                    "content": "",
+                    "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
+                    "fontSize": 22,
+                    "letterSpacing": 0.2,
+                    "alignH": "Center",
+                    "alignV": "Middle",
+                    "color": [0.86, 0.82, 0.74, 1]
+                }
+            }
+        },
+        {
+            "name": "AcquireTrail9",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+            }
+        },
+        {
+            "name": "AcquireTrail8",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+            }
+        },
+        {
+            "name": "AcquireTrail7",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+            }
+        },
+        {
+            "name": "AcquireTrail6",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+            }
+        },
+        {
+            "name": "AcquireTrail5",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+            }
+        },
+        {
+            "name": "AcquireTrail4",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+            }
+        },
+        {
+            "name": "AcquireTrail3",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+            }
+        },
+        {
+            "name": "AcquireTrail2",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+            }
+        },
+        {
+            "name": "AcquireTrail1",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+            }
+        },
+        {
+            "name": "AcquireTrail0",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+            }
+        },
+        {
+            "name": "AcquireIcon",
+            "components": {
+                "transform": { "active": false, "position": [0, -262, 0], "sizeDelta": [132, 132] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_icons.png", "color": [1, 1, 1, 1], "uvRect": [0.0, 0.0, 0.33333334, 0.5] }
+            }
+        },
+        {
             "name": "Notice0",
             "components": {
                 "transform": { "active": false, "position": [-480, -60, 0], "sizeDelta": [900, 50] },

@@ -44,7 +44,7 @@ namespace app
 
 				/**
 				 * 宝箱を開けて中身の魔法を渡す(01 §4.2)。割り当ては rules::AcquireMagic だけが決める。
-				 * 持っていた魔法なら MP を全回復する(U-02)。通知の文言は 04 §2(魔法メニューのキーは 11 §5 の「[Tab]」)。
+				 * 持っていた魔法なら MP を全回復する(U-02)。新しい魔法は獲得の演出(11 §18.4)、持っていた魔法は通知(04 §2)で知らせる。
 				 * 開けたら true(すでに開いていた・宝箱が無いときは false)。
 				 */
 				bool OpenChest(const aq::ecs::EntityHandle& chestHandle, const MagicTable& magicTable,
@@ -64,25 +64,29 @@ namespace app
 
 					const rules::AcquireOutcome outcome = rules::AcquireMagic(inventory, magicIndex);
 
-					char text[NOTIFICATION_TEXT_SIZE];
+					// 新しい魔法は HUD の獲得の演出で出す(文言も HUD が持つ。11 §18.4)。持っていた魔法は通知欄に出す。
+					char             text[NOTIFICATION_TEXT_SIZE];
+					NotificationKind kind = NotificationKind::None;
 					text[0] = '\0';
 					switch (outcome.result) {
 					case rules::AcquireResult::SlotAssigned:
-						std::snprintf(text, sizeof(text), "%s を スロット%d に セットした", def.name.c_str(), outcome.slot + 1);
-						break;
 					case rules::AcquireResult::ListOnly:
-						std::snprintf(text, sizeof(text), "%s を 手に入れた / スロットがいっぱい [Tab]で魔法メニュー", def.name.c_str());
+						std::snprintf(text, sizeof(text), "%s", def.name.c_str());
+						kind = NotificationKind::MagicAcquired;
 						break;
 					case rules::AcquireResult::AlreadyOwned:
 						stats.mp           = stats.maxMp;
 						stats.mpRegenCarry = 0.0f;
 						std::snprintf(text, sizeof(text), "%s の力で MP が回復した", def.name.c_str());
+						kind = NotificationKind::MpRestored;
 						break;
 					default:
 						break;
 					}
 					if (notification != nullptr && text[0] != '\0') {
-						notification->Push(text);
+						if (!notification->Push(text, kind, magicIndex, outcome.slot)) {
+							aq::StartupMark("[md] notification: ring is full");
+						}
 					}
 
 					// 自動確認用。書式は固定(05)。slot は人間向けの番号で、スロットに入らなかったときは 0。
