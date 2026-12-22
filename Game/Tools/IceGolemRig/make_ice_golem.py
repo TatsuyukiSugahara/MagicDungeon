@@ -728,7 +728,12 @@ def verify(arm, mesh, acts):
 
 
 def export(arm, mesh):
-    bpy.context.scene.frame_set(1)
+    # エンジンは、FBX の節の静止の姿勢をバインドポーズとして使う(Resource.cpp の inverseBindPose)。
+    # アニメの姿勢のまま書き出すと、ゲームで全部のアニメがその分ずれるので、初期姿勢に戻してから書く
+    arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.matrix_basis.identity()
+    bpy.context.view_layer.update()
     bpy.ops.object.select_all(action='DESELECT')
     arm.select_set(True)
     mesh.select_set(True)
@@ -740,6 +745,22 @@ def export(arm, mesh):
                              apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Z', axis_up='Y',
                              mesh_smooth_type='FACE', path_mode='STRIP')
     print("[golem] exported %s" % DST)
+
+
+def check_bind():
+    """書き出した FBX を読み直し、骨の静止の姿勢が初期姿勢(スキンのバインド)と同じことを確かめる。最後に呼ぶ(シーンを空にする)"""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=DST, use_anim=False)
+    arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    worst_deg = worst_move = 0.0
+    for pb in arm.pose.bones:
+        d = pb.bone.matrix_local.inverted() @ pb.matrix
+        deg = math.degrees(d.to_quaternion().angle)
+        worst_deg = max(worst_deg, min(deg, 360.0 - deg))
+        worst_move = max(worst_move, d.translation.length)
+    print("[golem] bind bones=%d rot=%.3f move=%.5f" % (len(arm.pose.bones), worst_deg, worst_move))
+    if worst_deg > 0.1 or worst_move > 0.001:
+        raise RuntimeError("FBX の静止の姿勢が初期姿勢ではありません")
 
 
 # ---- 確かめ用の絵 --------------------------------------------------------------------------------------
@@ -798,6 +819,7 @@ def main():
     export(arm, mesh)
     if out:
         preview(out, mesh, arm, acts, g, em, tex)
+    check_bind()
 
 
 if __name__ == "__main__":
