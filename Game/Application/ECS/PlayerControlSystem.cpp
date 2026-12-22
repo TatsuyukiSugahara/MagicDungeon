@@ -298,7 +298,7 @@ namespace app
 				aq::ecs::ForeachActive<PlayerComponent, PlayerInputComponent, MoverComponent, PlayerStatsComponent, AttackIntentComponent,
 				                       MagicInventoryComponent, NotificationComponent, DodgeComponent, aq::ecs::TransformComponent,
 				                       aq::ecs::SkeletalMeshComponent>(
-					[&](const aq::ecs::Entity&, PlayerComponent* player, PlayerInputComponent* playerInput, MoverComponent* mover,
+					[&](const aq::ecs::Entity& entity, PlayerComponent* player, PlayerInputComponent* playerInput, MoverComponent* mover,
 					    PlayerStatsComponent* stats, AttackIntentComponent* intent, MagicInventoryComponent* magicInventory,
 					    NotificationComponent* notification, DodgeComponent* dodge, aq::ecs::TransformComponent* transform,
 					    aq::ecs::SkeletalMeshComponent* skeletalMesh)
@@ -348,6 +348,10 @@ namespace app
 								dodge->castBuffer        = 0.0f;
 								dodge->animRequested     = true;
 								playerInput->dodgeBuffer = 0.0f;
+
+								// 残像。主人公に付いて動き、進む向きの後ろへ流れる。
+								RequestFx(dodgeDef.fx.step, FxKind::Dodge, "Dodge", aq::math::Vector3(transform->position.x, 0.0f, transform->position.z),
+								          std::atan2(dodge->dirX, dodge->dirZ), entity.GetHandle(), false, true);
 
 								// 自動確認用。書式は固定(05)。
 								aq::StartupMarkf("[md] dodge: start dir=(%.2f,%.2f) back=%d pos=(%.3f,%.3f)",

@@ -44,6 +44,7 @@ namespace app
 				EnemyWindup,  // 敵: 攻撃の予備動作(ownerMustWindup で持ち主が予備動作の間だけ出す)
 				EnemyAttack,  // 敵: 攻撃の当たり
 				MeleeSwing,   // 近接攻撃の振り
+				Dodge,        // 回避の残像(主人公に付いて動く。12 §3)
 			};
 
 
@@ -147,11 +148,14 @@ namespace app
 				/** ログ用の名前(魔法の ID・敵の ID。`[md] fx:` の src= に出す)。終端必須 */
 				char label[24] = {};
 
-				/** 持ち主(敵など)。無効なハンドルなら持ち主なし。ownerMustWindup が true のときだけ見る */
+				/** 持ち主(敵など)。無効なハンドルなら持ち主なし。ownerMustWindup か followOwner が true のときだけ見る */
 				aq::ecs::EntityHandle owner;
 
 				/** true なら、持ち主が無効になる・予備動作(EnemyState::Windup)でなくなったときに EffectSystem が破棄する(08 §2.3) */
 				bool ownerMustWindup = false;
+
+				/** true なら、EffectSystem が毎フレーム持ち主の足元(XZ)へ動かす(12 §3) */
+				bool followOwner = false;
 
 				/** 粒子が初めて 1 以上になったときのログを出したか */
 				bool aliveLogged = false;

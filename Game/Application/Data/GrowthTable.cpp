@@ -146,11 +146,18 @@ namespace app
 			{
 				const JsonValue& dodge = root["dodge"];
 				if (!dodge.IsObject()) { return Fail(path, "dodge", "オブジェクトではありません", error); }
-				if (!CheckKeys(dodge, { "distance", "duration", "invincible", "cooldown" }, path, "dodge.", error)) { return false; }
+				if (!CheckKeys(dodge, { "distance", "duration", "invincible", "cooldown", "fx" }, path, "dodge.", error)) { return false; }
 				if (dodge.Contains("distance")   && !ReadNumber(dodge, "distance", path, "dodge.", t.dodge.distance, error)) { return false; }
 				if (dodge.Contains("duration")   && !ReadNumber(dodge, "duration", path, "dodge.", t.dodge.duration, error)) { return false; }
 				if (dodge.Contains("invincible") && !ReadNumber(dodge, "invincible", path, "dodge.", t.dodge.invincible, error)) { return false; }
 				if (dodge.Contains("cooldown")   && !ReadNumber(dodge, "cooldown", path, "dodge.", t.dodge.cooldown, error)) { return false; }
+				if (dodge.Contains("fx"))
+				{
+					const JsonValue& fx = dodge["fx"];
+					if (!fx.IsObject()) { return Fail(path, "dodge.fx", "オブジェクトではありません", error); }
+					if (!CheckKeys(fx, { "step" }, path, "dodge.fx.", error)) { return false; }
+					if (fx.Contains("step") && !ReadFxDef(fx, "step", true, path, "dodge.fx.", t.dodge.fx.step, error)) { return false; }
+				}
 				if (!(t.dodge.distance > 0.0f)) { return Fail(path, "dodge.distance", "0 より大きい数値ではありません", error); }
 				if (!(t.dodge.duration > 0.0f)) { return Fail(path, "dodge.duration", "0 より大きい数値ではありません", error); }
 				if (!(t.dodge.invincible >= 0.0f && t.dodge.invincible <= t.dodge.duration)) { return Fail(path, "dodge.invincible", "0 以上で duration 以下ではありません", error); }

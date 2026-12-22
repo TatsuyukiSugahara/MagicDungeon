@@ -60,6 +60,17 @@ namespace app
 						});
 				}
 
+				// 1b. 持ち主に付いて動く演出(12 §3)。出し終わった粒はワールドに残るので、尾になる。
+				aq::ecs::Foreach<EffectComponent, aq::ecs::TransformComponent>(
+					[&context](const aq::ecs::Entity&, EffectComponent* effect, aq::ecs::TransformComponent* transform)
+					{
+						if (!effect->followOwner || !context.IsValid(effect->owner)) { return; }
+						const auto* owner = context.GetComponent<aq::ecs::TransformComponent>(effect->owner);
+						if (owner == nullptr) { return; }
+						transform->position.x = owner->position.x;
+						transform->position.z = owner->position.z;
+					});
+
 				// 2. パーティクル: ゲームが動いていない間は止める(粒子の更新も新規放出も止まる。弾の位置に塊ができない)。
 				int32_t emitterCount = 0;
 				aq::ecs::Foreach<aq::ecs::ParticleEmitterComponent>([&](const aq::ecs::Entity&, aq::ecs::ParticleEmitterComponent* emitter)

@@ -23,10 +23,12 @@ namespace app
 			 * fx が指定なし(IsSet が false)なら何もしない。
 			 * label はログ用の名前(魔法の ID・敵の ID。23 文字までコピーする)。
 			 * owner / ownerMustWindup: 持ち主が予備動作でなくなったら EffectSystem が破棄する(08 §2.3)。
+			 * followOwner: 毎フレーム、持ち主の足元(XZ)へ動かす(12 §3)
 			 * @return 積んだら true
 			 */
 			bool RequestFx(const FxDef& fx, const FxKind kind, const char* label, const aq::math::Vector3& position, const float yaw,
-			           const aq::ecs::EntityHandle owner = {}, const bool ownerMustWindup = false);
+			           const aq::ecs::EntityHandle owner = {}, const bool ownerMustWindup = false,
+			               const bool followOwner = false);
 
 
 			/**

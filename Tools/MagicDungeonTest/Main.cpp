@@ -1659,6 +1659,14 @@ static void TestDodge()
 	CHECK(GJFails(With("{ \"cooldown\": -1 }"), "dodge.cooldown"));
 	CHECK(GJFails(With("{ \"distance\": \"far\" }"), "dodge.distance"));
 	CHECK(GJFails(With("{ \"bogus\": 1 }"), "dodge.bogus"));
+	{
+		bool ok = false;
+		const GrowthTable t = LoadGJ(With("{ \"fx\": { \"step\": { \"file\": \"a.particle\", \"lifetime\": 0.9 } } }"), &ok);
+		CHECK(ok && t.dodge.fx.step.IsSet() && Near(t.dodge.fx.step.lifetime, 0.9f));
+	}
+	CHECK(GJFails(With("{ \"fx\": 1 }"), "dodge.fx"));
+	CHECK(GJFails(With("{ \"fx\": { \"step\": { \"file\": \"a\" } } }"), "dodge.fx.step.lifetime"));
+	CHECK(GJFails(With("{ \"fx\": { \"cats\": {} } }"), "dodge.fx.cats"));
 }
 
 

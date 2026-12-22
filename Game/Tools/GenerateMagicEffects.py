@@ -549,6 +549,36 @@ def enemy_attack(enemy, attack, color, attribute):
     ])
 
 
+def dodge_step(dodge):
+    """回避の残像(設計書 12 §3)。主人公に付いて動き、出した粒はワールドに残って尾になる。+Z が進む向き"""
+    span = dodge["duration"] * 0.62          # 出す長さ [秒]。勢いのある間だけ(止まり際まで出すと、体に溜まってうるさい)
+    blue, violet = (0.42, 0.66, 1.0), (0.66, 0.42, 1.0)
+    fade = gradient([(0.0, (1, 1, 1)), (1.0, (0.6, 0.45, 1.0))], [(0.0, 0.0), (0.12, 0.85), (1.0, 0.0)])
+    shrink = {"enabled": True, "size": curve([(0.0, 1.0), (1.0, 0.25)])}
+    back = {"type": "Cone", "angle": 4.0, "radius": 0.26}
+
+    def trail(name, rate, lifetime, speed, size, color, height, shape, renderer=None, gravity=0.0, rotation=(90, 180, 0)):
+        return emitter(name, duration=span, looping=False, simulationSpace="World", maxParticles=int(rate * span) + 8,
+                       localPosition=[0, height, 0], localRotationEuler=list(rotation), gravityModifier=const(gravity),
+                       initial={"lifetime": lifetime, "speed": speed, "size": size, "color": color_value(color)},
+                       emission={"rateOverTime": const(rate)}, shape=shape,
+                       renderer=renderer or {}, colorOverLifetime={"enabled": True, "gradient": fade}, sizeOverLifetime=shrink)
+
+    streak = {"type": "StretchedBillboard", "lengthScale": 9.0, "speedScale": 0.10}
+    return particle("Dodge_Step", [
+        # 体の高さに残る光の筋(裾・腰・肩の 3 段)
+        trail("hem", 150, between(0.16, 0.28), between(1.2, 2.6), between(0.025, 0.05), violet, 0.35, back, streak),
+        trail("waist", 170, between(0.18, 0.32), between(1.0, 2.4), between(0.03, 0.06), blue, 0.80, back, streak),
+        trail("shoulder", 110, between(0.14, 0.24), between(1.2, 2.6), between(0.02, 0.04), violet, 1.15, back, streak),
+        # 通った所に漂う細かい光
+        trail("mote", 130, between(0.35, 0.60), between(0.05, 0.4), between(0.02, 0.045), blue, 0.75, {"type": "Sphere", "radius": 0.38},
+              gravity=-0.08, rotation=(0, 0, 0)),
+        # 蹴り出した足元で、床を後ろへ走る短い筋
+        burst("kick", 14, between(0.14, 0.24), between(2.0, 5.0), between(0.02, 0.04), (0.72, 0.78, 1.0), {"type": "Cone", "angle": 16.0, "radius": 0.14},
+              rotation=[90, 180, 0], local_pos=[0, 0.08, 0], renderer={"type": "StretchedBillboard", "lengthScale": 4.0, "speedScale": 0.05}),
+    ])
+
+
 MELEE_ARC_RATE = 0.95   # 振りの弧の半径(melee.range に対する割合。届く距離の検証 ±20% の内側)
 
 
@@ -780,7 +810,9 @@ def render_all():
                     continue
                 data = recipe(enemy, attack, color, enemy["attribute"])
                 files[fx_stem(fx[kind]) + ".particle"] = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
-    melee = load_json(os.path.join(DATA, "Growth.json"))["melee"]
+    growth = load_json(os.path.join(DATA, "Growth.json"))
+    files["Dodge_Step.particle"] = json.dumps(dodge_step(growth["dodge"]), ensure_ascii=False, indent=1) + "\n"
+    melee = growth["melee"]
     files["Melee_Swing.particle"] = json.dumps(melee_swing(melee), ensure_ascii=False, indent=1) + "\n"
     return files
 
@@ -859,6 +891,7 @@ def check():
     owners += [("%s.attacks[%s]" % (e["id"], a["id"]), a.get("fx")) for e in enemies for a in e.get("attacks", [])]
     melee_fx = (load_json(os.path.join(DATA, "Growth.json")).get("melee") or {}).get("fx")
     owners.append(("Melee", melee_fx))
+    owners.append(("Dodge", load_json(os.path.join(DATA, "Growth.json")).get("dodge", {}).get("fx")))
     for owner_id, fxs in owners:
         for kind, fx in (fxs or {}).items():
             path = os.path.join(GAME, fx["file"].replace("/", os.sep))

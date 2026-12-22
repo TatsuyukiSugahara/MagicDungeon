@@ -35,13 +35,14 @@ namespace app
 				case FxKind::EnemyWindup:  return "enemyWindup";
 				case FxKind::EnemyAttack:  return "enemyAttack";
 				case FxKind::MeleeSwing:   return "meleeSwing";
+				case FxKind::Dodge:        return "dodge";
 				default:            return "?";
 				}
 			}
 
 
 			bool RequestFx(const FxDef& fx, const FxKind kind, const char* label, const aq::math::Vector3& position, const float yaw,
-			               const aq::ecs::EntityHandle owner, const bool ownerMustWindup)
+			               const aq::ecs::EntityHandle owner, const bool ownerMustWindup, const bool followOwner)
 			{
 				if (!fx.IsSet()) { return false; }
 
@@ -70,6 +71,7 @@ namespace app
 						effect->kind            = kind;
 						effect->owner           = owner;
 						effect->ownerMustWindup = ownerMustWindup;
+						effect->followOwner     = followOwner;
 						for (uint32_t i = 0; i < sizeof(effect->label); ++i) { effect->label[i] = labelCopy[i]; }
 						effect->label[sizeof(effect->label) - 1] = '\0';
 					});

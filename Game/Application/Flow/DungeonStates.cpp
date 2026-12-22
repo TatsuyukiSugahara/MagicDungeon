@@ -641,6 +641,7 @@ namespace app
 				}
 			}
 			preloadFx(growth->melee.fx.swing);
+			preloadFx(growth->dodge.fx.step);
 			// 絵のアセット(床・壁・天井・松明・がれき・宝箱・扉・階段。09 §11.2・§11.9)の読み込みも同時に始める。ファイルが無い・読めないときは、待っている間の確認でエラーにする。
 			artLoader_.Start();
 

@@ -46,6 +46,15 @@ namespace app
 
 
 		/**
+		 * 回避のエフェクト(12 §3)。step: 回避の間、主人公に付いて動く残像。省略したら指定なし
+		 */
+		struct DodgeFx
+		{
+			FxDef step;
+		};
+
+
+		/**
 		 * 回避(03 §3 の dodge、12 §2.1)。省略した項目は既定値
 		 */
 		struct DodgeDef
@@ -54,6 +63,7 @@ namespace app
 			float duration   = 0.32f;   // 長さ [秒]
 			float invincible = 0.25f;   // 始めから無敵の間 [秒](duration 以下)
 			float cooldown   = 0.5f;    // 終わってから次の回避までの待ち [秒]
+			DodgeFx fx;                 // エフェクト(省略可)
 		};
 
 
@@ -105,7 +115,7 @@ namespace app
 		 *   level 以外の項目は nextExp / maxHp / maxMp / attack / magic / defense / moveSpeed のどれかで、知らない項目名はエラー
 		 * - melee は必須で range / angle / cooldown すべて。maxHp・radius・melee.range・melee.angle は 0 より大きく、melee.cooldown は 0 以上
 		 * - melee.fx は任意。あれば swing だけ(知らない項目名はエラー)で、file(空でない文字列)と lifetime(0 より大きい数)が必須
-		 * - dodge は任意。あれば distance / duration(0 より大きい)・invincible(0 以上で duration 以下)・cooldown(0 以上)のどれかで、
+		 * - dodge は任意。あれば distance / duration(0 より大きい)・invincible(0 以上で duration 以下)・cooldown(0 以上)・fx(step だけ)のどれかで、
 		 *   書いた項目だけが既定値を置き換える。知らない項目名はエラー
 		 * - 計算結果: Lv1〜maxLevel の StatsAtLevel を作り、どのステータスもレベルが上がって下がることがあればエラー。
 		 *   NextExp が 1 未満になる Lv(1〜maxLevel − 1)があればエラー
