@@ -12,7 +12,7 @@
     -> Assets/MagicDungeon/Sound/Dodge_Just.wav             (48kHz・16bit・ステレオ)
 
 画像は白(RGB = 1)で形は透明度だけ(色は .particle の color)。乱数は種を固定するので、再実行で同じバイト列になる。
-音の長さは Growth.json の dodge.justFreeze に合わせる(敵が動き出す所で、戻る音が鳴る)。
+音の長さは Growth.json の dodge.justFreeze に合わせる(敵が動き出す所で、小さな風切りが鳴る)。
 """
 import json
 import math
@@ -96,50 +96,82 @@ def hand(x, y):
 RATE = 48000
 
 
-def sound(stop):
-    """鋭い鈴(成立)+ 低く沈む音(時間が止まる)+ 秒針 2 つ + 吸い込むような音から、軽い音(時間が戻る)"""
-    n = int(RATE * (stop + 0.55))
-    left, right = [0.0] * n, [0.0] * n
-    rnd = random.Random(12)
+def swish(seed, low, high, sweep, rise, decay, q, gain):
+    """風を切る音。雑音の狭い帯を low から high(Hz)へ sweep 秒で動かす(状態変数フィルタを 2 段)"""
+    rnd = random.Random(seed)
+    st = [0.0] * 4
 
-    def add(start, length, f, pan=0.0):
-        s = int(start * RATE)
-        gl, gr = math.sqrt(0.5 * (1.0 - pan)), math.sqrt(0.5 * (1.0 + pan))
-        for i in range(min(int(length * RATE), n - s)):
-            v = f(i / RATE)
-            left[s + i] += v * gl
-            right[s + i] += v * gr
-
-    # 鈴。整数倍でない倍音で、金属の硬さを出す
-    for freq, gain, decay, pan in ((1568, 0.50, 0.42, -0.2), (2349, 0.42, 0.34, 0.25), (3729, 0.30, 0.22, -0.35), (5274, 0.22, 0.13, 0.4), (7480, 0.12, 0.07, 0.0)):
-        add(0.0, 0.95, lambda t, f=freq, g=gain, d=decay: g * min(1.0, t / 0.0015) * math.exp(-t / d) * math.sin(2.0 * math.pi * f * t + 1.2 * math.exp(-t / 0.03) * math.sin(2.0 * math.pi * f * 1.41 * t)), pan)
-    # 出だしの擦れ(高い雑音だけを残す)
-    prev = [0.0]
-
-    def hiss(t):
+    def f(t):
+        g = math.tan(math.pi * low * (high / low) ** min(1.0, t / sweep) / RATE)
+        k = 1.0 / q
         x = rnd.uniform(-1.0, 1.0)
-        y = x - prev[0]
-        prev[0] = x
-        return 0.28 * y * math.exp(-t / 0.022)
-    add(0.0, 0.12, hiss)
-    # 低く沈む音。190Hz から 48Hz へ
+        for j in (0, 2):
+            v1 = (st[j] + g * (x - st[j + 1])) / (1.0 + g * (g + k))
+            v2 = st[j + 1] + g * v1
+            st[j] = 2.0 * v1 - st[j]
+            st[j + 1] = 2.0 * v2 - st[j + 1]
+            x = v1 * k
+        return gain * min(1.0, t / rise) ** 2 * math.exp(-max(0.0, t - rise) / decay) * x
+    return f
+
+
+def ring(freq, gain, decay, bend):
+    """刃の光る音。出だしだけ音程を bend の割合だけ下げ、すぐ freq へ跳ね上げる"""
     phase = [0.0]
 
-    def drop(t):
-        phase[0] += 2.0 * math.pi * (48.0 + 142.0 * math.exp(-t / 0.07)) / RATE
-        return 0.95 * min(1.0, t / 0.004) * math.exp(-t / 0.17) * math.sin(phase[0])
-    add(0.0, 0.7, drop)
-    # 止まっている間の秒針
-    for i, (freq, pan) in enumerate(((2900, -0.4), (2300, 0.4))):
-        add(stop * (i + 1) / 3.0, 0.03, lambda t, f=freq: 0.20 * math.exp(-t / 0.004) * math.sin(2.0 * math.pi * f * t), pan)
-    # 動き出す所へ吸い込まれる音と、着いた所の軽い音
-    swell = stop * 0.5
-    add(stop - swell, swell, lambda t: 0.16 * (t / swell) ** 3 * math.sin(2.0 * math.pi * (500.0 * t + 700.0 * t * t / swell)) * min(1.0, (swell - t) / 0.004))
-    add(stop, 0.3, lambda t: 0.22 * min(1.0, t / 0.001) * math.exp(-t / 0.05) * math.sin(2.0 * math.pi * 1175.0 * t))
+    def f(t):
+        phase[0] += 2.0 * math.pi * freq * (1.0 - bend * math.exp(-t / 0.012)) / RATE
+        return gain * min(1.0, t / 0.0008) * math.exp(-t / decay) * math.sin(phase[0])
+    return f
+
+
+def tick(seed, gain):
+    """出だしの硬い当たり(高い雑音だけを 1.5ms)"""
+    rnd = random.Random(seed)
+    p = [0.0, 0.0]
+
+    def f(t):
+        x = rnd.uniform(-1.0, 1.0)
+        y = x - 2.0 * p[0] + p[1]
+        p[0], p[1] = x, p[0]
+        return gain * y * math.exp(-t / 0.0015)
+    return f
+
+
+def sound(stop):
+    """抜刀の音: 左から右へ抜ける風切り → 刃の光る高い音 → 敵が動き出す所の小さな風切り。低い音は鈍く聞こえるので入れない"""
+    n = int(RATE * (stop + 0.2))
+    left, right = [0.0] * n, [0.0] * n
+
+    def add(start, length, f, pan_from=0.0, pan_to=0.0):
+        s = int(start * RATE)
+        for i in range(min(int(length * RATE), n - s)):
+            t = i / RATE
+            v, pan = f(t), pan_from + (pan_to - pan_from) * min(1.0, t / 0.09)
+            left[s + i] += v * math.sqrt(0.5 * (1.0 - pan))
+            right[s + i] += v * math.sqrt(0.5 * (1.0 + pan))
+
+    add(0.0, 0.02, tick(1, 0.12))
+    add(0.0, 0.25, swish(2, 2000.0, 9500.0, 0.050, 0.008, 0.026, 1.4, 2.6), -0.7, 0.6)
+    # 整数倍でない倍音で刃の硬さを出し、50ms 後に反対側から小さく返す
+    for freq, gain, decay, pan in ((4186.0, 0.20, 0.075, -0.3), (5919.0, 0.17, 0.095, 0.35), (7903.0, 0.13, 0.070, -0.5), (10640.0, 0.08, 0.045, 0.5)):
+        add(0.028, 0.45, ring(freq, gain, decay, 0.25), pan, pan)
+        add(0.078, 0.40, ring(freq * 1.003, gain * 0.35, decay, 0.0), -pan, -pan)
+    add(stop - 0.05, 0.16, swish(5, 7000.0, 2600.0, 0.09, 0.045, 0.022, 1.3, 0.55), 0.4, -0.4)
+
+    # 350Hz より下を切る(1 次を 2 回)
+    a = 1.0 / (1.0 + 2.0 * math.pi * 350.0 / RATE)
+    for c in (left, right):
+        for _ in range(2):
+            y = px = 0.0
+            for i, x in enumerate(c):
+                y = a * (y + x - px)
+                px = x
+                c[i] = y
 
     peak = max(max(abs(v) for v in left), max(abs(v) for v in right))
     k = 0.62 / peak * 32767.0                                    # 一番大きい所を -4dB に
-    tail = int(0.05 * RATE)
+    tail = int(0.03 * RATE)
     data = bytearray()
     for i in range(n):
         e = min(1.0, (n - i) / tail)
