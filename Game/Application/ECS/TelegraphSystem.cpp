@@ -14,8 +14,16 @@ namespace app
 		{
 			namespace
 			{
-				/** 輪郭の太さ(半径に対する割合。RequestTelegraph の初期値と同じ) */
-				static constexpr float RING_WIDTH = 0.06f;
+				/** 縁の線の太さ [m] */
+				static constexpr float LINE_WIDTH = 0.012f;
+
+				/** ふだんの色(赤)と、当たる直前の色(明るい赤) */
+				static const aq::math::Vector4 COLOR       = { 1.0f, 0.13f, 0.07f, 0.95f };
+				static const aq::math::Vector4 COLOR_FLASH = { 1.5f, 0.34f, 0.16f, 1.0f };
+
+				/** 出始めに濃くなるまでの長さ [秒] と、当たる直前に明るくなる長さ [秒] */
+				static constexpr float FADE_IN_TIME = 0.10f;
+				static constexpr float FLASH_TIME   = 0.10f;
 			}
 
 
@@ -42,8 +50,17 @@ namespace app
 						if (active) { telegraph->elapsed += dt; }
 						const float progress = (telegraph->duration > 0.0f) ? std::min(1.0f, telegraph->elapsed / telegraph->duration) : 1.0f;
 
-						// 塗りは中心から縁へ広がる(経過 0 → 1 で fill 0 → 1)。輪郭は常に出ている。
-						mesh->SetDiscParams(progress, RING_WIDTH);
+						// 塗りは中心から縁へ広がる(経過 0 → 1 で fill 0 → 1)。縁に届いたときが当たりの瞬間。
+						mesh->SetDiscParams(progress, LINE_WIDTH);
+
+						const float remaining = telegraph->duration - telegraph->elapsed;
+						const float appear    = std::min(1.0f, telegraph->elapsed / FADE_IN_TIME);
+						const float flash     = std::clamp(1.0f - remaining / FLASH_TIME, 0.0f, 1.0f);
+						aq::math::Vector4 color(COLOR.x + (COLOR_FLASH.x - COLOR.x) * flash,
+						                        COLOR.y + (COLOR_FLASH.y - COLOR.y) * flash,
+						                        COLOR.z + (COLOR_FLASH.z - COLOR.z) * flash,
+						                        (COLOR.w + (COLOR_FLASH.w - COLOR.w) * flash) * appear);
+						mesh->SetColor(color);
 					});
 
 				// ログ: 予測円の数が変わったとき(自動確認用。書式は固定)。

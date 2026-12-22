@@ -501,14 +501,16 @@ def attack_reach(attack):
 def enemy_windup(enemy, attack, color, attribute):
     r = attack_reach(attack)
     w = attack["windup"]
-    red = (1.0, 0.25, 0.15)
-    ramp = gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 0.0), (0.25, 1.0), (1.0, 1.0)])
+    ember = (1.0, 0.42, 0.18)
+    fade = gradient([(0.0, (1, 1, 1)), (1.0, (1.0, 0.45, 0.3))], [(0.0, 0.0), (0.2, 0.9), (1.0, 0.0)])
+    streak = {"type": "StretchedBillboard", "lengthScale": 2.2, "speedScale": 0.05}
     return particle(fx_stem(attack["fx"]["windup"]), [
-        # 攻撃が届く範囲の縁(地面の輪)。予備動作の間、光って残る
-        burst("edge", 56, const(w), const(0), const(0.18), red, {"type": "Circle", "radius": r, "radiusThickness": 0.0}, fade=False,
-              grad=None),
-        # 縁から中心へ集まる粒(溜め)
-        burst("charge", 40, const(w), const(-r / w), const(0.14), glow(color, 0.5), {"type": "Circle", "radius": r, "radiusThickness": 0.0}),
+        # 縁から立ち上る細かい火の粉。範囲そのものは床の予測(TelegraphSystem)が見せるので、控えめにする
+        burst("edge", 22, between(w * 0.55, w), const(0), between(0.025, 0.05), ember, {"type": "Circle", "radius": r, "radiusThickness": 0.0},
+              gravity=-0.16, grad=fade),
+        # 縁から中心へ吸い込まれる細い筋(溜め)
+        burst("charge", 18, const(w), const(-r / w), between(0.025, 0.04), glow(color, 0.5), {"type": "Circle", "radius": r, "radiusThickness": 0.0},
+              renderer=streak, grad=fade),
     ])
 
 

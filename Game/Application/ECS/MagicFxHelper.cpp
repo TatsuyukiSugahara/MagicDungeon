@@ -17,10 +17,6 @@ namespace app
 				static constexpr float TELEGRAPH_THICKNESS = 0.02f;
 				static constexpr float TELEGRAPH_FLOOR_GAP = 0.03f;
 
-				/** 予測円の色(赤)と、輪郭の太さ(半径に対する割合) */
-				static const aq::math::Vector4 TELEGRAPH_COLOR(1.0f, 0.2f, 0.15f, 0.9f);
-				static constexpr float TELEGRAPH_RING_WIDTH = 0.06f;
-
 				/** 予測円の念のための寿命に足す余裕 [秒](予備動作の長さに足す) */
 				static constexpr float TELEGRAPH_LIFETIME_MARGIN = 0.15f;
 			}
@@ -111,8 +107,7 @@ namespace app
 						transform->rotation.SetRotation(aq::math::Vector3::Up, yaw);
 
 						mesh->SetGroundDisc();
-						mesh->SetColor(TELEGRAPH_COLOR);
-						mesh->SetDiscParams(0.0f, TELEGRAPH_RING_WIDTH);
+						mesh->SetColor(aq::math::Vector4(0.0f, 0.0f, 0.0f, 0.0f));   // 色と塗りは、次の TelegraphSystem が書くまで見せない
 						mesh->SetDiscSector(aq::math::DegToRadian(angleDeg * 0.5f));
 
 						telegraph->radius   = radius;
