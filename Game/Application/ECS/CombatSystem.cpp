@@ -58,11 +58,6 @@ namespace app
 				static const aq::math::Vector4 FLOATING_TEXT_DAMAGE_COLOR = { 1.0f, 1.0f, 1.0f, 1.0f };
 				static const aq::math::Vector4 FLOATING_TEXT_IMMUNE_COLOR = { 0.6f, 0.6f, 0.6f, 1.0f };
 
-				/** ジャスト回避の文字・色・主人公の足元からの高さ [m](12 §2.3) */
-				static const char*             FLOATING_TEXT_JUST        = "ジャスト回避";
-				static const aq::math::Vector4 FLOATING_TEXT_JUST_COLOR  = { 0.55f, 0.85f, 1.0f, 1.0f };
-				static constexpr float         FLOATING_TEXT_JUST_HEIGHT = 1.9f;
-
 				/** ヒットストップの時間 [秒](03 §3.1 が一次資料。06 §5) */
 				static constexpr float HITSTOP_HIT  = 0.05f;  // プレイヤーの攻撃がダメージを通した(プレイヤーと敵。弾は敵だけ)
 				static constexpr float HITSTOP_KILL = 0.09f;  // とどめで敵が倒れた(プレイヤーだけ)
@@ -82,10 +77,9 @@ namespace app
 
 				/**
 				 * 頭上の文字の作成を遅延コマンドで積む(System の中では CreateEntity しない。02 §6)。
-				 * 作られるのはこのフレームの System がすべて終わったあと(02 §0)。owner を渡すと、その足元(XZ)に付いて動く。
+				 * 作られるのはこのフレームの System がすべて終わったあと(02 §0)。
 				 */
-				void RequestFloatingText(const char* content, const aq::math::Vector4& color, const aq::math::Vector3& position,
-				                         const aq::ecs::EntityHandle& owner = aq::ecs::EntityHandle())
+				void RequestFloatingText(const char* content, const aq::math::Vector4& color, const aq::math::Vector3& position)
 				{
 					// 遅延コマンドの実行は後なので、文字は値で持たせる(長すぎる分は切る)。
 					struct TextValue
@@ -96,14 +90,13 @@ namespace app
 					std::snprintf(value.data, sizeof(value.data), "%s", content);
 
 					aq::ecs::EntityContext::Get().RequestCreateEntity<FloatingTextComponent>(
-						[value, color, position, owner](aq::ecs::Entity entity)
+						[value, color, position](aq::ecs::Entity entity)
 						{
 							auto* text = entity.GetComponent<FloatingTextComponent>();
 							if (text == nullptr) { return; }
 							std::memcpy(text->text, value.data, sizeof(text->text));
 							text->color     = color;
 							text->position  = position;
-							text->owner     = owner;
 							text->remaining = FLOATING_TEXT_LIFETIME;
 						});
 				}
@@ -406,6 +399,7 @@ namespace app
 					for (const EnemyTarget& target : targets) {
 						if (target.enemy->state == EnemyState::Defeated) { continue; }
 						context.RequestFreezeEntity(target.handle, growth.dodge.justFreeze);
+						target.enemy->justFreezeTimer = growth.dodge.justFreeze;
 						++frozen;
 					}
 
@@ -417,8 +411,8 @@ namespace app
 						if (mpGain > 0) { playerDodge->mpWait = growth.dodge.justMpInterval; }
 					}
 
-					RequestFloatingText(FLOATING_TEXT_JUST, FLOATING_TEXT_JUST_COLOR, aq::math::Vector3(playerX, FLOATING_TEXT_JUST_HEIGHT, playerZ), playerHandle);
-					RequestFx(growth.dodge.fx.just, FxKind::Dodge, "JustDodge", aq::math::Vector3(playerX, 0.0f, playerZ), 0.0f);
+					// 魔法陣は主人公に付いて動き、衝撃波はその場に残る(粒の simulationSpace で分ける)。
+					RequestFx(growth.dodge.fx.just, FxKind::Dodge, "JustDodge", aq::math::Vector3(playerX, 0.0f, playerZ), 0.0f, playerHandle, false, true);
 					if (notification != nullptr) { notification->Push("", NotificationKind::JustDodge); }
 
 					// 自動確認用。書式は固定(05)。

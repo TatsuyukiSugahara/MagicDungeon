@@ -60,6 +60,7 @@ namespace app
 				/** 被弾の明るい色。属性が Light のときは白と区別できないので金色にする */
 				static const aq::math::Vector4 ENEMY_HIT_COLOR       = { 1.0f, 1.0f, 1.0f, 1.0f };
 				static const aq::math::Vector4 ENEMY_GUARD_COLOR     = { 0.45f, 0.6f, 1.0f, 1.0f };
+				static const aq::math::Vector4 ENEMY_FROZEN_COLOR    = { 0.35f, 0.70f, 1.0f, 1.0f };
 				static const aq::math::Vector4 ENEMY_HIT_COLOR_LIGHT = { 1.0f, 0.85f, 0.4f, 1.0f };
 
 				/**
@@ -70,6 +71,7 @@ namespace app
 				static constexpr float ENEMY_TINT_HIT_ALPHA    = 0.75f;
 				static constexpr float ENEMY_TINT_GUARD_ALPHA  = 0.6f;
 				static constexpr float ENEMY_TINT_FLASH_ALPHA  = 0.5f;
+				static constexpr float ENEMY_TINT_FROZEN_ALPHA = 0.6f;
 				static constexpr float ENEMY_TINT_DEFEAT_ALPHA = 0.75f;
 
 
@@ -206,6 +208,7 @@ namespace app
 					const bool isModel = entity.GetComponent<aq::ecs::SkeletalMeshComponent>() != nullptr;
 					enemy.hitTimer      = std::fmax(0.0f, enemy.hitTimer - dt);
 					enemy.flourishTimer = std::fmax(0.0f, enemy.flourishTimer - bodyDt);
+					enemy.justFreezeTimer = std::fmax(0.0f, enemy.justFreezeTimer - dt);
 
 					// 歩き。動いている間だけ経過時間を進め、止まったら 0 へ戻す(縦は 1)。
 					const float speedXZ = std::sqrt(mover.velocity.x * mover.velocity.x + mover.velocity.z * mover.velocity.z);
@@ -246,10 +249,12 @@ namespace app
 						transform.position.y = transform.scale.y * 0.5f;
 					}
 
-					// 色の優先順位は 被弾 > 予備動作の点滅 > 属性色(撃破は先頭で return 済みで、UpdateDefeated が書く)。変わるときだけ書く。
+					// 色の優先順位は 被弾 > ジャスト回避で止まっている青 > 予備動作の点滅 > 属性色(撃破は先頭で return 済みで、UpdateDefeated が書く)。変わるときだけ書く。
 					EnemyColorState colorState = EnemyColorState::Base;
 					if (enemy.hitTimer > 0.0f) {
 						colorState = enemy.hitGuarded ? EnemyColorState::Guard : EnemyColorState::Hit;
+					} else if (enemy.justFreezeTimer > 0.0f) {
+						colorState = EnemyColorState::Frozen;
 					} else if (!frozen && enemy.state == EnemyState::Windup
 					        && std::fmod(enemy.stateTimer, WINDUP_FLASH_PERIOD) >= WINDUP_FLASH_PERIOD * 0.5f) {
 						colorState = EnemyColorState::Flash;
@@ -279,6 +284,10 @@ namespace app
 				case EnemyColorState::Flash:
 					color     = ENEMY_FLASH_COLOR;
 					tintAlpha = ENEMY_TINT_FLASH_ALPHA;
+					break;
+				case EnemyColorState::Frozen:
+					color     = ENEMY_FROZEN_COLOR;
+					tintAlpha = ENEMY_TINT_FROZEN_ALPHA;
 					break;
 				case EnemyColorState::Defeat:
 					color     = (attribute == Attribute::Light) ? ENEMY_HIT_COLOR_LIGHT : ENEMY_HIT_COLOR;

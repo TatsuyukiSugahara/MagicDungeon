@@ -33,6 +33,7 @@ namespace app
 				Flash,   // 予備動作の点滅の色
 				Hit,     // 被弾の明るい色
 				Guard,   // 無効(相性が合わない)の青灰色
+				Frozen,  // ジャスト回避で止まっている間の青(12 §2.3)
 				Defeat,  // 撃破の縮みの明るい色(被弾の明るい色と同じ)
 			};
 
@@ -116,6 +117,9 @@ namespace app
 
 				/** 直近の被弾が無効(相性が合わず 0 ダメージ)だったか。見た目を青灰色にして、通ったときと区別する */
 				bool hitGuarded = false;
+
+				/** ジャスト回避で止まっている残り時間 [秒](CombatSystem が立て、EnemyAISystem が減らす。青く見せるためだけに使う。12 §2.3) */
+				float justFreezeTimer = 0.0f;
 
 				/** 今 見た目(箱の色・モデルの色の重ね)に書いている色の種類(色を変えるときだけ書くため) */
 				EnemyColorState colorState = EnemyColorState::Base;
@@ -237,15 +241,15 @@ namespace app
 			/** 頭上の文字が出ている時間 [秒](04 §2) */
 			static constexpr float FLOATING_TEXT_LIFETIME = 0.8f;
 
-			/** 頭上の文字のバイト数(UTF-8。終端を含む。「ジャスト回避」は 18 バイト) */
-			static constexpr uint32_t FLOATING_TEXT_SIZE = 32;
+			/** 頭上の文字のバイト数(UTF-8。終端を含む。「無効」は 6 バイト) */
+			static constexpr uint32_t FLOATING_TEXT_SIZE = 16;
 
 
 			/**
 			 * 敵の頭上に出る文字(02 §3.3)。CombatSystem が遅延コマンドで作り、FloatingTextSystem だけが
 			 * 残り時間を減らして上へ動かし、0 で破棄の遅延コマンドを積む。
 			 * 表示は InGameState(メインスレッド)が読んで HUD に渡す(04 §2)。
-			 * 文字はダメージの数値(「12」。白)か、相性が合わないときの「無効」(灰)か、主人公の頭上の「ジャスト回避」(青。12 §2.3)。
+			 * 文字はダメージの数値(「12」。白)か、相性が合わないときの「無効」(灰)。
 			 */
 			class FloatingTextComponent : public aq::ecs::IComponent
 			{
@@ -260,9 +264,6 @@ namespace app
 
 				/** ワールド座標 */
 				aq::math::Vector3 position;
-
-				/** 付いて動く相手。無効なハンドルなら、出した所から動かない */
-				aq::ecs::EntityHandle owner;
 
 				/** 残り時間 [秒] */
 				float remaining = 0.0f;

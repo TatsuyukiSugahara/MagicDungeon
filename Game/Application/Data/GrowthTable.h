@@ -68,6 +68,7 @@ namespace app
 			float justFreeze     = 0.6f;   // ジャスト回避で敵が止まる長さ [秒]
 			float justMp         = 8.0f;   // ジャスト回避の MP の回復量
 			float justMpInterval = 3.0f;   // MP が回復してから、次に回復できるまで [秒]
+			std::string justSound;         // ジャスト回避の音のファイル(省略可)
 			DodgeFx fx;                 // エフェクト(省略可)
 		};
 
@@ -121,7 +122,7 @@ namespace app
 		 * - melee は必須で range / angle / cooldown すべて。maxHp・radius・melee.range・melee.angle は 0 より大きく、melee.cooldown は 0 以上
 		 * - melee.fx は任意。あれば swing だけ(知らない項目名はエラー)で、file(空でない文字列)と lifetime(0 より大きい数)が必須
 		 * - dodge は任意。あれば distance / duration(0 より大きい)・invincible(0 以上で duration 以下)・cooldown(0 以上)・
-		 *   justWindow(0 以上で invincible 以下)・justFreeze / justMp / justMpInterval(0 以上)・fx(step / just)のどれかで、
+		 *   justWindow(0 以上で invincible 以下)・justFreeze / justMp / justMpInterval(0 以上)・justSound(空でない文字列)・fx(step / just)のどれかで、
 		 *   書いた項目だけが既定値を置き換える。知らない項目名はエラー
 		 * - 計算結果: Lv1〜maxLevel の StatsAtLevel を作り、どのステータスもレベルが上がって下がることがあればエラー。
 		 *   NextExp が 1 未満になる Lv(1〜maxLevel − 1)があればエラー

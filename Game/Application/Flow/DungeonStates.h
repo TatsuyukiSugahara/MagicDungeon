@@ -90,6 +90,10 @@ namespace app
 			std::vector<aq::res::RefParticleSystemResource> fxResources_;
 			std::vector<std::string>                        fxFiles_;
 
+			/** エフェクトが使う画像と板、音。.particle を読み終えてから始める。初めて出すときに遅れたり、画像の代わりの丸が出たりしないように先に読む */
+			bool                                                 extraStarted_ = false;
+			std::vector<std::shared_ptr<aq::res::ResourceBase>> extraResources_;
+
 			/** 床・壁・天井の絵のアセット(OBJ・PNG)の読み込み。fx と一緒に始め、全部読み終わるまで待つ(09 §11.2。11 §16.4.2) */
 			ArtLoader artLoader_;
 
@@ -99,6 +103,11 @@ namespace app
 
 			void OnEnter (DungeonFlow& flow)                 override;
 			void OnUpdate(DungeonFlow& flow, const float dt) override;
+
+
+		private:
+			/** 読み終えた .particle が使う画像と板(パスは Assets/ から始まるものだけ)と、音の読み込みを始める */
+			void StartExtraResources();
 		};
 
 
@@ -124,7 +133,7 @@ namespace app
 			/** 持っていた魔法で MP が全回復した通知を受け取った(次に HUD を更新するときに MP ゲージを光らせる) */
 			bool mpRestored_ = false;
 
-			/** ジャスト回避が成立した。画面の縁を光らせる */
+			/** ジャスト回避が成立した。画面の縁を光らせ、音を鳴らす */
 			bool justDodged_ = false;
 
 			/** 新しい魔法を手に入れた(MagicTable の添字。-1 は無し)と、入ったスロット。次に HUD を更新するときに演出を始める */

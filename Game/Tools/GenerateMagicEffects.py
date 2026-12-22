@@ -580,19 +580,40 @@ def dodge_step(dodge):
 
 
 def dodge_just(dodge):
-    """ジャスト回避(設計書 12 §2.3)。足元から広がる光の輪と、体を包んで昇る細い光の柱。敵が止まる 0.6 秒の間に消える"""
-    blue, white = (0.45, 0.75, 1.0), (0.85, 0.95, 1.0)
+    """ジャスト回避(設計書 12 §3)。光の星(成立の合図)、床を走る衝撃波、足元の時計の魔法陣(敵が止まっている間だけ残る)、昇る光。
+    画像と板は GenerateJustDodge.py が作る"""
+    stop = dodge["justFreeze"]
+    blue, pale = (0.30, 0.62, 1.0), (0.75, 0.92, 1.0)
     out = gradient([(0.0, (1, 1, 1)), (1.0, (0.45, 0.55, 1.0))], [(0.0, 1.0), (0.5, 0.8), (1.0, 0.0)])
-    circle = {"type": "Circle", "radius": 0.85, "radiusThickness": 0.0}   # 中心から出すと、出始めが白い塊になる
-    thin = {"type": "StretchedBillboard", "lengthScale": 5.0, "speedScale": 0.03}
+    tex = "Assets/MagicDungeon/Effects/Textures/"
+
+    def picture(name, image, lifetime, size, color, sizes, alphas, height, space, floor, spin=0.0, tilt=0.0, delay=0.0):
+        """画像 1 枚。floor なら床に寝かせる"""
+        e = burst(name, 1, const(lifetime), const(0), const(size), color, {"enabled": False}, space=space, fade=False,
+                  local_pos=[0, height, 0], delay=delay)
+        e["renderer"]["texture"] = tex + image
+        if floor:
+            e["renderer"].update({"type": "Mesh", "mesh": tex + "floor_quad.obj"})
+            e["localRotationEuler"] = [90, 0, 0]
+        e["initial"]["rotation"] = const(tilt)
+        e["sizeOverLifetime"] = {"enabled": True, "size": curve(sizes)}
+        e["colorOverLifetime"] = {"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], alphas)}
+        if spin:
+            e["rotationOverLifetime"] = {"enabled": True, "angularVelocity": const(spin)}
+        return e
+
     return particle("Dodge_Just", [
-        burst("ring", 170, const(0.40), const(6.5), const(0.045), (0.62, 0.86, 1.0), circle, local_pos=[0, 0.12, 0], renderer=thin, grad=out),
-        burst("ring2", 110, const(0.40), const(4.2), const(0.03), blue, circle, local_pos=[0, 0.10, 0], delay=0.05, renderer=thin, grad=out),
-        burst("pillar", 46, between(0.22, 0.45), between(3.0, 7.0), between(0.025, 0.05), blue, {"type": "Cone", "angle": 1.0, "radius": 0.55},
+        picture("glint", "just_glint.png", 0.24, 4.2, pale, [(0.0, 0.25), (0.25, 1.0), (1.0, 0.55)], [(0.0, 1.0), (0.35, 1.0), (1.0, 0.0)], 1.15, "Local", False, tilt=12),
+        picture("wave", "just_wave.png", 0.38, 9.0, pale, [(0.0, 0.12), (0.35, 0.68), (1.0, 1.0)], [(0.0, 1.0), (0.4, 0.8), (1.0, 0.0)], 0.07, "World", True),
+        picture("wave2", "just_wave.png", 0.42, 5.6, blue, [(0.0, 0.12), (0.35, 0.68), (1.0, 1.0)], [(0.0, 0.8), (0.4, 0.6), (1.0, 0.0)], 0.08, "World", True, delay=0.07),
+        picture("clock", "just_clock.png", stop + 0.12, 3.4, blue, [(0.0, 0.55), (0.12, 1.06), (0.2, 1.0), (0.82, 1.0), (1.0, 1.25)],
+                [(0.0, 0.0), (0.08, 1.0), (0.82, 0.85), (1.0, 0.0)], 0.09, "Local", True),
+        picture("hand", "just_hand.png", stop + 0.12, 3.4, pale, [(0.0, 0.55), (0.12, 1.06), (0.2, 1.0), (0.82, 1.0), (1.0, 1.25)],
+                [(0.0, 0.0), (0.08, 1.0), (0.82, 0.9), (1.0, 0.0)], 0.10, "Local", True, spin=-420),
+        burst("pillar", 34, between(0.22, 0.45), between(3.0, 7.0), between(0.025, 0.05), blue, {"type": "Cone", "angle": 1.0, "radius": 0.55},
               renderer={"type": "StretchedBillboard", "lengthScale": 9.0, "speedScale": 0.08}, grad=out),
-        burst("mote", 40, between(0.4, 0.65), between(0.4, 1.8), between(0.025, 0.05), white, {"type": "Sphere", "radius": 0.5},
+        burst("mote", 30, between(0.4, 0.65), between(0.4, 1.8), between(0.025, 0.05), pale, {"type": "Sphere", "radius": 0.5},
               local_pos=[0, 0.8, 0], gravity=-0.15, grad=out),
-        flash("glow", 1.8, 0.12, (0.16, 0.30, 0.55)),
     ])
 
 

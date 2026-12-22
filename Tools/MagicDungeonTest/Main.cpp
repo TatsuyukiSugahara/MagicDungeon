@@ -1670,6 +1670,7 @@ static void TestDodge()
 	CHECK(GJFails(With("{ \"justFreeze\": -1 }"), "dodge.justFreeze"));
 	CHECK(GJFails(With("{ \"justMp\": -1 }"), "dodge.justMp"));
 	CHECK(GJFails(With("{ \"justMpInterval\": -1 }"), "dodge.justMpInterval"));
+	CHECK(GJFails(With("{ \"justSound\": \"\" }"), "dodge.justSound") && GJFails(With("{ \"justSound\": 1 }"), "dodge.justSound"));
 	CHECK(GJFails(With("{ \"bogus\": 1 }"), "dodge.bogus"));
 	{
 		bool ok = false;

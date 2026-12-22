@@ -146,7 +146,7 @@ namespace app
 			{
 				const JsonValue& dodge = root["dodge"];
 				if (!dodge.IsObject()) { return Fail(path, "dodge", "オブジェクトではありません", error); }
-				if (!CheckKeys(dodge, { "distance", "duration", "invincible", "cooldown", "justWindow", "justFreeze", "justMp", "justMpInterval", "fx" }, path, "dodge.", error)) { return false; }
+				if (!CheckKeys(dodge, { "distance", "duration", "invincible", "cooldown", "justWindow", "justFreeze", "justMp", "justMpInterval", "justSound", "fx" }, path, "dodge.", error)) { return false; }
 				if (dodge.Contains("distance")   && !ReadNumber(dodge, "distance", path, "dodge.", t.dodge.distance, error)) { return false; }
 				if (dodge.Contains("duration")   && !ReadNumber(dodge, "duration", path, "dodge.", t.dodge.duration, error)) { return false; }
 				if (dodge.Contains("invincible") && !ReadNumber(dodge, "invincible", path, "dodge.", t.dodge.invincible, error)) { return false; }
@@ -155,6 +155,11 @@ namespace app
 				if (dodge.Contains("justFreeze")     && !ReadNumber(dodge, "justFreeze", path, "dodge.", t.dodge.justFreeze, error)) { return false; }
 				if (dodge.Contains("justMp")         && !ReadNumber(dodge, "justMp", path, "dodge.", t.dodge.justMp, error)) { return false; }
 				if (dodge.Contains("justMpInterval") && !ReadNumber(dodge, "justMpInterval", path, "dodge.", t.dodge.justMpInterval, error)) { return false; }
+				if (dodge.Contains("justSound"))
+				{
+					if (!dodge["justSound"].IsString() || dodge["justSound"].AsString().empty()) { return Fail(path, "dodge.justSound", "空でない文字列ではありません", error); }
+					t.dodge.justSound = dodge["justSound"].AsString();
+				}
 				if (dodge.Contains("fx"))
 				{
 					const JsonValue& fx = dodge["fx"];

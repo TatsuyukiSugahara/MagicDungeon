@@ -15,6 +15,8 @@
 #include "Rules/Growth.h"
 #include "UI/MagicDungeonScreens.h"
 #include "Core/AppHost.h"
+#include "Sound/SoundClip.h"
+#include "Sound/SoundEngine.h"
 #include "Rendering/Pipeline/Passes/ShadowPass.h"
 #include <algorithm>
 #include <cmath>
@@ -498,6 +500,8 @@ namespace app
 			flow.DestroyWorld();
 			frameCount_ = 0;
 			waitingFx_  = false;
+			extraStarted_ = false;
+			extraResources_.clear();
 			dungeon_.reset();
 			enemyTable_.reset();
 			growth_.reset();
@@ -529,6 +533,15 @@ namespace app
 					if (!fxResources_[i]->IsCompleted()) { allCompleted = false; }
 				}
 
+				// エフェクトが使う画像と板、音。先に読めていなくても遊べるので、失敗は待たずに進む(粒と音のほうでログに出る)
+				if (allCompleted && !extraStarted_) {
+					StartExtraResources();
+					extraStarted_ = true;
+				}
+				for (const auto& resource : extraResources_) {
+					if (!resource->IsCompleted() && !resource->IsFailed()) { allCompleted = false; }
+				}
+
 				// 絵のアセット(床・壁・天井の OBJ・PNG。09 §11.2)。fx と同じく、1 つでも失敗したらエラーでタイトルへ戻す
 				if (artLoader_.HasError()) {
 					aq::StartupMarkf("[md] dungeon load error: %s: art: 読み込めません", artLoader_.GetFailedPath());
@@ -542,8 +555,10 @@ namespace app
 				if (!allCompleted) { return; }
 
 				waitingFx_ = false;
-				const auto artResources = artLoader_.Take();
+				auto artResources = artLoader_.Take();
 				aq::StartupMarkf("[md] art: loaded=%d", static_cast<int32_t>(artResources.size()));
+				// 読んだものは、絵のアセットと一緒にワールドを壊すまで持つ
+				artResources.insert(artResources.end(), extraResources_.begin(), extraResources_.end());
 				flow.CreateWorld(dungeon_, enemyTable_, growth_, magicTable_, attributeTable_, fxResources_, artResources);
 				screens.Replace(SCREEN_HUD);
 				flow.ChangeState(std::make_unique<InGameState>());
@@ -653,6 +668,21 @@ namespace app
 			magicTable_     = magicTable;
 			attributeTable_ = attributeTable;
 			waitingFx_      = true;
+		}
+
+
+		void LoadingState::StartExtraResources()
+		{
+			auto& manager = aq::res::ResourceManager::Get();
+			for (const auto& fx : fxResources_) {
+				for (const aq::particle::EmitterData& emitter : fx->GetEmitters()) {
+					if (!emitter.renderer.texture.empty()) { extraResources_.push_back(manager.Load<aq::res::GPUResource>(emitter.renderer.texture.c_str())); }
+					if (!emitter.renderer.mesh.empty())    { extraResources_.push_back(manager.Load<aq::res::MeshResource>(emitter.renderer.mesh.c_str())); }
+				}
+			}
+			if (!growth_->dodge.justSound.empty()) { extraResources_.push_back(manager.Load<aq::sound::SoundClip>(growth_->dodge.justSound.c_str())); }
+			extraResources_.erase(std::remove(extraResources_.begin(), extraResources_.end(), nullptr), extraResources_.end());
+			aq::StartupMarkf("[md] fx: extra=%d", static_cast<int32_t>(extraResources_.size()));
 		}
 
 
@@ -918,6 +948,14 @@ namespace app
 					}
 					if (justDodged_) {
 						hud->FlashJust();
+						// 先に読んであるので、ここの Load は同じものを返すだけ。
+						if (session->growth && !session->growth->dodge.justSound.empty() && aq::sound::SoundEngine::IsAvailable()) {
+							const auto clip = aq::res::ResourceManager::Get().Load<aq::sound::SoundClip>(session->growth->dodge.justSound.c_str());
+							const bool ready = clip && clip->IsCompleted();
+							if (ready) { aq::sound::SoundEngine::Get().Play(clip, aq::sound::SoundBusId::SE); }
+							// 自動確認用。書式は固定(12 §4)。
+							aq::StartupMarkf("[md] sound: just ready=%d voices=%u", ready ? 1 : 0, aq::sound::SoundEngine::Get().GetActiveVoiceCount());
+						}
 						justDodged_ = false;
 					}
 					// スロットの表示を更新する前に始める(先に更新すると、飛ぶ前のアイコンが 1 フレーム出る)。
