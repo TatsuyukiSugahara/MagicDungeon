@@ -27,6 +27,7 @@
               "attack": { "file": "Assets/MagicDungeon/Effects/IceGolem_Attack.particle", "lifetime": 0.9 } },
       "model": { "file":   "Assets/modelData/IceGolem/ice_golem_rigged.fbx",
                  "albedo": "Assets/modelData/IceGolem/ice_golem_albedo.png",
+                 "emissive": "Assets/modelData/IceGolem/ice_golem_emissive.png", "emissiveScale": 1.8,
                  "tint": 0.0, "height": 1.65,
                  "anims": { "idle": "IceGolemArmature|Idle", "move": "IceGolemArmature|Walk", "attack": "IceGolemArmature|Attack" } } },
     { "id": "FireImp", "name": "ファイアインプ", "attribute": "Fire",

@@ -953,6 +953,10 @@ namespace app
 					skeletalMesh->SetModelLocalMatrix(aq::math::Matrix4x4::Identity);   // ufbx が左手系 Y 上に直す。既定の Z 上の補正はかけない
 					if (!def.model.metallicRoughness.empty()) { skeletalMesh->SetMetallicRoughnessPath(def.model.metallicRoughness.c_str()); }
 					if (!def.model.normal.empty())            { skeletalMesh->SetNormalMapPath(def.model.normal.c_str()); }
+					if (!def.model.emissive.empty()) {
+						skeletalMesh->SetEmissiveMapPath(def.model.emissive.c_str());
+						skeletalMesh->GetSkeletalMesh()->SetEmissiveScale(def.model.emissiveScale);
+					}
 					skeletalMesh->SetModelPath(def.model.file.c_str(), def.model.albedo.c_str());
 					skeletalMesh->GetSkeletalMesh()->SetCastShadow(true);
 					skeletalMesh->GetSkeletalMesh()->SetReceiveShadow(true);

@@ -5,7 +5,7 @@
   "C:/Program Files/Blender Foundation/Blender 4.5/blender.exe" -b --python Game/Tools/IceGolemRig/make_ice_golem.py -- [--preview <フォルダ>]
 
 入力: なし(元のモデルは無い。石の塊と氷の柱を組んで作る)
-出力: Game/Assets/modelData/IceGolem/ice_golem_rigged.fbx(骨 13 本・重み・アニメ Idle / Walk / Attack)・ice_golem_albedo.png
+出力: Game/Assets/modelData/IceGolem/ice_golem_rigged.fbx(骨 13 本・重み・アニメ Idle / Walk / Attack)・ice_golem_albedo.png・ice_golem_emissive.png(目と胸の芯)
       メートル・底が原点・顔が +Y(ゲームの前)。ゲームはそのまま(拡大や移動の補正なしで)読む
 --preview を付けると、立ち姿とアニメの数コマを描いて書き出す(確かめ用)。
 Blender 4.5 で書いた。乱数は種を固定する。数値の検査(大きさ・角度・沈み込み・足の滑り)に外れたら止まる。
@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GOLEM_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "Assets", "modelData", "IceGolem"))
 DST = os.path.join(GOLEM_DIR, "ice_golem_rigged.fbx")
 ALBEDO = os.path.join(GOLEM_DIR, "ice_golem_albedo.png")
+EMISSIVE = os.path.join(GOLEM_DIR, "ice_golem_emissive.png")
 FPS = 30
 SEED = 11
 BAKE_SIZE = 1024
@@ -34,7 +35,7 @@ FOLD_LIMIT = 55.0
 CAP_FOLD = 75.0      # 柱の底(埋まっている)はこれ以上でよい
 
 # 面の種類
-ROCK, ICE, EYE = 0, 1, 2
+ROCK, ICE, EYE, CORE = 0, 1, 2, 3      # CORE は光る氷(胸の芯)
 
 rng = random.Random(SEED)
 parts = []           # (オブジェクト, 骨の名前)
@@ -215,8 +216,8 @@ def build_body():
     for y, l, rad in ((0.33, 0.12, 0.034), (0.26, 0.19, 0.046), (0.18, 0.14, 0.036)):
         crystal("crest%d" % len(parts), "Head", (0.004, y, 1.60), (rng.uniform(-0.12, 0.12), -0.55, 1), l, rad)
     # 胸の氷の芯
-    crystal("core0", "Chest", (0.00, 0.25, 1.10), (0.00, 0.80, 0.62), 0.27, 0.105)
-    crystal("core1", "Chest", (0.05, 0.25, 1.02), (0.45, 0.85, -0.25), 0.17, 0.055)
+    crystal("core0", "Chest", (0.00, 0.25, 1.10), (0.00, 0.80, 0.62), 0.27, 0.105, kind=CORE)
+    crystal("core1", "Chest", (0.05, 0.25, 1.02), (0.45, 0.85, -0.25), 0.17, 0.055, kind=CORE)
 
     for s, x in SIDES:
         chunk("shoulder" + s, "Shoulder." + s, (x * 0.455, 0.0, 1.31), (0.40, 0.48, 0.38), rot=(0, x * 14, 0), taper=0.92, chips=3)
@@ -266,7 +267,7 @@ def check_folds():
 
 def join():
     """塊ごとに骨 1 本の重みを付け、1 つのメッシュにまとめる"""
-    stone = [v for ob, _ in parts for v in ob.data.vertices if ob.data.attributes["kind"].data[0].value != ICE]
+    stone = [v for ob, _ in parts for v in ob.data.vertices if ob.data.attributes["kind"].data[0].value not in (ICE, CORE)]
     stone_co = [v.co.copy() for v in stone]
     for ob, bone in parts:
         ob.vertex_groups.new(name=bone).add(range(len(ob.data.vertices)), 1.0, 'REPLACE')
@@ -310,7 +311,12 @@ COL_ICE_BASE  = srgb("1f7fe0")
 COL_ICE_MID   = srgb("4fc8ff")
 COL_ICE_TIP   = srgb("b4f0ff")
 COL_CREVICE   = srgb("050c28")
-COL_EYE       = srgb("fff0a0")
+COL_EYE       = srgb("b8660c")
+# 発光の色。強さは Enemy.json の model.emissiveScale
+COL_EYE_GLOW  = srgb("ffa62e")
+COL_CORE_GLOW = srgb("2b86d8")
+COL_CORE_TIP  = srgb("0a2444")
+BLACK         = (0.0, 0.0, 0.0, 1.0)
 
 
 class Nodes:
@@ -406,13 +412,17 @@ def build_material(mesh):
     # 塊の付け根の暗さ
     ao = g.new('ShaderNodeAmbientOcclusion'); ao.samples = 48; ao.inputs['Distance'].default_value = 0.14
     color = g.mix(g.math('MULTIPLY', g.step(g.math('SUBTRACT', 1.0, ao.outputs['AO']), 0.10, 0.85), 0.85), color, COL_CREVICE)
-    color = g.mix(g.math('GREATER_THAN', kind, 1.5), color, COL_EYE)
+    is_eye = g.math('COMPARE', kind, float(EYE), 0.1)
+    is_core = g.math('COMPARE', kind, float(CORE), 0.1)
+    color = g.mix(is_eye, color, COL_EYE)
+    # 発光: 目は一様に、芯は根元ほど明るく(中から光って見えるように)
+    glow = g.mix(is_eye, g.mix(is_core, BLACK, g.mix(g.step(t, 0.0, 0.9), COL_CORE_GLOW, COL_CORE_TIP)), COL_EYE_GLOW)
 
     em = g.new('ShaderNodeEmission', Color=color)
     out = g.new('ShaderNodeOutputMaterial', Surface=em.outputs[0])
     mesh.data.materials.clear()
     mesh.data.materials.append(mat)
-    return mat, g, em
+    return mat, g, em, color, glow
 
 
 def bake(mesh, mat, path):
@@ -774,7 +784,10 @@ def main():
     check_folds()
     mesh = join()
     unwrap(mesh)
-    mat, g, em = build_material(mesh)
+    mat, g, em, color, glow = build_material(mesh)
+    g.put(em.inputs[0], glow)
+    bake(mesh, mat, EMISSIVE)
+    g.put(em.inputs[0], color)
     tex = bake(mesh, mat, ALBEDO)
     arm = build_armature(mesh)
     solve_reach(arm, mesh)

@@ -151,7 +151,7 @@ namespace app
 				const std::string p = prefix + "model.";
 				if (!model.IsObject()) { return Fail(path, prefix + "model", "オブジェクトではありません", error); }
 
-				static const std::vector<std::string> KEYS = { "file", "albedo", "metallicRoughness", "normal", "anims", "pattern", "spring", "tint", "height" };
+				static const std::vector<std::string> KEYS = { "file", "albedo", "metallicRoughness", "normal", "anims", "pattern", "spring", "tint", "height", "emissive", "emissiveScale" };
 				if (!CheckKeys(model, KEYS, path, p, error)) { return false; }
 
 				EnemyModelDef def;
@@ -161,6 +161,9 @@ namespace app
 				if (!ReadOptionalString(model, "normal", path, p, def.normal, error)) { return false; }
 				if (model.Contains("spring") && !ReadRequiredNonEmptyString(model, "spring", path, p, def.spring, error)) { return false; }
 
+				if (model.Contains("emissive") && !ReadRequiredNonEmptyString(model, "emissive", path, p, def.emissive, error)) { return false; }
+				if (!ReadOptionalNumber(model, "emissiveScale", path, p, def.emissiveScale, error)) { return false; }
+				if (!(def.emissiveScale >= 0.0f)) { return Fail(path, p + "emissiveScale", "0 以上の数値ではありません", error); }
 				if (model.Contains("tint")) {
 					if (!ReadRequiredNumber(model, "tint", path, p, def.tint, error)) { return false; }
 					if (!(def.tint >= 0.0f && def.tint <= 1.0f)) { return Fail(path, p + "tint", "0〜1 の範囲ではありません", error); }

@@ -48,6 +48,8 @@ namespace app
 			std::string albedo;               // 色のテクスチャ(必須)
 			std::string metallicRoughness;    // 材質(R = metallic・G = roughness。省略可)
 			std::string normal;               // 法線マップ(DirectX 形式。省略可)
+			std::string emissive;             // 発光のテクスチャ(省略可。09 §15.2)
+			float       emissiveScale = 1.0f; // 発光の強さ(0 以上。省略時 1。ブルームでにじませるには 1 より大きくする)
 			std::string animIdle;             // 待機のループ(必須)
 			std::string animMove;             // 移動のループ(必須)
 			std::string animAttack;           // 予備動作に入った瞬間に 1 回流す(省略可)
@@ -117,7 +119,8 @@ namespace app
 		 * fx は省略できる。あれば hit・guard・defeat・windup・attack だけで(知らない項目名はエラー)、各項目は file(空でない文字列)と
 		 * lifetime(0 より大きい数)が必須。windup の lifetime は、その敵の windup 以上でなければエラー。
 		 * model は省略できる。あればオブジェクトで、file・albedo(空でない文字列)と anims(オブジェクト)が必須、
-		 * metallicRoughness・normal は省略できる文字列、tint(0〜1)・height(0 より大きい)は省略できる数値。anims は idle・move(空でない文字列)が必須、attack は省略できる。
+		 * metallicRoughness・normal は省略できる文字列、emissive は省略できる空でない文字列、
+		 * tint(0〜1)・height(0 より大きい)・emissiveScale(0 以上)は省略できる数値。anims は idle・move(空でない文字列)が必須、attack は省略できる。
 		 * pattern は model の中の省略できる項目で、あればオブジェクトで color(数値 3 つ、各 0〜1)・strength(0〜1)・
 		 * cellSize(0 より大きい)・radius(0 より大きく 0.5 以下)・softness(0〜0.25)・flow(数値 3 つ)が全部必須。
 		 * model・anims・pattern の中の知らない項目名はエラー。ファイルがあるかは調べない。
