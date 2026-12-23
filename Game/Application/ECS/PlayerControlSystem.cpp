@@ -43,6 +43,9 @@ namespace app
 				static constexpr float   CAST_TURN_SPEED     = 240.0f;
 				static constexpr int32_t CAST_ROOTED_LEVEL   = 3;
 
+				/** 扇の極大魔法が壁に残す痕の数(真正面の 1 つとは別に、扇の中へ等間隔。14 §5.1) */
+				static constexpr int32_t GRAND_MARK_COUNT = 8;
+
 				/** 詠唱の終わりの時刻を、フレームの端数で 1 コマ遅らせないための余裕 [秒] */
 				static constexpr float CAST_TIME_EPSILON = 1.0e-4f;
 
@@ -484,6 +487,17 @@ namespace app
 									const rules::GridRayHit wall = rules::RaycastGrid(GetBlockingGridMap(*session), px, pz,
 									                                                  castDirX, castDirZ, def.range);
 									RequestWallMark(def, wall, transform->position.y + PROJECTILE_SPAWN_HEIGHT, def.mark.delay * wall.distance / def.range);
+
+									// 極大魔法は、扇の中の壁一面に残す(14 §5.1)。
+									if (def.level >= CAST_ROOTED_LEVEL) {
+										for (int32_t i = 0; i < GRAND_MARK_COUNT; ++i) {
+											const float rate = 2.0f * static_cast<float>(i) / static_cast<float>(GRAND_MARK_COUNT - 1) - 1.0f;
+											const float yaw  = castYaw + rate * def.angle * 0.45f * DEG_TO_RAD;
+											const rules::GridRayHit side = rules::RaycastGrid(GetBlockingGridMap(*session), px, pz, std::sin(yaw), std::cos(yaw), def.range);
+											const float height = PROJECTILE_SPAWN_HEIGHT + ((i % 2 == 0) ? 0.2f : 1.5f);
+											RequestWallMark(def, side, transform->position.y + height, 0.1f + 0.35f * side.distance / def.range);
+										}
+									}
 
 									// 演出: fx.area があればそのパーティクル(扇の根元から前方へ)。なければ前方の長方形
 									// (長さ = 半径、幅 = 扇の端の開き。半円より広い扇は直径まで)。

@@ -47,6 +47,7 @@ namespace app
 				case FxKind::Hit:          return "hit";
 				case FxKind::Area:         return "area";
 				case FxKind::Charge:       return "charge";
+				case FxKind::Target:       return "target";
 				case FxKind::EnemyHit:     return "enemyHit";
 				case FxKind::EnemyGuard:   return "enemyGuard";
 				case FxKind::EnemyDefeat:  return "enemyDefeat";

@@ -29,6 +29,7 @@ namespace app
 			FxDef hit;
 			FxDef area;
 			FxDef charge;   // 唱えている間、足元に出す(14)
+			FxDef target;   // 当たった敵ごとに、足元へ出す(14 §5.1)
 		};
 
 

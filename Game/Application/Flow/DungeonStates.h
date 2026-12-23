@@ -171,6 +171,10 @@ namespace app
 			/** その間の 1 フレームの長さの最大 [秒](自動確認用のログに出す) */
 			float             castViewMaxDt_  = 0.0f;
 
+			/** 画面の縁に張る霜と、包む闇の濃さ(0〜1。HUD へ渡す) */
+			float             veilFrost_ = 0.0f;
+			float             veilDark_  = 0.0f;
+
 			/** 飛んでいる爆発する弾の、最後に見た位置と属性(MagicTable の添字。-1 なら無し)。消えたら、そこを光らせる */
 			aq::math::Vector3 boltPosition_;
 			int32_t           boltMagic_ = -1;

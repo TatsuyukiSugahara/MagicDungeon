@@ -44,6 +44,17 @@
 			static constexpr float BLAST_VIEW_TIME     = 0.90f;
 			static constexpr float MAGIC_LIGHT_RANGE   = 14.0f;
 
+			/** 氷の極大魔法: 砕けるまで(GenerateMagicLevels.py の zero_area の until)と、霜が引き終わるまで。凍っている間の青い光の強さ */
+			static constexpr float FREEZE_TIME         = 1.85f;
+			static constexpr float FREEZE_VIEW_TIME    = 2.70f;
+			static constexpr float FREEZE_LIGHT        = 2.6f;
+
+			/** 闇の極大魔法: 飲み込んでから弾けるまで(GenerateMagicLevels.py の ENGULF)と、唱えている間・飲み込む間の部屋の明るさ */
+			static constexpr float ENGULF_TIME         = 0.82f;
+			static constexpr float NIGHT_SCENE_DARK    = 0.12f;
+			static constexpr float NIGHT_ENGULF_DARK   = 0.03f;
+
+
 namespace app
 {
 	namespace md
@@ -132,6 +143,20 @@ namespace app
 				outU = ndcX * 0.5f + 0.5f;
 				outV = 0.5f - ndcY * 0.5f;
 				return true;
+			}
+
+
+			/** 放った後の見せ方が続く時間 [秒] */
+			float CalcReleaseViewTime(const MagicDef& def)
+			{
+				return (def.level >= MAGIC_LEVEL_COUNT && def.attribute == "Ice") ? FREEZE_VIEW_TIME : RELEASE_VIEW_TIME;
+			}
+
+
+			/** 闇の極大魔法か */
+			bool IsDarkGrand(const MagicDef& def)
+			{
+				return def.level >= MAGIC_LEVEL_COUNT && def.attribute == "Dark";
 			}
 
 
@@ -722,7 +747,7 @@ namespace app
 				fxResources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::ParticleSystemData>(fx.file.c_str()));
 			};
 			for (const MagicDef& magic : magicTable->magics) {
-				for (const FxDef* fx : { &magic.fx.cast, &magic.fx.body, &magic.fx.hit, &magic.fx.area, &magic.fx.charge }) { preloadFx(*fx); }
+				for (const FxDef* fx : { &magic.fx.cast, &magic.fx.body, &magic.fx.hit, &magic.fx.area, &magic.fx.charge, &magic.fx.target }) { preloadFx(*fx); }
 			}
 			// 敵(被弾・ガード・撃破・予備動作・攻撃。08 §4)と主人公の物理攻撃(振り)
 			for (const EnemyDef& enemy : enemyTable->enemies) {
@@ -814,6 +839,8 @@ namespace app
 			if (castViewActive_) { aq::StartupMarkf("[md] scene: light=1.00 dt max=%.1f", static_cast<double>(castViewMaxDt_ * 1000.0f)); }
 			castViewActive_ = false;
 			castViewMaxDt_  = 0.0f;
+			veilFrost_      = 0.0f;
+			veilDark_       = 0.0f;
 			boltMagic_      = -1;
 			blastTime_      = -1.0f;
 			DungeonFlow::SetSceneLightScale(1.0f);
@@ -842,6 +869,9 @@ namespace app
 				};
 
 			float             dark      = 0.0f;   // 部屋の暗さ(0〜1)
+			float             night     = CAST_SCENE_DARK;   // 一番暗いときの部屋の明るさ
+			float             frost     = 0.0f;   // 画面の縁に張る霜と、包む闇の濃さ
+			float             gloom     = 0.0f;
 			float             widen     = 0.0f;   // 画角を広げる量 [度]
 			float             intensity = 0.0f;   // 魔法の光
 			int32_t           magic     = -1;
@@ -854,11 +884,15 @@ namespace app
 				const float grow  = smooth(cast->elapsed / (cast->duration * CAST_GROW_RATE));
 				const float shut  = smooth((cast->elapsed - (cast->duration - CAST_SHUT_TIME)) / CAST_SHUT_TIME);
 				dark       = grand ? grow : 0.0f;
+				if (grand && magics[static_cast<uint32_t>(magic)].attribute == "Dark") {
+					night = NIGHT_SCENE_DARK;
+					gloom = 0.45f * grow;
+				}
 				intensity  = (grand ? CAST_LIGHT_GRAND : CAST_LIGHT_MID) * grow * (1.0f - 0.8f * shut);
 				position.x += std::sin(mover->yaw) * 0.4f;
 				position.y += 1.7f;
 				position.z += std::cos(mover->yaw) * 0.4f;
-			} else if (cast->releasedIndex >= 0 && cast->releasedTime < RELEASE_VIEW_TIME) {
+			} else if (cast->releasedIndex >= 0 && cast->releasedTime < CalcReleaseViewTime(magics[static_cast<uint32_t>(cast->releasedIndex)])) {
 				// 放った後: 弾けた光が引き、少し遅れて部屋が明るくなる。
 				magic = cast->releasedIndex;
 				const MagicDef& def   = magics[static_cast<uint32_t>(magic)];
@@ -871,6 +905,16 @@ namespace app
 				position.x += std::sin(mover->yaw) * ahead;
 				position.y += 2.0f;
 				position.z += std::cos(mover->yaw) * ahead;
+
+				// 氷の極大魔法: 凍っている間は青い光に沈め、画面の縁に霜を張る。砕けたら引く。
+				if (grand && def.attribute == "Ice") {
+					const float thaw = smooth((time - FREEZE_TIME) / (FREEZE_VIEW_TIME - FREEZE_TIME));
+					frost     = smooth(time / 0.45f) * (1.0f - thaw);
+					dark      = 1.0f - thaw;
+					intensity = std::max(RELEASE_LIGHT_GRAND * std::exp(-time * 2.4f), FREEZE_LIGHT * (1.0f - thaw))
+					          + ((time >= FREEZE_TIME) ? RELEASE_LIGHT_MID * std::exp(-(time - FREEZE_TIME) * 5.0f) : 0.0f);
+					if (time >= FREEZE_TIME) { widen = 0.5f * RELEASE_WIDEN_DEG * (1.0f - smooth((time - FREEZE_TIME) / 0.4f)); }
+				}
 			}
 
 			// 爆発する弾: 飛んでいる間はまわりを照らし、消えたらそこで弾ける。
@@ -891,9 +935,26 @@ namespace app
 				magic     = boltMagic;
 				intensity = CAST_LIGHT_GRAND;
 				position  = boltPosition_;
+				if (IsDarkGrand(magics[static_cast<uint32_t>(boltMagic)])) {
+					// 黒い穴が進む間は、部屋の光が吸われたまま。
+					dark  = 1.0f;
+					night = NIGHT_SCENE_DARK;
+					gloom = 0.55f;
+				}
 			} else if (blastTime_ >= 0.0f) {
 				blastTime_ += dt;
-				if (blastTime_ < BLAST_VIEW_TIME) {
+				if (IsDarkGrand(magics[static_cast<uint32_t>(blastMagic_)]) && blastTime_ < ENGULF_TIME + BLAST_VIEW_TIME) {
+					// 闇が飲み込む: 部屋も画面も闇に沈み、潰れた所で弾けて、ゆっくり明るくなる。
+					const float after = blastTime_ - ENGULF_TIME;
+					magic      = blastMagic_;
+					night      = NIGHT_ENGULF_DARK;
+					dark       = 1.0f - smooth((after - 0.25f) / (BLAST_VIEW_TIME - 0.25f));
+					gloom      = (after < 0.0f) ? 0.55f + 0.45f * smooth(blastTime_ / 0.40f) : 1.0f - smooth(after / 0.30f);
+					intensity  = (after < 0.0f) ? 0.9f : 1.3f * RELEASE_LIGHT_GRAND * std::exp(-after * 3.5f) * (1.0f - smooth((after - 0.5f) / (BLAST_VIEW_TIME - 0.5f)));
+					widen      = (after < 0.0f) ? -4.0f * smooth(blastTime_ / ENGULF_TIME) : 8.0f * (1.0f - smooth(after / 0.5f));
+					position   = boltPosition_;
+					position.y += 0.6f;
+				} else if (blastTime_ < BLAST_VIEW_TIME) {
 					const bool grand = magics[static_cast<uint32_t>(blastMagic_)].level >= MAGIC_LEVEL_COUNT;
 					magic      = blastMagic_;
 					intensity  = (grand ? RELEASE_LIGHT_GRAND : RELEASE_LIGHT_MID) * std::exp(-blastTime_ * 4.0f) * (1.0f - smooth((blastTime_ - 0.5f) / (BLAST_VIEW_TIME - 0.5f)));
@@ -912,9 +973,11 @@ namespace app
 			castViewActive_ = true;
 			castViewMaxDt_  = std::max(castViewMaxDt_, dt);
 			const aq::math::Vector4 color = MagicIconColor(GetMagicCell(magics[static_cast<uint32_t>(magic)]));
-			DungeonFlow::SetSceneLightScale(1.0f + (CAST_SCENE_DARK - 1.0f) * dark);
+			DungeonFlow::SetSceneLightScale(1.0f + (night - 1.0f) * dark);
 			ecs::DungeonCameraSystem::WidenMainCamera(widen);
-			torches->SetTorchScale(1.0f + (CAST_SCENE_DARK - 1.0f) * dark);
+			torches->SetTorchScale(1.0f + (night - 1.0f) * dark);
+			veilFrost_ = frost;
+			veilDark_  = gloom;
 			torches->SetMagicLight(position, aq::math::Vector3(color.x, color.y, color.z), intensity, MAGIC_LIGHT_RANGE);
 		}
 
@@ -1172,6 +1235,7 @@ namespace app
 						hud->PlayAcquire(acquire);
 						acquiredMagic_ = -1;
 					}
+					hud->SetVeil(veilFrost_, veilDark_);
 					UpdateHud(*hud, *session, paused, paused ? 0.0f : dt);
 					hud->SetNotifications(notices_, noticeCount_);
 				}

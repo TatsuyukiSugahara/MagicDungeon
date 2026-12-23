@@ -5,7 +5,8 @@
 
   uv run --with pillow --with numpy python Game/Tools/GenerateMagicLevels.py [--only Inferno,...] [--no-textures]
     -> Assets/MagicDungeon/Effects/Textures/lv_*.png・lv_*.obj
-    -> Assets/MagicDungeon/Effects/<魔法ID>_<Charge|Cast|Area|Body|Hit>.particle
+    -> Assets/MagicDungeon/Effects/<魔法ID>_<Charge|Cast|Area|Body|Hit|Target>.particle(Target は当たった敵の足元)
+    -> Assets/MagicDungeon/UI/md_veil_frost.png・md_veil_dark.png(画面の縁に張る霜と闇)
 
 範囲は Magic.json の値から作る(値を変えたら、もう一度動かす)。描く場面はアイコン(GenerateMagicIcons.py)に合わせる。
 どれも +Z が撃つ向きで、Area は足元、Cast は手元(高さ 1.0 m)、Body と Hit は弾の中心に置かれる。時刻は放った瞬間からの秒。
@@ -20,6 +21,7 @@ from GenerateMagicEffects import between, burst, const, curve
 from GenerateTitleIntro import FX, TEX, TEX_REF, fade, picture, sizes, soft, stream
 from PngWriter import GAME
 
+UI = os.path.join(GAME, "Assets", "MagicDungeon", "UI")
 DATA = os.path.join(GAME, "Assets", "MagicDungeon", "Data", "Magic.json")
 
 # 属性の色: 深い・主役・明るい・ほぼ白
@@ -129,17 +131,82 @@ def make_textures():
     out.putalpha(dark)
     out.save(os.path.join(TEX, "lv_core.png"))
 
-    # 氷の結晶に貼る絵: 横 = 面ごとの明るさ、縦 = 根元から先
-    im = Image.new("RGBA", (96, 128))
-    for x in range(96):
-        face = (0.95, 0.40, 0.70, 1.0, 0.32, 0.62)[x // 16]
-        for y in range(128):
-            v = 1.0 - y / 127.0                                      # 根元 0、先 1
-            edge = 1.0 if x % 16 in (0, 15) else 0.0
-            k = min(1.0, face * (0.45 + 0.75 * v) + 0.45 * edge)
-            c = tuple(int(255 * min(1.0, lo + (hi - lo) * k)) for lo, hi in ((0.01, 0.74), (0.10, 0.94), (0.45, 1.0)))
-            im.putpixel((x, y), c + (int(255 * min(1.0, 0.86 + 0.14 * face)),))
-    im.save(os.path.join(TEX, "lv_ice.png"))
+    # 氷に貼る絵: 横 6 つに面を分け、面ごとに明るさを変える。縦 = 根元から先。中のひびと、縁の光を描く
+    def cracks(seed, count, thin, spread=1.0):
+        rnd = np.random.RandomState(seed)
+        m = np.zeros((ic.N, ic.N))
+        for k in range(count):
+            a = rnd.rand() * math.tau
+            p = ((rnd.rand() - 0.5) * 1.8 * spread, (rnd.rand() - 0.5) * 1.8 * spread)
+            q = (p[0] + math.cos(a) * (0.3 + rnd.rand() * 0.7), p[1] + math.sin(a) * (0.3 + rnd.rand() * 0.7))
+            m = np.maximum(m, (0.4 + 0.6 * rnd.rand()) * ic.poly(ic.bolt_points(seed * 100 + k, p, q, 0.45, 5, 0.6), thin))
+        return m
+
+    def color(name, rgb, alpha, size, folder=TEX):
+        a = np.dstack([ic.sat(rgb), ic.sat(alpha)])
+        Image.fromarray((a * 255 + 0.5).astype("uint8"), "RGBA").resize(size if isinstance(size, tuple) else (size, size), Image.LANCZOS).save(os.path.join(folder, name))
+
+    column = np.floor(u * 6).astype(int).clip(0, 5)
+    inside = np.abs((u * 6) % 1 - 0.5) * 2                              # 面の中央 0、縁 1
+    face = np.array([0.95, 0.30, 0.62, 1.0, 0.22, 0.50])[column]
+    up = 1 - v
+    vein = ic.noise(361, u * 1.5, v * 0.7, 1.5)
+    k = ic.sat(face * (0.35 + 0.60 * up) + 0.50 * (vein - 0.5) + 0.55 * cracks(7, 26, 0.006) + 0.75 * ic.step(0.90, 1.0, inside) + 0.35 * ic.step(0.75, 1.0, up))
+    color("lv_ice.png", ic.ramp(k, (0.01, 0.05, 0.20), (0.05, 0.30, 0.72), (0.38, 0.78, 1.0), (0.95, 1.0, 1.0)), 0.70 + 0.30 * k, 256)
+    save("lv_icerim.png", ic.step(0.82, 1.0, inside) * (0.35 + 0.65 * up) + 0.8 * ic.step(0.80, 1.0, up) + 0.5 * cracks(8, 20, 0.007))
+
+    # 床に張る氷: ぎざぎざの縁へ広がる白い霜と、奥の深い青、走るひび
+    wob = ic.noise(362, X * 0.35, Y * 0.35) * 0.5 + ic.noise(363, X * 1.1, Y * 1.1, 1.3) * 0.5
+    spoke = ic.noise(364, A / math.tau * 5, R * 0.18, 1.1)               # 中心から外へ走る霜の筋
+    reach = 0.62 + 0.30 * wob + 0.30 * (spoke - 0.5)
+    inner = ic.step(1.0, 0.72, R / reach) * ic.step(1.0, 0.93, R)
+    crack = np.maximum(cracks(9, 60, 0.005), 0.7 * cracks(10, 60, 0.003))
+    rim = np.exp(-((R / reach - 0.84) / 0.10) ** 2)
+    k = ic.sat(0.18 + 0.50 * spoke * R + 0.30 * wob + 0.75 * crack + 0.45 * rim)
+    color("lv_frost.png", ic.ramp(k, (0.02, 0.10, 0.26), (0.10, 0.36, 0.66), (0.55, 0.85, 1.0), (1.0, 1.0, 1.0)), inner * (0.50 + 0.50 * k), 512)
+
+    # 床の闇だまり: 芯は真っ黒、縁から紫の筋が中心へ吸われる
+    twist = A - 1.9 * np.log(R + 0.06)
+    n = ic.noise(371, np.cos(twist) * 0.35, np.sin(twist) * 0.35, 1.4)
+    edge = 0.70 + 0.28 * ic.noise(372, X * 0.5, Y * 0.5)
+    body = ic.step(1.0, 0.70, R / edge) * ic.step(1.0, 0.95, R)
+    vein = ic.step(0.52, 0.90, n) * ic.step(0.10, 0.60, R)
+    color("lv_void.png", ic.ramp(ic.sat(vein), (0.004, 0.0, 0.012), (0.20, 0.03, 0.42), (0.72, 0.36, 1.0)), body * (0.94 - 0.15 * vein), 512)
+
+    # 闇のドームの表面: 黒い煙に、紫の筋。横はつながる
+    n = ic.noise(373, u + v * 0.35, v * 0.8, 1.6)
+    m = ic.noise(374, u * 2 + v * 0.8, v * 1.4, 1.4)
+    color("lv_dome.png", ic.ramp(ic.sat(1.9 * (n * m) - 0.42), (0.003, 0.0, 0.010), (0.16, 0.02, 0.36), (0.55, 0.22, 0.95)), 0.90 + 0.10 * n, 256)
+
+    # 闇の触手: 根元が太く、うねりながら細る。黒い体に紫の縁
+    bend = 0.30 * np.sin(up * 7.0) * up + 0.10 * np.sin(up * 17.0) * up
+    wide = 0.40 * (1 - up) ** 0.75 + 0.02
+    d = np.abs(X - bend) / wide
+    color("lv_tendril.png", ic.ramp(ic.sat(ic.step(0.60, 0.98, d) * (0.6 + 0.6 * ic.noise(375, X * 0.8, v * 1.2))), (0.004, 0.0, 0.012), (0.22, 0.04, 0.48), (0.80, 0.45, 1.0)), ic.step(1.05, 0.90, d) * ic.step(0.0, 0.03, up), (128, 512))
+
+    # 画面の縁に張る霜: 角ほど厚く、羽根のような結晶が内へ伸びる
+    W, H = 960, 540
+    yy, xx = np.mgrid[0:H, 0:W]
+    px, py = (xx + 0.5) / W, (yy + 0.5) / H
+    near = np.minimum(np.minimum(px, 1 - px) * W / H, np.minimum(py, 1 - py))      # 縁からの距離(高さ = 1)
+    corner = np.hypot(np.minimum(px, 1 - px) * W / H, np.minimum(py, 1 - py))
+    fine = ic.noise(381, px * 2.2, py * 1.3, 1.25)
+    big = ic.noise(382, px * 0.9, py * 0.5)
+    feather = np.abs(ic.noise(383, px * 1.6 + big * 0.35, py * 0.9 - big * 0.35, 1.3) - 0.5) * 2       # 筋の峰
+    depth = 0.05 + 0.13 * big + 0.17 * ic.step(0.70, 0.1, corner)
+    mask = ic.step(1.0, 0.15, near / depth)
+    k = ic.sat(mask * (0.45 + 0.8 * (1 - feather) ** 3 + 0.5 * (fine - 0.5)))
+    im = np.dstack([ic.ramp(k, (0.35, 0.62, 0.90), (0.72, 0.90, 1.0), (1.0, 1.0, 1.0)), ic.sat(mask * (0.25 + 0.95 * k))])
+    Image.fromarray((im * 255 + 0.5).astype("uint8"), "RGBA").save(os.path.join(UI, "md_veil_frost.png"))
+
+    # 画面を包む闇: 縁から中心へ伸びる黒い煙
+    cx, cy = (px - 0.5) * 2, (py - 0.5) * 2
+    rr, aa = np.hypot(cx, cy), np.arctan2(cy, cx)
+    arm = ic.noise(391, np.cos(aa + 1.2 * rr) * 0.45, np.sin(aa + 1.2 * rr) * 0.45, 1.5) * 0.65 + ic.noise(392, px * 1.2, py * 0.8) * 0.35
+    dark = ic.step(0.30, 1.05, rr + (arm - 0.5) * 1.1)
+    glow = ic.step(0.0, 0.35, dark) * ic.step(0.75, 0.3, dark) * arm
+    im = np.dstack([ic.ramp(ic.sat(glow * 1.1), (0.0, 0.0, 0.008), (0.16, 0.03, 0.34), (0.42, 0.18, 0.75)), ic.sat(dark)])
+    Image.fromarray((im * 255 + 0.5).astype("uint8"), "RGBA").save(os.path.join(UI, "md_veil_dark.png"))
 
 
 def write_obj(name, note, verts, faces, both=True):
@@ -163,17 +230,55 @@ def make_meshes():
         faces += [(b, b + 1, b + 2), (b, b + 2, b + 3)]
     write_obj("lv_strip.obj", "細長い板。+Z へ長さ 1", verts, faces)
 
-    # 氷の結晶: 六角柱の先を尖らせた形。+Z が先。太さ 1(直径)・長さ 1
+    # 氷の結晶。太さと先の位置をばらした、いびつな六角錐。+Z が上
+    def crystal(verts, faces, rnd, height, radius, lean, yaw, base=(0.0, 0.0)):
+        """1 本足す。lean は倒す角度 [度]、yaw は倒す向き"""
+        lx, ly = math.sin(math.radians(lean)) * math.cos(yaw), math.sin(math.radians(lean)) * math.sin(yaw)
+        lz = math.cos(math.radians(lean))
+        turn0 = rnd.uniform(0, math.tau)
+        r = [radius * rnd.uniform(0.72, 1.18) for _ in range(6)]
+        shoulder = [rnd.uniform(0.48, 0.68) for _ in range(6)]
+        tip = (rnd.uniform(-0.35, 0.35) * radius, rnd.uniform(-0.35, 0.35) * radius)
+
+        def at(x, y, z):
+            return base[0] + x + lx * z, base[1] + y + ly * z, lz * z
+        for k in range(6):
+            m = (k + 1) % 6
+            t0, t1 = turn0 + math.tau * k / 6, turn0 + math.tau * m / 6
+            u0, u1 = (k + 0.02) / 6, (k + 0.98) / 6
+            b = len(verts)
+            verts += [(at(math.cos(t0) * r[k] * 0.62, math.sin(t0) * r[k] * 0.62, 0), (u0, 1)), (at(math.cos(t1) * r[m] * 0.62, math.sin(t1) * r[m] * 0.62, 0), (u1, 1)),
+                      (at(math.cos(t0) * r[k], math.sin(t0) * r[k], shoulder[k] * height), (u0, 1 - shoulder[k])), (at(math.cos(t1) * r[m], math.sin(t1) * r[m], shoulder[m] * height), (u1, 1 - shoulder[m])),
+                      (at(tip[0], tip[1], height), ((u0 + u1) / 2, 0.01))]
+            faces += [(b, b + 1, b + 3), (b, b + 3, b + 2), (b + 2, b + 3, b + 4)]
+
+    for n in range(3):                           # 群れ: 主の 1 本に、低いものが寄り添う。高さ 1
+        rnd, verts, faces = random.Random(80 + n), [], []
+        crystal(verts, faces, rnd, 1.0, 0.15, rnd.uniform(2, 8), rnd.uniform(0, math.tau))
+        for k in range(6):
+            yaw = math.tau * k / 6 + rnd.uniform(-0.4, 0.4)
+            crystal(verts, faces, rnd, rnd.uniform(0.32, 0.72), rnd.uniform(0.06, 0.11), rnd.uniform(14, 40), yaw, (math.cos(yaw) * 0.11, math.sin(yaw) * 0.11))
+        write_obj("lv_cluster%d.obj" % n, "氷の結晶の群れ。+Z が上", verts, faces)
+    rnd, verts, faces = random.Random(90), [], []
+    for k in range(9):                           # 敵を閉じ込める氷: 内へ寄り合う太い結晶
+        yaw = math.tau * k / 9 + rnd.uniform(-0.2, 0.2)
+        crystal(verts, faces, rnd, rnd.uniform(0.75, 1.15), rnd.uniform(0.15, 0.24), rnd.uniform(4, 14), yaw + math.pi, (math.cos(yaw) * 0.34, math.sin(yaw) * 0.34))
+    write_obj("lv_iceblock.obj", "敵を閉じ込める氷。+Z が上", verts, faces)
     verts, faces = [], []
-    for k in range(6):
-        t0, t1 = math.tau * k / 6, math.tau * (k + 1) / 6
-        u0, u1 = (k * 16 + 0.5) / 96, (k * 16 + 15.5) / 96
-        b = len(verts)
-        ring = lambda t, r, z: (math.cos(t) * r, math.sin(t) * r, z)
-        verts += [(ring(t0, 0.36, 0), (u0, 0)), (ring(t1, 0.36, 0), (u1, 0)), (ring(t0, 0.5, 0.52), (u0, 0.5)), (ring(t1, 0.5, 0.52), (u1, 0.5)),
-                  ((0.05, 0.03, 1.0), ((u0 + u1) / 2, 1))]
-        faces += [(b, b + 1, b + 3), (b, b + 3, b + 2), (b + 2, b + 3, b + 4)]
-    write_obj("lv_crystal.obj", "氷の結晶。+Z が先", verts, faces)
+    crystal(verts, faces, random.Random(91), 1.0, 0.34, 0, 0)
+    write_obj("lv_chip.obj", "砕けた氷・瓦礫のかけら", verts, faces, both=False)
+
+    # 球(直径 1)
+    verts, faces = [], []
+    for j in range(13):
+        for i in range(25):
+            t, p = math.tau * i / 24, math.pi * j / 12
+            verts.append(((0.5 * math.sin(p) * math.cos(t), 0.5 * math.sin(p) * math.sin(t), 0.5 * math.cos(p)), (i / 24, j / 12)))
+    for j in range(12):
+        for i in range(24):
+            a = j * 25 + i
+            faces += [(a, a + 1, a + 26), (a, a + 26, a + 25)]
+    write_obj("lv_sphere.obj", "球。直径 1", verts, faces)
 
     # 竜巻: 上(+Z)へ開く筒。高さ 1・上の直径 1
     verts, faces = [], []
@@ -250,12 +355,42 @@ def glint(size, color, pos=(0, 0, 0), delay=0.0, lifetime=0.28, tilt=8):
     return picture("glint", "just_glint.png", lifetime, size, color, [(0.0, 0.3), (0.2, 1.0), (1.0, 0.5)], [(0.0, 1.0), (0.3, 1.0), (1.0, 0.0)], pos=pos, delay=delay, tilt=tilt)
 
 
-def spike(i, x, z, height, width, lean, yaw, delay, stay):
-    """床から突き出す氷柱。少し沈んだ所から一気に伸び、残ってから縮む"""
-    life = 0.10 + stay + 0.25
-    return solid("spike%02d" % i, "lv_crystal.obj", "lv_ice.png", life, (width, width, height), (0.72, 0.88, 1.0),
-                 [(0.0, 0.05), (0.07, 1.12), (0.12, 1.0), (1.0 - 0.25 / life, 1.0), (1.0, 0.55)], [(0.0, 1.0), (1.0 - 0.25 / life, 1.0), (1.0, 0.0)],
-                 pos=(x, -0.30, z), rot=(-90 + lean, yaw, 0), delay=delay, blend="Alpha")
+def cluster(i, x, z, height, yaw, lean, delay, until):
+    """床から突き出す氷の群れ。勢いよく伸びて、until(秒)に一斉に砕ける。縁の光を重ねる"""
+    life, rnd = until - delay, random.Random(700 + i)
+    show = [(0.0, 1.0), (0.985, 1.0), (1.0, 0.0)]
+    grow = [(0.0, 0.05), (0.07, 1.14), (0.12, 0.98), (0.16, 1.0), (0.97, 1.0), (1.0, 1.06)]
+    mesh, wide, rot = "lv_cluster%d.obj" % (i % 3), height * rnd.uniform(0.95, 1.30), (-90 + lean, yaw, rnd.uniform(0, 360))
+    return [solid("ice%02d" % i, mesh, "lv_ice.png", life, (wide, wide, height), (0.86, 0.95, 1.0), grow, show, pos=(x, -0.06, z), rot=rot, delay=delay, blend="Alpha"),
+            solid("iceRim%02d" % i, mesh, "lv_icerim.png", life, (wide, wide, height), (0.45, 0.78, 1.0), grow, [(0.0, 1.0), (0.12, 1.0), (0.35, 0.45), (0.92, 0.45), (0.985, 1.0), (1.0, 0.0)],
+                  pos=(x, -0.06, z), rot=rot, delay=delay)]
+
+
+def chunks(name, count, lifetime, speed, size, color, shape, texture, pos=(0, 0, 0), delay=0.0, gravity=1.0, times=(0.0,), alphas=((0.0, 1.0), (0.7, 1.0), (1.0, 0.0)), blend="Alpha"):
+    """回りながら飛ぶ立体のかけら(氷・瓦礫)"""
+    e = soft(burst(name, count, lifetime, speed, size, color, shape, gravity=gravity, local_pos=list(pos), delay=delay, times=times, duration=max(times) + 0.1, blend=blend), texture)
+    e["renderer"].update({"type": "Mesh", "mesh": TEX_REF + "lv_chip.obj"})
+    e["initial"]["rotation3D"] = {k: between(0, 360) for k in "xyz"}
+    e["rotationOverLifetime"] = {"enabled": True, "angularVelocity": between(-420, 420)}
+    e["sizeOverLifetime"] = sizes([(0.0, 1.0), (1.0, 0.7)])
+    e["colorOverLifetime"] = fade(list(alphas))
+    return e
+
+
+def drift(m, c, kind, reach=7.0, delay=0.15, amount=1.0, ahead=0.0):
+    """放った後、部屋じゅうに舞う粒。kind: rise(昇る)/ fall(降る)/ swirl(流れる)/ sink(床へ吸われる)"""
+    air = {"type": "Box", "boxSize": [reach * 2, 3.8, reach * 2]}
+    move = {"rise": (-0.10, between(0.1, 0.9)), "fall": (0.05, between(0.0, 0.25)), "swirl": (-0.02, between(1.2, 3.4)), "sink": (-0.22, between(0.1, 0.5))}[kind]
+    out = []
+    for name, count, size, color, alpha, life in (("mote", 260, between(0.035, 0.085), c[3], 1.0, between(1.4, 2.6)), ("glow", 110, between(0.09, 0.20), c[2], 0.75, between(1.2, 2.3)),
+                                                  ("haze", 46, between(0.30, 0.70), c[1], 0.14, between(1.4, 2.4))):
+        e = soft(burst("drift_" + name, int(count * amount / 3), life, move[1], size, color, air, gravity=move[0], local_pos=[0, 1.9, ahead], delay=delay, times=(0.0, 0.18, 0.36), duration=0.5))
+        e["initial"]["color"] = {"mode": "Constant", "color": [color[0], color[1], color[2], alpha]}
+        # 明滅しながら消える
+        e["colorOverLifetime"] = fade([(0.0, 0.0), (0.12, 1.0), (0.35, 0.45), (0.55, 1.0), (0.78, 0.4), (1.0, 0.0)])
+        e["sizeOverLifetime"] = sizes([(0.0, 0.6), (0.3, 1.0), (1.0, 0.5)])
+        out.append(e)
+    return out
 
 
 FIRE_COOL = ((0.0, (1.0, 1.0, 1.0)), (0.35, (1.0, 0.75, 0.55)), (1.0, (0.85, 0.28, 0.15)))
@@ -286,8 +421,15 @@ def charge(magic, c):
             picture("inner", "intro_ring.png", span - 0.1, 2.5, c[1], shut, show, pos=(0, 0.06, 0), delay=0.1, floor=True, spin=-75),
             picture("rune", "intro_ring.png", span - 0.15, 1.25, c[2], shut, show, pos=hand, delay=0.15, spin=140),
             stream("pillar", span * 0.88, 90, between(0.35, 0.60), const(0), between(0.05, 0.09), c[2], {"type": "Circle", "radius": 2.1, "radiusThickness": 0.06}, stretch=10.0, rise=between(2.0, 4.2)),
+            stream("roomDust", span * 0.80, 170, between(0.7, 1.1), between(0.1, 0.4), between(0.03, 0.08), c[3], {"type": "Box", "boxSize": [9.0, 3.2, 9.0]}, pos=(0, 1.8, 0), life_color=fade([(0.0, 0.0), (0.25, 1.0), (0.6, 0.5), (1.0, 0.0)])),
+            stream("draw", span * 0.85, 90, const(0.45), const(-8.5), between(0.05, 0.10), c[2], {"type": "Sphere", "radius": 4.2, "radiusThickness": 0.3}, pos=hand, stretch=11.0, life_color=fade([(0.0, 0.0), (0.5, 0.9), (1.0, 0.6)])),
             stream("gather", span * 0.80, 90, const(0.45), const(-4.6), between(0.06, 0.10), c[1], {"type": "Circle", "radius": 2.9, "radiusThickness": 0.3}, pos=(0, 0.08, 0), stretch=6.0),
         ]
+    if magic["attribute"] == "Dark":
+        out.insert(0, black(picture("void", "lv_void.png", span, size * 1.35, BLACK, shut, show, pos=(0, 0.025, 0), floor=True, spin=120)))
+    if magic["attribute"] == "Ice":
+        frost = picture("frost", "lv_frost.png", span, size * 1.20, (1.0, 1.0, 1.0), [(0.0, 0.1), (0.7, 0.9), (1.0, 1.0)], [(0.0, 0.0), (0.15, 0.9), (1.0, 0.9)], pos=(0, 0.025, 0), floor=True)
+        out.insert(0, black(frost))
     return out
 
 
@@ -415,52 +557,83 @@ def tempest_area(m, c):
 
 # ---- 氷 ----------------------------------------------------------------------
 
-def mist(r, c, count, shape, pos, delay=0.0, rot=None, speed=None):
-    return puffs("mist", count, between(0.8, 1.25), speed or between(0.4, 1.2), between(1.2, 2.4), c[1], shape, 0.38, pos=pos, delay=delay, rot=rot, times=(0.0, 0.25))
-
-
 def nova_ice_area(m, c):
-    r = m["range"]
+    r, until = m["range"], 1.05
     rnd = random.Random(5)
     out, i = [], 0
-    for ring, count, height in ((0.36, 7, 1.0), (0.64, 11, 1.5), (0.90, 15, 1.15)):
+    for ring, count, height in ((0.45, 6, 1.0), (0.86, 11, 1.45)):
         for k in range(count):
-            yaw = 360 / count * k + rnd.uniform(-9, 9)
-            d = r * ring * rnd.uniform(0.93, 1.05)
-            h = height * rnd.uniform(0.75, 1.25)
-            out.append(spike(i, math.sin(math.radians(yaw)) * d, math.cos(math.radians(yaw)) * d, h, h * 0.34, rnd.uniform(18, 34), yaw, 0.09 * ring * 2.2, 0.45))
+            yaw = 360 / count * k + rnd.uniform(-10, 10)
+            d = r * ring * rnd.uniform(0.94, 1.05)
+            out += cluster(i, math.sin(math.radians(yaw)) * d, math.cos(math.radians(yaw)) * d, height * rnd.uniform(0.8, 1.2), yaw, rnd.uniform(10, 24), 0.16 * ring, until)
             i += 1
-    return out + [
-        picture("flake", "lv_flake.png", 0.75, r * 2.05, c[2], [(0.0, 0.15), (0.2, 0.92), (1.0, 1.0)], HOLD, pos=(0, 0.05, 0), floor=True, spin=14),
-        wave("ring", r * 2.2, c[3], 0.34), wave("ring2", r * 2.1, c[1], 0.50, delay=0.06), mist(r, c, 22, {"type": "Circle", "radius": r * 0.8, "radiusThickness": 1.0}, (0, 0.3, 0), 0.10),
-        shards("dust", 90, between(0.5, 0.95), between(1.5, 5.0), between(0.05, 0.11), c[3], {"type": "Circle", "radius": r * 0.6, "radiusThickness": 1.0}, pos=(0, 0.5, 0), delay=0.10, gravity=0.35),
-        flash("flash", 4.0, c[2], 0.18, pos=(0, 1.0, 0)),
+    return [frozen_floor(r * 2.5, 0, 1.75)] + out + [
+        wave("ring", r * 2.2, c[3], 0.34), wave("ring2", r * 2.1, c[1], 0.50, delay=0.06),
+        puffs("mist", 26, between(0.7, 1.1), between(1.0, 3.0), between(0.8, 1.5), c[1], {"type": "Circle", "radius": r * 0.5, "radiusThickness": 1.0}, 0.26, pos=(0, 0.7, 0), times=(0.0, 0.2)),
+        flash("flash", 3.4, c[1], 0.16, pos=(0, 1.0, 0)),
+    ] + shatter(r * 1.7, 0, until, c, 0.6) + drift(m, c, "fall", reach=r * 1.1, amount=0.6)
+
+
+def frozen_floor(size, ahead, life):
+    """床に張っていく氷"""
+    e = picture("frost", "lv_frost.png", life, size, (1.0, 1.0, 1.0), [(0.0, 0.08), (0.10, 0.62), (0.22, 0.95), (1.0, 1.0)], [(0.0, 0.0), (0.05, 1.0), (0.80, 1.0), (1.0, 0.0)], pos=(0, 0.035, ahead), floor=True)
+    e["renderer"]["blendMode"] = "Alpha"
+    return e
+
+
+def shatter(size, ahead, at, c, k=1.0):
+    """張った氷が一斉に砕ける"""
+    area = {"type": "Box", "boxSize": [size, 1.6, size]}
+    return [
+        chunks("chip", int(130 * k), between(0.7, 1.4), between(1.5, 6.5), between(0.12, 0.42), (0.88, 0.96, 1.0), area, "lv_ice.png", pos=(0, 1.0, ahead), delay=at, gravity=1.0),
+        shards("glass", int(420 * k), between(0.6, 1.5), between(1.0, 6.0), between(0.03, 0.10), c[3], area, pos=(0, 1.1, ahead), delay=at, gravity=0.7),
+        puffs("burst", int(40 * k), between(0.6, 1.1), between(0.8, 3.0), between(0.8, 1.7), c[2], area, 0.34, pos=(0, 1.0, ahead), delay=at),
+        picture("shatterFlash", "intro_glow.png", 0.22, size * 1.1, c[2], [(0.0, 0.7), (1.0, 1.0)], SNAP, pos=(0, 1.4, ahead), delay=at, alpha=0.55),
+        wave("shatterRing", size * 1.9, c[3], 0.45, delay=at),
+        picture("shatterFloor", "intro_glow.png", 0.5, size * 1.6, c[2], [(0.0, 0.7), (1.0, 1.0)], SNAP, pos=(0, 0.06, ahead), delay=at, floor=True, alpha=0.55),
     ]
 
 
 def zero_area(m, c):
-    r, half = m["range"], m["angle"] / 2
+    """凍気が走った所から床が凍り、氷の群れが次々に突き出す。静まり返ったあと、すべて砕け散る"""
+    r, half, until = m["range"], m["angle"] / 2, 1.85
     rnd = random.Random(9)
     out, i = [], 0
-    for ring, count, height in ((0.20, 4, 1.3), (0.37, 6, 1.9), (0.55, 8, 2.5), (0.74, 10, 3.0), (0.93, 11, 2.4)):
+    for ring, count, height in ((0.22, 3, 1.1), (0.42, 5, 1.8), (0.66, 7, 2.6), (0.92, 9, 3.4)):
         for k in range(count):
-            yaw = -half * 0.93 + half * 1.86 * (k + 0.5) / count + rnd.uniform(-3, 3)
-            d = r * ring * rnd.uniform(0.94, 1.05)
-            h = height * rnd.uniform(0.70, 1.15)
-            out.append(spike(i, math.sin(math.radians(yaw)) * d, math.cos(math.radians(yaw)) * d, h, h * 0.36, rnd.uniform(12, 30), yaw + rnd.uniform(-25, 25), 0.30 * ring + rnd.uniform(0, 0.03), 0.95))
+            yaw = -half * 0.95 + half * 1.9 * (k + 0.5) / count + rnd.uniform(-4, 4)
+            d = r * ring * rnd.uniform(0.93, 1.06)
+            out += cluster(i, math.sin(math.radians(yaw)) * d, math.cos(math.radians(yaw)) * d, height * rnd.uniform(0.72, 1.18), yaw, rnd.uniform(6, 20), 0.36 * ring + rnd.uniform(0, 0.04), until)
             i += 1
     fan = {"type": "Cone", "angle": half * 0.55, "radius": 0.4}
+    room = {"type": "Box", "boxSize": [r * 1.7, 0.4, r * 1.3]}
+    out = [frozen_floor(r * 2.7, r * 0.42, 2.75), wave("ground", r * 1.6, c[2], 0.45)] + out
     out += [
-        picture("flake", "lv_flake.png", 1.30, r * 1.05, c[2], [(0.0, 0.15), (0.12, 0.95), (1.0, 1.0)], HOLD, pos=(0, 0.05, r * 0.42), floor=True, spin=10),
-        # 頭上に開く大きな結晶
-        picture("sky", "lv_flake.png", 0.95, 4.6, c[3], [(0.0, 0.2), (0.2, 1.0), (1.0, 1.1)], [(0.0, 0.0), (0.12, 0.8), (0.6, 0.6), (1.0, 0.0)], pos=(0, 2.7, 2.4), stand=True, spin=-22),
-        puffs("breath", 26, between(0.45, 0.75), between(r * 0.9, r * 1.6), between(1.0, 1.7), c[1], fan, 0.34, pos=(0, 0.7, 0.2), rot=[90, 0, 0], times=(0.0, 0.10, 0.20)),
-        puffs("mist", 30, between(0.9, 1.4), between(0.2, 0.7), between(1.0, 1.8), c[1], {"type": "Box", "boxSize": [r * 1.3, 0.3, r * 0.8]}, 0.24, pos=(0, 0.80, r * 0.55), delay=0.20, times=(0.0, 0.3)),
-        shards("dust", 170, between(0.7, 1.4), between(0.3, 1.8), between(0.05, 0.12), c[3], {"type": "Box", "boxSize": [r * 1.3, 2.6, r * 0.8]}, pos=(0, 1.4, r * 0.55), delay=0.12, gravity=0.12),
-        shards("rush", 30, between(0.25, 0.40), between(r * 2.0, r * 3.2), between(0.07, 0.13), c[3], fan, pos=(0, 0.8, 0.2), rot=[90, 0, 0], times=(0.0, 0.08, 0.16), gravity=0.0, stretch=12.0),
-        flash("flash", 3.6, c[1], 0.16, pos=(0, 1.1, 1.2)), glint(5.5, c[3], pos=(0, 1.1, 1.2)), wave("ground", r * 1.2, c[2], 0.45),
+        # 凍気の波: 白い霧の壁が扇に走り、床を這って残る
+        puffs("breath", 34, between(0.55, 0.85), between(r * 0.8, r * 1.5), between(0.9, 1.7), c[2], fan, 0.30, pos=(0, 0.8, 0.4), rot=[90, 0, 0], times=(0.0, 0.08, 0.16, 0.24)),
+        puffs("mist", 22, between(1.2, 1.9), between(0.2, 0.6), between(1.1, 2.0), c[1], room, 0.20, pos=(0, 0.85, r * 0.5), delay=0.25, times=(0.0, 0.35, 0.70, 1.05)),
+        shards("rush", 44, between(0.25, 0.42), between(r * 1.8, r * 3.2), between(0.05, 0.11), c[3], fan, pos=(0, 0.9, 0.4), rot=[90, 0, 0], times=(0.0, 0.07, 0.14, 0.21), gravity=0.0, stretch=12.0),
+        # 突き出すときに飛ぶかけら
+        chunks("spray", 26, between(0.5, 0.9), between(1.5, 5.0), between(0.06, 0.18), (0.88, 0.96, 1.0), room, "lv_ice.png", pos=(0, 0.5, r * 0.5), delay=0.10, times=(0.0, 0.12, 0.24)),
+        flash("flash", 3.2, c[1], 0.14, pos=(0, 1.1, 1.2)), glint(5.5, c[3], pos=(0, 1.1, 1.2)),
     ]
-    return out
+    return out + shatter(r * 1.35, r * 0.5, until, c) + drift(m, c, "fall", reach=r * 0.95, ahead=r * 0.25, amount=2.4) + [
+        # 吹き続ける細かい雪
+        shards("snow", 120, between(1.2, 2.2), between(0.4, 1.4), between(0.025, 0.060), c[3], {"type": "Box", "boxSize": [r * 1.9, 3.6, r * 1.9]}, pos=(0, 2.0, r * 0.3), delay=0.2, times=(0.0, 0.4, 0.8, 1.2), gravity=0.10)]
+
+
+def ice_target(m, c):
+    """当たった敵を閉じ込める氷。ほかの氷と一緒に砕ける"""
+    until = 1.85 if m["level"] == 3 else 1.05
+    size, delay = 1.9 if m["level"] == 3 else 1.6, 0.06
+    life, show = until - delay, [(0.0, 1.0), (0.985, 1.0), (1.0, 0.0)]
+    grow = [(0.0, 0.2), (0.08, 1.10), (0.14, 1.0), (0.96, 1.0), (1.0, 1.08)]
+    return [solid("block", "lv_iceblock.obj", "lv_ice.png", life, (size, size, size), (0.80, 0.93, 1.0), grow, show, pos=(0, -0.05, 0), rot=(-90, 0, 0), delay=delay, alpha=0.88, blend="Alpha"),
+            solid("blockRim", "lv_iceblock.obj", "lv_icerim.png", life, (size, size, size), c[2], grow, show, pos=(0, -0.05, 0), rot=(-90, 0, 0), delay=delay, alpha=0.7),
+            picture("blockGlow", "intro_glow.png", 0.30, 2.6, c[2], [(0.0, 0.6), (1.0, 1.0)], SNAP, pos=(0, 0.9, 0), alpha=0.6),
+            chunks("chip", 22, between(0.5, 1.0), between(2.0, 6.0), between(0.10, 0.28), (0.88, 0.96, 1.0), {"type": "Sphere", "radius": 0.5}, "lv_ice.png", pos=(0, 0.9, 0), delay=until),
+            shards("glass", 60, between(0.4, 0.9), between(2.0, 6.5), between(0.03, 0.08), c[3], {"type": "Sphere", "radius": 0.5}, pos=(0, 0.9, 0), delay=until, gravity=0.8),
+            puffs("puff", 8, between(0.5, 0.8), between(0.4, 1.4), between(0.6, 1.1), c[2], {"type": "Sphere", "radius": 0.4}, 0.35, pos=(0, 0.9, 0), delay=until)]
 
 
 # ---- 雷 ----------------------------------------------------------------------
@@ -557,6 +730,21 @@ def core_dark(name, size, lifetime, rate=None, points=None, delay=0.0):
     return e
 
 
+ENGULF = 0.82      # 闇が飲み込んでから弾けるまで [秒](DungeonStates.cpp の ENGULF_TIME と合わせる)
+BLACK = (1.0, 1.0, 1.0)      # 重ねる闇は、絵の色をそのまま使う
+
+
+def black(e):
+    e["renderer"]["blendMode"] = "Alpha"
+    return e
+
+
+def tendril(name, x, z, height, wide, lean, yaw, delay, life, sway):
+    """床から伸びて、中心へしなだれる闇の触手"""
+    return black(solid(name, "lv_strip.obj", "lv_tendril.png", life, (wide, wide, height), BLACK, [(0.0, 0.05), (0.40, 0.90), (0.80, 1.05), (1.0, 0.10)], [(0.0, 0.0), (0.12, 1.0), (0.90, 1.0), (1.0, 0.0)],
+                       pos=(x, -0.98, z), rot=(-90 + lean, yaw, sway), delay=delay, blend="Alpha"))
+
+
 def swirl_loop(name, size, color, spin, alpha):
     e = stream(name, 1.0, 9, const(0.33), const(0), const(size), color, {"enabled": False}, alpha=alpha, space="Local", loop=True, life_size=sizes([(0.0, 1.0), (1.0, 1.0)]),
                life_color=fade([(0.0, 0.0), (0.35, 1.0), (0.65, 1.0), (1.0, 0.0)]))
@@ -576,36 +764,119 @@ def shadow_body(m, c):
 
 
 def hole_body(m, c):
+    """進む黒い穴。まわりの光・瓦礫・煙が、尾を引いて吸い込まれていく"""
     r = m["radius"]
+    void = stream("shadow", 1.0, 7, const(0.42), const(0), const(r * 5.4), BLACK, {"enabled": False}, space="Local", loop=True, pos=(0, -0.95, 0), life_size=sizes([(0.0, 0.85), (1.0, 1.0)]),
+                  life_color=fade([(0.0, 0.0), (0.35, 0.9), (0.65, 0.9), (1.0, 0.0)]))
+    void["renderer"].update({"type": "Mesh", "mesh": TEX_REF + "floor_quad.obj", "texture": TEX_REF + "lv_void.png", "blendMode": "Alpha"})
+    void["localRotationEuler"] = [90, 0, 0]
+    void["rotationOverLifetime"] = {"enabled": True, "angularVelocity": const(240)}
+    smoke = loop_puffs("smoke", 60, between(0.45, 0.80), between(0.2, 0.9), between(r * 1.4, r * 2.6), (0.030, 0.006, 0.060), r * 1.0, 0.75, blend="Alpha")
+    rock = chunks("rock", 14, between(0.45, 0.60), const(-r * 6.0), between(0.08, 0.24), (0.34, 0.28, 0.42), {"type": "Sphere", "radius": r * 4.2, "radiusThickness": 0.2}, "lv_ice.png", gravity=0.0, alphas=((0.0, 0.0), (0.2, 1.0), (0.9, 1.0), (1.0, 0.0)))
+    rock.update({"looping": True, "duration": 1.0})
+    rock["emission"] = {"enabled": True, "rateOverTime": const(26), "bursts": []}
+    rock["maxParticles"] = 24
     return [
-        swirl_loop("glow", r * 3.6, c[0], 180, 0.50), swirl_loop("disk", r * 2.9, c[1], 300, 0.60), swirl_loop("disk2", r * 2.2, c[3], 460, 0.60), core_dark("core", r * 0.98, 0.12, rate=24),
-        # 吸い込まれる光
-        stream("pull", 1.0, 170, const(0.30), const(-r * 6.6), between(0.05, 0.10), c[2], {"type": "Sphere", "radius": r * 3.4, "radiusThickness": 0.2}, space="Local", stretch=7.0, loop=True, life_color=fade([(0.0, 0.0), (0.5, 1.0), (1.0, 0.8)])),
+        void, smoke, rock,
+        # 部屋の遠くから集まる光の筋
+        stream("draw", 1.0, 130, between(0.42, 0.55), const(-r * 13.0), between(0.05, 0.11), c[1], {"type": "Sphere", "radius": r * 7.6, "radiusThickness": 0.35}, space="Local", stretch=12.0, loop=True,
+               life_color=fade([(0.0, 0.0), (0.5, 1.0), (0.9, 0.9), (1.0, 0.0)])),
+        stream("mote", 1.0, 150, between(0.7, 1.3), between(0.1, 0.6), between(0.05, 0.13), c[2], {"type": "Sphere", "radius": r * 2.2}, loop=True),
+        swirl_loop("glow", r * 4.6, c[0], 180, 0.55), swirl_loop("disk", r * 3.6, c[1], 300, 0.55), swirl_loop("disk2", r * 2.6, c[3], 460, 0.45), core_dark("core", r * 1.30, 0.12, rate=24),
     ]
 
 
 def shadow_hit(m, c):
-    return explosion(m["blast"], c, None, ((0.10, 0.02, 0.18), 0.75), core=0.35) + [core_dark("core", m["blast"] * 0.62, 0.24, points=[(0.0, 0.6), (0.3, 1.0), (1.0, 0.1)])]
+    b = m["blast"]
+    return [black(picture("void", "lv_void.png", 1.1, b * 2.4, BLACK, [(0.0, 0.2), (0.25, 0.95), (1.0, 1.0)], [(0.0, 0.0), (0.08, 1.0), (0.55, 1.0), (1.0, 0.0)], pos=(0, -0.95, 0), floor=True, spin=220)),
+            solid("dome", "lv_sphere.obj", "lv_dome.png", 0.34, (b * 1.5,) * 3, BLACK, [(0.0, 0.2), (0.45, 1.0), (0.75, 1.02), (1.0, 0.05)], [(0.0, 0.95), (0.9, 0.95), (1.0, 0.0)], rot=(-90, 0, 0), spin=320, blend="Alpha")] + [
+            {**e, "startDelay": e.get("startDelay", 0.0) + 0.22} for e in explosion(b, c, None, ((0.06, 0.01, 0.12), 0.85), core=0.35)] + drift(m, c, "rise", reach=b * 1.5, delay=0.25, amount=0.6)
 
 
 def hole_hit(m, c):
-    """一度、まわりの光を吸い込んでから弾ける"""
-    b, pop = m["blast"], 0.30
+    """闇のドームが広がって、範囲の全部を飲み込む。1 点へ潰れ、弾けたあとに闇の破片が舞う"""
+    b, pop = m["blast"], ENGULF
+    rnd = random.Random(33)
+    swallow = [(0.0, 0.04), (0.30, 0.66), (0.62, 0.98), (0.84, 1.03), (0.97, 0.05), (1.0, 0.02)]
+    solidly = [(0.0, 1.0), (0.97, 1.0), (1.0, 0.0)]
+    size = b * 2.0
+    ring = {"type": "Sphere", "radius": b * 1.55, "radiusThickness": 0.35}
     out = [
-        shards("implode", 120, between(0.16, 0.28), const(-b * 3.6), between(0.06, 0.12), c[2], {"type": "Sphere", "radius": b, "radiusThickness": 0.25}, gravity=0.0, stretch=12.0),
-        picture("disk", "lv_swirl.png", pop + 0.10, b * 1.5, c[1], [(0.0, 1.0), (0.75, 0.55), (1.0, 0.1)], [(0.0, 0.0), (0.2, 1.0), (0.85, 1.0), (1.0, 0.0)], spin=900),
-        core_dark("core", b * 0.46, pop + 0.06, points=[(0.0, 0.35), (0.6, 1.0), (0.85, 1.05), (1.0, 0.05)]),
-        picture("diskAfter", "lv_swirl.png", 0.55, b * 1.3, c[2], [(0.0, 0.15), (0.35, 0.85), (1.0, 1.0)], SNAP, delay=pop, spin=-360),
-        picture("floorDisk", "lv_swirl.png", 0.95, b * 2.1, c[1], [(0.0, 0.3), (0.3, 0.95), (1.0, 1.0)], HOLD, pos=(0, -0.94, 0), floor=True, spin=300),
-        glint(b * 2.6, c[3], delay=pop, lifetime=0.34),
+        black(picture("void", "lv_void.png", 2.1, b * 3.0, BLACK, [(0.0, 0.10), (0.16, 0.85), (0.38, 1.0), (1.0, 0.92)], [(0.0, 0.0), (0.05, 1.0), (0.60, 1.0), (1.0, 0.0)], pos=(0, -0.95, 0), floor=True, spin=150)),
+        solid("dome", "lv_sphere.obj", "lv_dome.png", pop, (size, size, 6.0), BLACK, swallow, solidly, rot=(-90, 0, 0), spin=260, blend="Alpha"),
+        solid("domeVein", "lv_sphere.obj", "lv_twist.png", pop, (size * 1.02, size * 1.02, 6.1), c[1], swallow, solidly, rot=(-90, 0, 0), spin=-420, alpha=0.34),
+        # 飲み込まれていく光・瓦礫・煙
+        shards("draw", 70, between(0.26, 0.40), const(-b * 4.0), between(0.05, 0.12), c[2], ring, gravity=0.0, stretch=14.0, times=(0.0, 0.12, 0.24, 0.36, 0.48)),
+        chunks("rock", 16, between(0.35, 0.50), const(-b * 2.9), between(0.12, 0.38), (0.34, 0.28, 0.42), ring, "lv_ice.png", gravity=0.0, times=(0.0, 0.14, 0.28), alphas=((0.0, 0.0), (0.2, 1.0), (0.9, 1.0), (1.0, 0.0))),
+        puffs("gloom", 14, between(0.45, 0.65), const(-b * 1.3), between(0.6, 1.1), (0.030, 0.006, 0.060), {"type": "Sphere", "radius": b * 1.1, "radiusThickness": 0.3}, 0.85, times=(0.0, 0.10, 0.20), blend="Alpha"),
     ]
-    late = explosion(b, c, None, ((0.08, 0.01, 0.16), 0.80), core=0.30)
+    for i in range(16):                          # 範囲の縁から伸びて、中心へしなだれる触手
+        yaw = 360 / 16 * i + rnd.uniform(-9, 9)
+        d = b * rnd.uniform(0.80, 1.15)
+        out.append(tendril("arm%02d" % i, math.sin(math.radians(yaw)) * d, math.cos(math.radians(yaw)) * d, rnd.uniform(2.4, 4.8), rnd.uniform(0.9, 1.6), -rnd.uniform(14, 36), yaw, rnd.uniform(0.0, 0.14), pop - 0.06, rnd.uniform(-30, 30)))
+    late = explosion(b, c, None, ((0.06, 0.01, 0.12), 0.85), core=0.30)
+    late += [
+        shards("shock", 120, between(0.30, 0.55), between(b * 2.4, b * 4.6), between(0.07, 0.15), c[2], {"type": "Sphere", "radius": 0.3}, stretch=12.0, gravity=0.0),
+        picture("shockRing", "just_wave.png", 0.42, b * 2.6, c[2], [(0.0, 0.05), (0.4, 0.75), (1.0, 1.0)], SNAP, stand=True),
+        chunks("shard", 34, between(0.8, 1.6), between(2.0, 7.0), between(0.08, 0.26), (0.42, 0.30, 0.58), {"type": "Sphere", "radius": 0.5}, "lv_ice.png", gravity=0.55),
+        puffs("wisp", 22, between(1.0, 1.7), between(0.6, 2.4), between(0.6, 1.2), (0.045, 0.010, 0.090), {"type": "Sphere", "radius": 0.8}, 0.75, blend="Alpha", gravity=-0.06),
+    ] + drift(m, c, "rise", reach=b * 1.6, delay=0.05, amount=2.4)
     for e in late:
-        if e["name"] == "glint":
-            continue
         e["startDelay"] = e.get("startDelay", 0.0) + pop
+        # 弾は胸の高さ(1.0 m)にあるので、部屋を漂う粒は下げる
+        if e["name"].startswith("drift_"):
+            e["localPosition"] = [0, 0.9, 0]
         out.append(e)
     return out
+
+
+def dark_target(m, c):
+    """当たった敵に絡みつき、床へ引きずり込む触手"""
+    grand = m["level"] == 3
+    life = ENGULF if grand else 0.70
+    out = [black(picture("pool", "lv_void.png", life + 0.5, 2.6, BLACK, [(0.0, 0.2), (0.25, 1.0), (1.0, 0.9)], [(0.0, 0.0), (0.1, 1.0), (0.65, 1.0), (1.0, 0.0)], pos=(0, 0.05, 0), floor=True, spin=260))]
+    for i in range(7):
+        yaw = 360 / 7 * i
+        e = tendril("grab%d" % i, math.sin(math.radians(yaw)) * 0.62, math.cos(math.radians(yaw)) * 0.62, 1.5 + 0.35 * (i % 3), 0.45, -22, yaw, 0.02 * i, life - 0.14, 20 * (i % 2) - 10)
+        e["localPosition"][1] = 0.0
+        out.append(e)
+    return out + [puffs("gloom", 14, between(0.4, 0.7), between(0.1, 0.5), between(0.6, 1.1), (0.030, 0.006, 0.060), {"type": "Sphere", "radius": 0.45}, 0.85, pos=(0, 0.8, 0), times=(0.0, 0.2), blend="Alpha", gravity=0.10),
+                  shards("spark", 40, between(0.4, 0.8), between(0.5, 2.0), between(0.04, 0.10), c[2], {"type": "Sphere", "radius": 0.6}, pos=(0, 0.8, 0), times=(0.0, 0.25), gravity=-0.4)]
+
+
+# ---- 当たった敵ごと ----------------------------------------------------------
+
+def fire_target(m, c):
+    """火柱"""
+    return [puffs("fire", 14, between(0.45, 0.80), between(0.2, 0.8), between(0.6, 1.2), c[1], {"type": "Circle", "radius": 0.45}, 0.80, pos=(0, 0.6, 0), times=(0.0, 0.18, 0.36, 0.54), gravity=-0.55, cool=FIRE_COOL),
+            shards("ember", 60, between(0.6, 1.2), between(0.5, 2.5), between(0.04, 0.10), c[2], {"type": "Sphere", "radius": 0.5}, pos=(0, 0.8, 0), times=(0.0, 0.3), gravity=-0.35),
+            picture("floor", "intro_glow.png", 0.9, 3.0, c[0], [(0.0, 0.6), (1.0, 1.0)], SNAP, pos=(0, 0.06, 0), floor=True, alpha=0.8)]
+
+
+def wind_target(m, c):
+    """斬り刻む刃と、巻き上がる渦"""
+    out = twister("lift", 0, 0, 2.6, 1.8, c, 0.0, 0.85, 0.65, 760)
+    for i in range(6):
+        e = picture("cut%d" % i, "lv_slash.png", 0.16, 2.0, c[3] if i % 2 else c[2], [(0.0, 0.6), (1.0, 1.15)], [(0.0, 0.0), (0.2, 1.0), (1.0, 0.0)], pos=(0, 0.8, 0), delay=0.07 * i, tilt=(137 * i) % 360)
+        out.append(e)
+    return out + [shards("leaf", 40, between(0.5, 0.9), between(1.0, 3.5), between(0.04, 0.10), c[2], {"type": "Circle", "radius": 0.6}, pos=(0, 0.3, 0), times=(0.0, 0.25), gravity=-0.9, stretch=3.0)]
+
+
+def thunder_target(m, c):
+    """頭上から落ちる雷と、体に残る放電"""
+    out = bolts("fall", 3, (0, 0, 0), (-90, 0, 0), 2.4, 5.0, c, 71, span=0.18, life=0.10, roll=(-25, 25))
+    rnd = random.Random(72)
+    for i in range(8):
+        out += bolts("arc%d_" % i, 1, (rnd.uniform(-0.3, 0.3), rnd.uniform(0.3, 1.2), rnd.uniform(-0.3, 0.3)), (rnd.uniform(-180, 180), rnd.uniform(0, 360), 0), 0.5, 1.1, c, 80 + i, delay=0.10 + 0.07 * i, life=0.05)
+    return out + [picture("hit", "intro_glow.png", 0.35, 3.0, c[2], [(0.0, 1.0), (1.0, 0.5)], SNAP, pos=(0, 0.06, 0), floor=True),
+                  shards("spark", 50, between(0.3, 0.7), between(2.0, 6.5), between(0.04, 0.09), c[2], {"type": "Sphere", "radius": 0.3}, pos=(0, 0.6, 0), times=(0.0, 0.2), gravity=0.8, stretch=4.0)]
+
+
+def light_target(m, c):
+    """差し込む光の柱と、立つ光の十字"""
+    return shaft("beam", 0, 0, 1.5, 5.0, c, 0.0, 0.80, 0.55) + [
+        picture("cross", "just_glint.png", 0.70, 3.4, c[3], [(0.0, 0.2), (0.2, 1.0), (1.0, 1.1)], [(0.0, 0.0), (0.12, 1.0), (0.6, 0.9), (1.0, 0.0)], pos=(0, 1.0, 0)),
+        shards("rise", 50, between(0.6, 1.1), between(0.1, 0.5), between(0.05, 0.12), c[2], {"type": "Circle", "radius": 0.7}, pos=(0, 0.1, 0), times=(0.0, 0.2), gravity=-0.6)]
 
 
 # ---- 書き出し -----------------------------------------------------------------
@@ -613,16 +884,29 @@ def hole_hit(m, c):
 RECIPES = {
     "FlareBurst":     {"Body": flare_body, "Hit": lambda m, c: explosion(m["blast"], c, FIRE_COOL, ((0.13, 0.08, 0.07), 0.55))},
     "GaleStorm":      {"Area": gale_area},
-    "FrostNova":      {"Area": nova_ice_area},
+    "FrostNova":      {"Area": nova_ice_area, "Target": ice_target},
     "LightningLance": {"Area": lance_area},
     "HolyCircle":     {"Area": holy_area},
-    "ShadowFlare":    {"Body": shadow_body, "Hit": shadow_hit},
-    "Inferno":        {"Area": inferno_area},
-    "Tempest":        {"Area": tempest_area},
-    "AbsoluteZero":   {"Area": zero_area},
-    "Keraunos":       {"Area": keraunos_area},
-    "Celestia":       {"Area": celestia_area},
-    "BlackHole":      {"Body": hole_body, "Hit": hole_hit},
+    "ShadowFlare":    {"Body": shadow_body, "Hit": shadow_hit, "Target": dark_target},
+    "Inferno":        {"Area": inferno_area, "Target": fire_target},
+    "Tempest":        {"Area": tempest_area, "Target": wind_target},
+    "AbsoluteZero":   {"Area": zero_area, "Target": ice_target},
+    "Keraunos":       {"Area": keraunos_area, "Target": thunder_target},
+    "Celestia":       {"Area": celestia_area, "Target": light_target},
+    "BlackHole":      {"Body": hole_body, "Hit": hole_hit, "Target": dark_target},
+}
+
+
+# 放った後に、部屋じゅうを舞う粒(氷と闇は、それぞれの中で足している)
+DRIFT = {
+    "FlareBurst":     {"Hit": {"kind": "rise", "reach": 3.4, "amount": 1.1}},
+    "GaleStorm":      {"Area": {"kind": "swirl", "reach": 5.0, "ahead": 2.5, "amount": 1.2}},
+    "LightningLance": {"Area": {"kind": "rise", "reach": 4.5, "ahead": 4.0, "amount": 1.1}},
+    "HolyCircle":     {"Area": {"kind": "rise", "reach": 5.0, "amount": 1.2}},
+    "Inferno":        {"Area": {"kind": "rise", "reach": 7.0, "ahead": 4.0, "amount": 2.6}},
+    "Tempest":        {"Area": {"kind": "swirl", "reach": 7.0, "amount": 2.6}},
+    "Keraunos":       {"Area": {"kind": "rise", "reach": 7.0, "ahead": 4.0, "amount": 2.4}},
+    "Celestia":       {"Area": {"kind": "fall", "reach": 7.0, "amount": 2.6}},
 }
 
 
@@ -651,6 +935,8 @@ def main():
         c = PALETTE[magic["attribute"]]
         for kind, recipe in {"Charge": charge, "Cast": cast, **kinds}.items():
             emitters = recipe(magic, c)
+            if kind in DRIFT.get(magic_id, {}):
+                emitters = emitters + drift(magic, c, **DRIFT[magic_id][kind])
             name = "%s_%s" % (magic_id, kind)
             with open(os.path.join(FX, name + ".particle"), "w", encoding="utf-8", newline="\n") as f:
                 f.write(json.dumps({"version": 1, "name": name, "emitters": emitters}, ensure_ascii=False, indent=1) + "\n")

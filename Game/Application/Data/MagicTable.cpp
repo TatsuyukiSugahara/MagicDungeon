@@ -60,7 +60,7 @@ namespace app
 				const std::string p = prefix + "fx.";
 				if (!fx.IsObject()) { return Fail(path, prefix + "fx", "オブジェクトではありません", error); }
 
-				static const std::vector<std::string> ALL_KEYS = { "cast", "body", "hit", "area", "charge" };
+				static const std::vector<std::string> ALL_KEYS = { "cast", "body", "hit", "area", "charge", "target" };
 				if (!CheckKeys(fx, ALL_KEYS, path, p, error)) { return false; }
 
 				const bool projectile = (shape == MagicShape::Projectile);
@@ -77,6 +77,7 @@ namespace app
 				if (fx.Contains("hit")  && !ReadFxDef(fx, "hit",  true,  path, p, out.hit,  error)) { return false; }
 				if (fx.Contains("area") && !ReadFxDef(fx, "area", true,  path, p, out.area, error)) { return false; }
 				if (fx.Contains("charge") && !ReadFxDef(fx, "charge", true, path, p, out.charge, error)) { return false; }
+				if (fx.Contains("target") && !ReadFxDef(fx, "target", true, path, p, out.target, error)) { return false; }
 				return true;
 			}
 

@@ -39,6 +39,7 @@ namespace app
 				Hit,          // 魔法: 弾が消えた位置
 				Area,         // 魔法: Cone / Nova / Beam の発動
 				Charge,       // 魔法: 唱えている間(ownerMustCast。14)
+				Target,       // 魔法: 当たった敵ごと(14 §5.1)
 				EnemyHit,     // 敵: 被弾
 				EnemyGuard,   // 敵: 無効(防がれた)
 				EnemyDefeat,  // 敵: 撃破

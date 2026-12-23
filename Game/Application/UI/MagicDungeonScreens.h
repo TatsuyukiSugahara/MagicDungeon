@@ -340,6 +340,10 @@ namespace app
 
 			/** ジャスト回避の、画面の縁の光 */
 			aq::ui::UIObject* justEdge_ = nullptr;
+
+			/** 極大魔法で画面の縁に張る霜と、包む闇(14 §5.1) */
+			aq::ui::UIObject* veilFrost_ = nullptr;
+			aq::ui::UIObject* veilDark_  = nullptr;
 			UiTimer           justTimer_;
 			aq::math::Vector4 mpGlow_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 
@@ -470,6 +474,9 @@ namespace app
 			 * SetSlots より前に呼ぶ。前の演出が残っていれば、到着まで飛ばしてから始める
 			 */
 			void PlayAcquire(const HudAcquire& acquire);
+
+			/** 画面の縁の霜と闇の濃さ(0〜1)を書く(14 §5.1)。0 なら描かない */
+			void SetVeil(const float frost, const float dark);
 
 			/** MP が全回復した。MP ゲージの筋を一瞬明るくする */
 			void FlashMp();

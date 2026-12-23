@@ -13,6 +13,20 @@
             }
         },
         {
+            "name": "VeilFrost",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [1920, 1080] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_veil_frost.png", "color": [1.0, 1.0, 1.0, 0.0] }
+            }
+        },
+        {
+            "name": "VeilDark",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [1920, 1080] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_veil_dark.png", "color": [1.0, 1.0, 1.0, 0.0] }
+            }
+        },
+        {
             "name": "JustEdge",
             "components": {
                 "transform": { "position": [0, 0, 0], "sizeDelta": [1920, 1080] },

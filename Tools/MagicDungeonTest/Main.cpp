@@ -1084,6 +1084,7 @@ static void TestMagicTable()
 		CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3") + ", " + other), "重複"));
 	}
 	CHECK(LoadsOk(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"castTime\": 1, \"fx\": { \"charge\": { \"file\": \"a\", \"lifetime\": 1 } }"))));
+	CHECK(LoadsOk(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"fx\": { \"target\": { \"file\": \"a\", \"lifetime\": 1 } }"))));
 	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"fx\": { \"charge\": { \"file\": \"a\", \"lifetime\": 1 } }")), "fx.charge"));
 
 	CHECK(t.IndexOf("Nothing") == -1);

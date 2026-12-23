@@ -324,6 +324,16 @@ namespace app
 					enemy.knockbackZ = awayZ;
 				};
 
+				// 当たった敵ごとの魔法の演出(14 §5.1)。効いたときだけ、足元へ出す。
+				auto requestTargetFx = [&](const EnemyTarget& target, const int32_t magicIndex, const Attribute attribute)
+				{
+					if (magicTable == nullptr || magicIndex < 0 || magicIndex >= static_cast<int32_t>(magicTable->magics.size())) { return; }
+					if (!rules::CanDamage(target.enemy->attribute, attribute, attributeTable)) { return; }
+
+					const MagicDef& def = magicTable->magics[static_cast<uint32_t>(magicIndex)];
+					RequestFx(def.fx.target, FxKind::Target, def.id.c_str(), aq::math::Vector3(target.transform->position.x, 0.0f, target.transform->position.z), 0.0f);
+				};
+
 				// 1. プレイヤーの AttackIntent(物理の扇・魔法の Cone の扇・Nova の円)× 敵の円。
 				//    同じ 1 回の攻撃(通し番号)は同じ敵に 1 回だけ当たる。
 				//    倒れた敵(印のあるもの)は、このあとの処理でも次のフレーム以降も当たらない(02 §3.3)。
@@ -380,6 +390,7 @@ namespace app
 							awayX = std::sin(intent.yaw);
 							awayZ = std::cos(intent.yaw);
 						}
+						if (isMagic) { requestTargetFx(target, intent.magicIndex, intent.attribute); }
 						applyHit(target, damage, intent.attribute, by, awayX, awayZ, false);
 					}
 				}
@@ -407,6 +418,7 @@ namespace app
 							awayZ = projectile.velocityZ;
 						}
 						++hits;
+						requestTargetFx(target, projectile.magicIndex, projectile.attribute);
 						applyHit(target, rules::CalcMagicDamage(projectile.power, projectile.magicStat, target.def->defense), projectile.attribute,
 						         GetMagicId(magicTable, projectile.magicIndex), awayX, awayZ, true);
 					}
