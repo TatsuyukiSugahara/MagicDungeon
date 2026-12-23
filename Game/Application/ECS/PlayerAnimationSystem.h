@@ -19,6 +19,9 @@ namespace app
 			static constexpr const char* PLAYER_ANIM_DODGE    = "dodge";
 			static constexpr const char* PLAYER_ANIM_BACKSTEP = "backstep";
 
+			/** 開始の演出で極大魔法を撃つ(TitleIntro だけが流す。13) */
+			static constexpr const char* PLAYER_ANIM_GRAND_CAST = "grandcast";
+
 
 
 

@@ -1,0 +1,940 @@
+{
+ "version": 1,
+ "name": "Intro_Orb",
+ "emitters": [
+  {
+   "name": "halo",
+   "duration": 1.6,
+   "looping": false,
+   "maxParticles": 12,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.12
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.17,
+        "inTangent": 1.9644,
+        "outTangent": 1.9644
+       },
+       {
+        "time": 0.45,
+        "value": 1.054,
+        "inTangent": 1.7386,
+        "outTangent": 1.7386
+       },
+       {
+        "time": 0.88,
+        "value": 1.7,
+        "inTangent": -0.6538,
+        "outTangent": -0.6538
+       },
+       {
+        "time": 0.97,
+        "value": 0.714,
+        "inTangent": -8.5,
+        "outTangent": -8.5
+       },
+       {
+        "time": 1.0,
+        "value": 0.68,
+        "inTangent": -1.1333,
+        "outTangent": -1.1333
+       }
+      ]
+     }
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.42,
+      0.1,
+      0.42
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 40.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_glow.png",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "localPosition": [
+    0,
+    0,
+    0
+   ],
+   "localRotationEuler": [
+    0,
+    0,
+    0
+   ],
+   "startDelay": 0.0,
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.15,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": 0.0,
+        "outTangent": 0.0
+       },
+       {
+        "time": 1.0,
+        "value": 1.0,
+        "inTangent": 0.0,
+        "outTangent": 0.0
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "core",
+   "duration": 1.6,
+   "looping": false,
+   "maxParticles": 12,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.1
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.075,
+        "inTangent": 0.8667,
+        "outTangent": 0.8667
+       },
+       {
+        "time": 0.45,
+        "value": 0.465,
+        "inTangent": 0.767,
+        "outTangent": 0.767
+       },
+       {
+        "time": 0.88,
+        "value": 0.75,
+        "inTangent": -0.2885,
+        "outTangent": -0.2885
+       },
+       {
+        "time": 0.97,
+        "value": 0.315,
+        "inTangent": -3.75,
+        "outTangent": -3.75
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.5,
+        "outTangent": -0.5
+       }
+      ]
+     }
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.94,
+      0.78,
+      0.95
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 40.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_glow.png",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "localPosition": [
+    0,
+    0,
+    0
+   ],
+   "localRotationEuler": [
+    0,
+    0,
+    0
+   ],
+   "startDelay": 0.0,
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.15,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": 0.0,
+        "outTangent": 0.0
+       },
+       {
+        "time": 1.0,
+        "value": 1.0,
+        "inTangent": 0.0,
+        "outTangent": 0.0
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "pull",
+   "duration": 1.6,
+   "looping": false,
+   "maxParticles": 86,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.34
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": -3.0
+    },
+    "size": {
+     "mode": "TwoConstants",
+     "min": 0.05,
+     "max": 0.09
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.8,
+      0.42,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Curve",
+     "multiplier": 230.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.3,
+        "inTangent": 2.8,
+        "outTangent": 2.8
+       },
+       {
+        "time": 0.25,
+        "value": 1.0,
+        "inTangent": 0.875,
+        "outTangent": 0.875
+       },
+       {
+        "time": 0.8,
+        "value": 1.0,
+        "inTangent": -1.5873,
+        "outTangent": -1.5873
+       },
+       {
+        "time": 0.88,
+        "value": 0.0,
+        "inTangent": -5.0,
+        "outTangent": -5.0
+       },
+       {
+        "time": 1.0,
+        "value": 0.0,
+        "inTangent": 0.0,
+        "outTangent": 0.0
+       }
+      ]
+     }
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Sphere",
+    "radius": 1.15,
+    "radiusThickness": 0.15
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_glow.png",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 7.0,
+    "speedScale": 0.02
+   },
+   "localPosition": [
+    0,
+    0,
+    0
+   ],
+   "localRotationEuler": [
+    0,
+    0,
+    0
+   ],
+   "startDelay": 0.0,
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.4,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.9
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "mote",
+   "duration": 1.36,
+   "looping": false,
+   "maxParticles": 50,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "TwoConstants",
+     "min": 0.45,
+     "max": 0.6
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": -1.5
+    },
+    "size": {
+     "mode": "TwoConstants",
+     "min": 0.1,
+     "max": 0.2
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.62,
+      0.22,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 70.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Sphere",
+    "radius": 0.9,
+    "radiusThickness": 0.4
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_glow.png",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "localPosition": [
+    0,
+    0,
+    0
+   ],
+   "localRotationEuler": [
+    0,
+    0,
+    0
+   ],
+   "startDelay": 0.0,
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.15,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "rune",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.55
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.15
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.8,
+      0.42,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_ring.png",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.2,
+        "inTangent": 2.0,
+        "outTangent": 2.0
+       },
+       {
+        "time": 0.3,
+        "value": 0.8,
+        "inTangent": 0.8889,
+        "outTangent": 0.8889
+       },
+       {
+        "time": 0.9,
+        "value": 1.0,
+        "inTangent": -0.4286,
+        "outTangent": -0.4286
+       },
+       {
+        "time": 1.0,
+        "value": 0.5,
+        "inTangent": -5.0,
+        "outTangent": -5.0
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.15,
+       "alpha": 0.8
+      },
+      {
+       "time": 0.92,
+       "alpha": 0.9
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "rotationOverLifetime": {
+    "enabled": true,
+    "angularVelocity": {
+     "mode": "Constant",
+     "constant": 110.0
+    }
+   }
+  },
+  {
+   "name": "rune2",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.4
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 0.7
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.94,
+      0.78,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_ring.png",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "startDelay": 0.15,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.2,
+        "inTangent": 2.0,
+        "outTangent": 2.0
+       },
+       {
+        "time": 0.3,
+        "value": 0.8,
+        "inTangent": 0.8889,
+        "outTangent": 0.8889
+       },
+       {
+        "time": 0.9,
+        "value": 1.0,
+        "inTangent": -0.5714,
+        "outTangent": -0.5714
+       },
+       {
+        "time": 1.0,
+        "value": 0.4,
+        "inTangent": -6.0,
+        "outTangent": -6.0
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.2,
+       "alpha": 0.7
+      },
+      {
+       "time": 0.92,
+       "alpha": 0.8
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "rotationOverLifetime": {
+    "enabled": true,
+    "angularVelocity": {
+     "mode": "Constant",
+     "constant": -170.0
+    }
+   }
+  }
+ ]
+}

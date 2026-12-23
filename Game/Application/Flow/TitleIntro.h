@@ -1,6 +1,7 @@
 #pragma once
 #include "Resource/ParticleSystemData.h"
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 
@@ -53,8 +54,10 @@ namespace app
 			/** 決まった時刻に 1 回だけ行うこと(時刻の順) */
 			enum class Step : uint8_t
 			{
-				Charge,     // 溜めの姿勢へ
-				Dark,       // 松明が全部消えた。通路の灯りを強さ 0 で用意し、魔法陣を出す
+				Cast,       // 腕を掲げ始める。足元の魔法陣と、まわりを昇る光を出す
+				Orb,        // 掲げた手の上に光の玉を出す
+				Dark,       // 松明が全部消えた。通路の灯りを強さ 0 で用意し、前方の魔法陣を出す
+				BlastFx,    // 発射の粒を頼む(出るのは次のフレームからなので、少し早く)
 				Blast,      // 発射
 				Dash,       // 走り出す
 				White,      // 白くなり始める
@@ -66,21 +69,22 @@ namespace app
 			/** 通路に並べる灯りの数(右手の 1 つと合わせて、点光源の上限 8 に収める) */
 			static constexpr int32_t CORRIDOR_LIGHT_COUNT = 5;
 
+			/** 魔女のまわりを回って昇るリボンの数 */
+			static constexpr int32_t RIBBON_COUNT = 3;
+
 			aq::ecs::EntityHandle witch_;
 			aq::math::Vector3     foot_    = { 0.0f, 0.0f, 0.0f };
 			aq::math::Vector3     forward_ = { 0.0f, 0.0f, 1.0f };
-			aq::math::Vector3     hand_    = { 0.0f, 0.0f, 0.0f };   // 魔法を溜める所(右手の先)
+			aq::math::Vector3     orb_     = { 0.0f, 0.0f, 0.0f };   // 火を集める所(掲げた右手の上)
 			TitleCamera           cameraStart_;
 
 			std::vector<Flame>    flames_;
 			aq::ecs::EntityHandle handLight_;
-			aq::ecs::EntityHandle handGlow_;
-			aq::ecs::EntityHandle head_;                              // 通路を走る光の頭
+			aq::ecs::EntityHandle ribbons_[RIBBON_COUNT];
 			aq::ecs::EntityHandle corridorLights_[CORRIDOR_LIGHT_COUNT];
 
 			bool  started_   = false;
-			bool  poseHeld_  = false;
-			Step  nextStep_  = Step::Charge;
+			Step  nextStep_  = Step::Cast;
 			float time_      = 0.0f;     // 決定からの秒数(1 フレームに進む量を抑えてある)
 			float skipTime_  = -1.0f;    // 飛ばしてからの秒数。負なら飛ばしていない
 			float skipWhite_ = 0.0f;     // 飛ばしたときの白さ
@@ -93,8 +97,9 @@ namespace app
 			float   maxDt_      = 0.0f;
 			float   sumDt_      = 0.0f;
 
-			/** 先読みした .particle(出した瞬間に読み込みを待たないように持っておく) */
-			std::vector<aq::res::RefParticleSystemResource> resources_;
+			/** 先読みした .particle と、その画像・板(出した瞬間に読み込みを待たないように持っておく) */
+			std::vector<aq::res::RefParticleSystemResource>      resources_;
+			std::vector<std::shared_ptr<aq::res::ResourceBase>> images_;
 
 
 		public:
@@ -135,6 +140,7 @@ namespace app
 			/** 進行の各部分。どれも time_ を見る */
 			void RunSteps(DungeonFlow& flow);
 			void UpdateFlames(DungeonFlow& flow);
+			void UpdateRibbons();
 			void UpdateLights();
 			void UpdateWitch(const float dt);
 

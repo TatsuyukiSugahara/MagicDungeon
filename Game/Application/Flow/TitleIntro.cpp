@@ -8,6 +8,7 @@
 #include "Flow/DungeonFlow.h"
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 
 namespace app
@@ -17,11 +18,13 @@ namespace app
 		namespace
 		{
 			/** 進行の時刻 [秒](決定から。13 §3) */
-			static constexpr float ABSORB_START = 0.20f;
-			static constexpr float ABSORB_END   = 1.05f;
-			static constexpr float CHARGE_TIME  = 0.80f;
+			static constexpr float CAST_TIME    = 0.03f;   // GrandCast の 56 コマ目(放つ)が BLAST_TIME に来る(make_intro.py の RELEASE)
+			static constexpr float ORB_TIME     = 0.30f;   // 9 コマ目で掲げきる
+			static constexpr float ABSORB_START = 0.35f;
+			static constexpr float ABSORB_END   = 1.10f;
 			static constexpr float SILENCE_TIME = 1.75f;
 			static constexpr float BLAST_TIME   = 1.90f;
+			static constexpr float BLAST_LEAD   = 0.035f;   // 粒は頼んでから出るまで遅れるので、その分だけ早く頼む
 			static constexpr float DASH_TIME    = 2.45f;
 			static constexpr float WHITE_TIME   = 2.95f;
 			static constexpr float END_TIME     = 3.40f;
@@ -38,15 +41,26 @@ namespace app
 			static constexpr float FLIGHT_MAX = 0.55f;
 			static constexpr float FLIGHT_ARC = 0.5f;
 
-			/** 魔法を溜める所(足元から 前・右・上 [m]) */
-			static constexpr float HAND_ALONG = 0.55f;
-			static constexpr float HAND_SIDE  = 0.15f;
-			static constexpr float HAND_UP    = 1.15f;
+			/** 火を集める所(掲げた手の少し上)と、振り下ろして放つ所。足元から 前・右・上 [m](make_intro.py が表示する手の位置から) */
+			static constexpr float ORB_ALONG = 0.24f;
+			static constexpr float ORB_SIDE  = 0.50f;
+			static constexpr float ORB_UP    = 1.74f;
+			static constexpr float AIM_ALONG = 0.75f;
+			static constexpr float AIM_SIDE  = 0.28f;
+			static constexpr float AIM_UP    = 1.10f;
 
-			/** 溜めの姿勢で止める所(cast の 3 コマ目)[秒] と、切り替えの長さ [秒] */
-			static constexpr float CHARGE_POSE_TIME = 3.0f / 30.0f;
-			static constexpr float CHARGE_BLEND     = 0.15f;
-			static constexpr float RUN_BLEND        = 0.20f;
+			/** 詠唱と走りへの切り替えの長さ [秒] */
+			static constexpr float CAST_BLEND = 0.08f;
+			static constexpr float RUN_BLEND  = 0.20f;
+
+			/** リボン: 回り始めと終わりの時刻 [秒]・半径 [m]・高さ [m]・回る数 */
+			static constexpr float RIBBON_START       = 0.10f;
+			static constexpr float RIBBON_END         = 1.75f;
+			static constexpr float RIBBON_RADIUS_LOW  = 1.05f;
+			static constexpr float RIBBON_RADIUS_HIGH = 0.62f;
+			static constexpr float RIBBON_LOW         = 0.15f;
+			static constexpr float RIBBON_HIGH        = 1.75f;
+			static constexpr float RIBBON_TURNS       = 2.0f;
 
 			/** 走り: 最高の速さ [m/秒] と、そこまでの加速の長さ [秒] */
 			static constexpr float RUN_SPEED      = 5.5f;
@@ -61,24 +75,24 @@ namespace app
 			static constexpr float CORRIDOR_STEP   = 5.0f;
 			static constexpr float CORRIDOR_HEIGHT = 1.8f;
 			static constexpr float CORRIDOR_RANGE  = 9.0f;
-			static constexpr float CORRIDOR_PEAK   = 14.0f;
-			static constexpr float CORRIDOR_REST   = 6.0f;
-			static constexpr float CORRIDOR_DECAY  = 0.35f;
+			static constexpr float CORRIDOR_PEAK   = 11.0f;
+			static constexpr float CORRIDOR_REST   = 4.0f;
+			static constexpr float CORRIDOR_DECAY  = 0.50f;
 
 			/** 右手の灯り: 届く距離 [m] と、溜め・静止・発射・発射のあとの強さ */
 			static constexpr float HAND_RANGE        = 8.0f;
-			static constexpr float HAND_CHARGE_POWER = 1.8f;
+			static constexpr float HAND_CHARGE_POWER = 2.2f;
 			static constexpr float HAND_SILENT_POWER = 0.6f;
 			static constexpr float HAND_BLAST_POWER  = 16.0f;
 			static constexpr float HAND_AFTER_POWER  = 4.0f;
 
 			/** 色: 吸った火(橙)と発射(白金) */
 			static const aq::math::Vector3 FIRE_COLOR  = { 1.0f, 0.55f, 0.22f };
-			static const aq::math::Vector3 BLAST_COLOR = { 1.0f, 0.93f, 0.74f };
+			static const aq::math::Vector3 BLAST_COLOR = { 1.0f, 0.70f, 0.36f };
 
 			/** 環境光とディレクショナルの割合: 暗闇と、発射のあと */
 			static constexpr float SCENE_LIGHT_DARK  = 0.10f;
-			static constexpr float SCENE_LIGHT_BLAST = 0.50f;
+			static constexpr float SCENE_LIGHT_BLAST = 0.25f;
 
 			/** カメラ: 暗闇の置き方、寄る量、発射の反動 [m] と行き帰りの秒数、走りで離される距離 [m] */
 			static constexpr float CAMERA_DISTANCE      = 3.0f;
@@ -97,12 +111,16 @@ namespace app
 			/** 灯りの通し番号の始まり(壁・階段の松明と重ならない番号) */
 			static constexpr int32_t LIGHT_SERIAL = 2000;
 
-			/** 粒(I1 は今ある魔法のもので代用。I2 で専用に差し替える)と、出しておく秒数 */
-			static constexpr const char* BALL_PATH   = "Assets/MagicDungeon/Effects/FireBall_Body.particle";
-			static constexpr const char* CIRCLE_PATH = "Assets/MagicDungeon/Effects/Dodge_Just.particle";
-			static constexpr const char* BLAST_PATH  = "Assets/MagicDungeon/Effects/FireBall_Hit.particle";
-			static constexpr float       CIRCLE_LIFE = 1.0f;
-			static constexpr float       BLAST_LIFE  = 0.8f;
+			/** 粒(Tools/GenerateTitleIntro.py)と、出しておく秒数 */
+			static constexpr const char* FLAME_PATH  = "Assets/MagicDungeon/Effects/Intro_Flame.particle";
+			static constexpr const char* ORB_PATH    = "Assets/MagicDungeon/Effects/Intro_Orb.particle";
+			static constexpr const char* AURA_PATH   = "Assets/MagicDungeon/Effects/Intro_Aura.particle";
+			static constexpr const char* RIBBON_PATH = "Assets/MagicDungeon/Effects/Intro_Ribbon.particle";
+			static constexpr const char* GATE_PATH   = "Assets/MagicDungeon/Effects/Intro_Gate.particle";
+			static constexpr const char* BLAST_PATH  = "Assets/MagicDungeon/Effects/Intro_Blast.particle";
+			static constexpr const char* AFTER_PATH  = "Assets/MagicDungeon/Effects/Intro_After.particle";
+			static constexpr const char* TEXTURE_FOLDER = "Assets/MagicDungeon/Effects/Textures/";
+			static constexpr float       FX_LIFE     = 3.0f;
 
 
 			/** value が a から b へ動く間の割合(0〜1) */
@@ -153,8 +171,15 @@ namespace app
 		void TitleIntro::Preload()
 		{
 			resources_.clear();
-			for (const char* path : { BALL_PATH, CIRCLE_PATH, BLAST_PATH }) {
+			images_.clear();
+			for (const char* path : { FLAME_PATH, ORB_PATH, AURA_PATH, RIBBON_PATH, GATE_PATH, BLAST_PATH, AFTER_PATH }) {
 				resources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::ParticleSystemData>(path));
+			}
+			for (const char* path : { "intro_glow.png", "intro_circle.png", "intro_ring.png", "intro_beam.png", "just_glint.png", "just_wave.png" }) {
+				images_.push_back(aq::res::ResourceManager::Get().Load<aq::res::GPUResource>((std::string(TEXTURE_FOLDER) + path).c_str()));
+			}
+			for (const char* path : { "floor_quad.obj", "intro_beam.obj" }) {
+				images_.push_back(aq::res::ResourceManager::Get().Load<aq::res::MeshResource>((std::string(TEXTURE_FOLDER) + path).c_str()));
 			}
 		}
 
@@ -168,7 +193,7 @@ namespace app
 			foot_        = foot;
 			forward_     = forward;
 			cameraStart_ = camera;
-			hand_        = Offset(HAND_ALONG, HAND_SIDE, HAND_UP);
+			orb_         = Offset(ORB_ALONG, ORB_SIDE, ORB_UP);
 
 			// 奥の松明から順に、等しい間隔で消す。
 			aq::ecs::Foreach<ecs::TorchComponent>([this](const aq::ecs::Entity& entity, ecs::TorchComponent* torch)
@@ -188,7 +213,7 @@ namespace app
 			}
 
 			// 右手の灯り。枠が空いて点ききるまで時間がかかるので、強さ 0 で先に置く(13 §4)。
-			handLight_ = CreateLight(flow, hand_, HAND_RANGE, LIGHT_SERIAL);
+			handLight_ = CreateLight(flow, orb_, HAND_RANGE, LIGHT_SERIAL);
 			aq::StartupMarkf("[md] intro: start torches=%u", static_cast<uint32_t>(flames_.size()));
 		}
 
@@ -221,6 +246,7 @@ namespace app
 			time_ += step;
 			RunSteps(flow);
 			UpdateFlames(flow);
+			UpdateRibbons();
 			UpdateWitch(step);
 			UpdateLights();
 		}
@@ -242,19 +268,20 @@ namespace app
 		{
 			auto* animation = aq::ecs::EntityContext::Get().GetComponent<aq::ecs::AnimationComponent>(witch_);
 
-			// 溜めの姿勢に着いたら止める。
-			if (nextStep_ > Step::Charge && nextStep_ <= Step::Blast && !poseHeld_ && animation != nullptr
-			    && animation->GetCurrentTime() >= CHARGE_POSE_TIME) {
-				animation->SetPlaySpeed(0.0f);
-				poseHeld_ = true;
-			}
-
+			const float yaw = std::atan2(forward_.x, forward_.z);
 			while (nextStep_ != Step::End) {
 				switch (nextStep_) {
-				case Step::Charge:
-					if (time_ < CHARGE_TIME) { return; }
-					if (animation != nullptr) { animation->Play(aqHash32(ecs::PLAYER_ANIM_CAST), false, CHARGE_BLEND); }
-					aq::StartupMarkf("[md] intro: charge t=%.2f", static_cast<double>(time_));
+				case Step::Cast:
+					if (time_ < CAST_TIME) { return; }
+					if (animation != nullptr) { animation->Play(aqHash32(ecs::PLAYER_ANIM_GRAND_CAST), false, CAST_BLEND); }
+					ecs::RequestFx({ AURA_PATH, FX_LIFE }, ecs::FxKind::Cast, "Intro", foot_, yaw);
+					for (int32_t i = 0; i < RIBBON_COUNT; ++i) { ribbons_[i] = CreateEmitter(flow, RIBBON_PATH, foot_); }
+					aq::StartupMarkf("[md] intro: cast t=%.2f", static_cast<double>(time_));
+					break;
+
+				case Step::Orb:
+					if (time_ < ORB_TIME) { return; }
+					ecs::RequestFx({ ORB_PATH, FX_LIFE }, ecs::FxKind::Cast, "Intro", orb_, yaw);
 					break;
 
 				case Step::Dark:
@@ -263,15 +290,17 @@ namespace app
 						corridorLights_[i] = CreateLight(flow, Offset(CORRIDOR_FIRST + CORRIDOR_STEP * static_cast<float>(i), 0.0f, CORRIDOR_HEIGHT),
 						                                 CORRIDOR_RANGE, LIGHT_SERIAL + 1 + i);
 					}
-					ecs::RequestFx({ CIRCLE_PATH, CIRCLE_LIFE }, ecs::FxKind::Cast, "Intro", foot_, std::atan2(forward_.x, forward_.z));
+					ecs::RequestFx({ GATE_PATH, FX_LIFE }, ecs::FxKind::Cast, "Intro", foot_, yaw);
+					break;
+
+				case Step::BlastFx:
+					if (time_ < BLAST_TIME - BLAST_LEAD) { return; }
+					ecs::RequestFx({ BLAST_PATH, FX_LIFE }, ecs::FxKind::Cast, "Intro", Offset(AIM_ALONG, AIM_SIDE, AIM_UP), yaw);
+					ecs::RequestFx({ AFTER_PATH, FX_LIFE }, ecs::FxKind::Cast, "Intro", foot_, yaw);
 					break;
 
 				case Step::Blast:
 					if (time_ < BLAST_TIME) { return; }
-					if (animation != nullptr) { animation->SetPlaySpeed(1.0f); }
-					Remove(handGlow_);
-					head_ = CreateEmitter(flow, BALL_PATH, hand_);
-					ecs::RequestFx({ BLAST_PATH, BLAST_LIFE }, ecs::FxKind::Cast, "Intro", hand_, std::atan2(forward_.x, forward_.z));
 					aq::StartupMarkf("[md] intro: blast t=%.2f", static_cast<double>(time_));
 					break;
 
@@ -312,7 +341,7 @@ namespace app
 						torch->lit = false;
 						Remove(torch->flameHandle);
 					}
-					flame.ball = CreateEmitter(flow, BALL_PATH, flame.from);
+					flame.ball = CreateEmitter(flow, FLAME_PATH, flame.from);
 				}
 				if (!flame.out) {
 					++left;
@@ -328,19 +357,36 @@ namespace app
 				const float ease = t * t;
 				const float side = (i % 2 == 0) ? 1.0f : -1.0f;
 				const float arc  = std::sin(t * 3.14159265f) * FLIGHT_ARC;
-				MoveTo(flame.ball, aq::math::Vector3(Lerp(flame.from.x, hand_.x, ease) + forward_.z * arc * side * 0.6f,
-				                                     Lerp(flame.from.y, hand_.y, ease) + arc,
-				                                     Lerp(flame.from.z, hand_.z, ease) - forward_.x * arc * side * 0.6f));
+				MoveTo(flame.ball, aq::math::Vector3(Lerp(flame.from.x, orb_.x, ease) + forward_.z * arc * side * 0.6f,
+				                                     Lerp(flame.from.y, orb_.y, ease) + arc,
+				                                     Lerp(flame.from.z, orb_.z, ease) - forward_.x * arc * side * 0.6f));
 				if (t < 1.0f) { continue; }
 
 				flame.arrived = true;
 				++arrived;
 				Remove(flame.ball);
-				if (!context.IsValid(handGlow_) && time_ < BLAST_TIME) { handGlow_ = CreateEmitter(flow, BALL_PATH, hand_); }
 			}
 			power_ = static_cast<float>(arrived) / static_cast<float>(flames_.size());
 			if (outNow > 0 && left % 6 == 0) {
 				aq::StartupMarkf("[md] intro: torch out n=%d t=%.2f", left, static_cast<double>(time_));
+			}
+		}
+
+
+		void TitleIntro::UpdateRibbons()
+		{
+			if (time_ >= RIBBON_END) {
+				for (auto& ribbon : ribbons_) { Remove(ribbon); }
+				return;
+			}
+
+			// 足元から、輪を絞りながら昇る。昇るほど速く回る。
+			const float rate = Rate(time_, RIBBON_START, RIBBON_END);
+			for (int32_t i = 0; i < RIBBON_COUNT; ++i) {
+				constexpr float TWO_PI = 6.28318531f;
+				const float angle  = TWO_PI * (RIBBON_TURNS * (0.6f * rate + 0.4f * rate * rate) + static_cast<float>(i) / static_cast<float>(RIBBON_COUNT));
+				const float radius = Lerp(RIBBON_RADIUS_LOW, RIBBON_RADIUS_HIGH, rate);
+				MoveTo(ribbons_[i], Offset(std::cos(angle) * radius, std::sin(angle) * radius, Lerp(RIBBON_LOW, RIBBON_HIGH, Smooth(rate))));
 			}
 		}
 
@@ -361,7 +407,6 @@ namespace app
 
 			// 通路: 光の頭が通り過ぎた所から点く。
 			DungeonFlow::SetSceneLightScale(SCENE_LIGHT_BLAST);
-			MoveTo(head_, Offset(HAND_ALONG + HEAD_DISTANCE * std::min(1.0f, headTime / HEAD_SECONDS), HAND_SIDE, HAND_UP));
 			for (int32_t i = 0; i < CORRIDOR_LIGHT_COUNT; ++i) {
 				const float along  = CORRIDOR_FIRST + CORRIDOR_STEP * static_cast<float>(i);
 				const float passed = headTime - along / HEAD_DISTANCE * HEAD_SECONDS;
@@ -379,7 +424,7 @@ namespace app
 
 			// 走り出したら、手の灯りを体に付いて行かせる。
 			if (auto* torch = aq::ecs::EntityContext::Get().GetComponent<ecs::TorchComponent>(handLight_)) {
-				torch->lightPosition = Offset(HAND_ALONG + travel_, HAND_SIDE, HAND_UP);
+				torch->lightPosition = Offset(AIM_ALONG + travel_, AIM_SIDE, AIM_UP);
 			}
 		}
 
