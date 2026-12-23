@@ -69,8 +69,8 @@ namespace app
 			static constexpr float WHEEL_SLOT_SIZE_TOP  = 136.0f;
 			static constexpr float WHEEL_SLOT_SIZE_SIDE = 100.0f;
 
-			/** 丸の直径に対するアイコン・暗幕の大きさ(アイコンは地が透明で、絵はマスの中央寄り 0.88 倍に描いてあるので、四隅が丸の外へ出てもよい) */
-			static constexpr float WHEEL_ICON_RATE = 0.80f;
+			/** 丸の直径に対するアイコン・暗幕の大きさ(絵の丸は画像の 0.84 倍で、縁が輪に重なる。極大魔法の棘は輪の外へ出る。11 §19) */
+			static constexpr float WHEEL_ICON_RATE = 1.12f;
 			static constexpr float WHEEL_DIM_RATE  = 0.86f;
 
 			/** 再使用待ちの弧の大きさ(丸の直径に対する倍率。輪の内側に沿わせる) */
@@ -188,7 +188,7 @@ namespace app
 			static constexpr float MENU_CURSOR_RATE     = 1.12f;
 			static constexpr float MENU_GLOW_RATE       = 210.0f / 136.0f;
 			static constexpr float MENU_TARGET_RATE     = 1.20f;
-			static constexpr float MENU_ICON_RATE       = 0.80f;    // 丸に対するアイコンの大きさ
+			static constexpr float MENU_ICON_RATE       = 1.12f;    // 丸に対するアイコンの大きさ(絵の丸は画像の 0.84 倍で、極大魔法の棘が輪の外へ出る。11 §19)
 			static constexpr float MENU_ICON_SELECTED   = 1.10f;    // カーソルのあるアイコンの倍率
 			static constexpr float MENU_TARGET_SPEED    = 16.0f;
 
