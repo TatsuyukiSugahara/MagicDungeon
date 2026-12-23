@@ -2,6 +2,7 @@
 #include "GridCollision.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 
 namespace app
@@ -127,6 +128,58 @@ namespace app
 					}
 				}
 				return result;
+			}
+
+
+			GridRayHit RaycastGrid(const GridMap& grid, const float x, const float z, const float dirX, const float dirZ, const float maxDistance)
+			{
+				GridRayHit  result;
+				const float length = std::sqrt(dirX * dirX + dirZ * dirZ);
+				if (length <= 0.0f || grid.tileSize <= 0.0f) { return result; }
+
+				const float tileSize = grid.tileSize;
+				const float dx       = dirX / length;
+				const float dz       = dirZ / length;
+				int32_t     cellX    = ToCell(x, tileSize);
+				int32_t     cellZ    = ToCell(z, tileSize);
+				if (grid.IsBlocked(cellX, cellZ)) { return result; }
+
+				// マスの境目を、始点から近い順にたどる。next は次の境目までの距離、span は境目の間隔(どちらも線に沿った長さ)。
+				static constexpr float NEVER = std::numeric_limits<float>::max();
+				const int32_t stepX = (dx > 0.0f) ? 1 : -1;
+				const int32_t stepZ = (dz > 0.0f) ? 1 : -1;
+				const float   edgeX = static_cast<float>(dx > 0.0f ? cellX + 1 : cellX) * tileSize;
+				const float   edgeZ = static_cast<float>(dz > 0.0f ? cellZ + 1 : cellZ) * tileSize;
+				const float   spanX = (dx != 0.0f) ? tileSize / std::fabs(dx) : NEVER;
+				const float   spanZ = (dz != 0.0f) ? tileSize / std::fabs(dz) : NEVER;
+				float         nextX = (dx != 0.0f) ? (edgeX - x) / dx : NEVER;
+				float         nextZ = (dz != 0.0f) ? (edgeZ - z) / dz : NEVER;
+
+				// 範囲外は通れないマスなので、必ず止まる。
+				while (true) {
+					const bool  crossX   = nextX < nextZ;
+					const float distance = crossX ? nextX : nextZ;
+					if (distance > maxDistance) { return result; }
+
+					if (crossX) {
+						cellX += stepX;
+						nextX += spanX;
+					} else {
+						cellZ += stepZ;
+						nextZ += spanZ;
+					}
+					if (!grid.IsBlocked(cellX, cellZ)) { continue; }
+
+					result.hit      = true;
+					result.x        = x + dx * distance;
+					result.z        = z + dz * distance;
+					result.normalX  = crossX ? static_cast<float>(-stepX) : 0.0f;
+					result.normalZ  = crossX ? 0.0f : static_cast<float>(-stepZ);
+					result.distance = distance;
+					result.cellX    = cellX;
+					result.cellZ    = cellZ;
+					return result;
+				}
 			}
 
 

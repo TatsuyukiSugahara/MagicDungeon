@@ -106,7 +106,7 @@ namespace app
 
 
 		private:
-			/** 読み終えた .particle が使う画像と板(パスは Assets/ から始まるものだけ)と、音の読み込みを始める */
+			/** 読み終えた .particle が使う画像と板(パスは Assets/ から始まるものだけ)と、魔法の痕の画像、音の読み込みを始める */
 			void StartExtraResources();
 		};
 

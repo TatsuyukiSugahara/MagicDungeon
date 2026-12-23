@@ -9,6 +9,7 @@
 #include "ECS/PlayerAnimationSystem.h"
 #include "ECS/PlayerComponents.h"
 #include "Rules/Dodge.h"
+#include "Rules/GridCollision.h"
 #include "Rules/Magic.h"
 #include <algorithm>
 #include <cmath>
@@ -428,7 +429,9 @@ namespace app
 									dodge->castBuffer = 0.0f;
 									// 撃てる。主人公が向いている方へ撃つ(移動中は移動の向き、止まっていれば最後に向いていた向き。01 §1)。
 									// 物理攻撃と違い、カメラの前方へは向き直らない(2026-12-14 ユーザーの依頼)
-									const float castYaw = mover->yaw;
+									const float castYaw  = mover->yaw;
+									const float castDirX = std::sin(castYaw);   // 弾や演出を出す位置も、カメラではなく撃つ向きの前方(壁際で横を向いて撃っても壁の中に出ない)
+									const float castDirZ = std::cos(castYaw);
 									if (!IsDebugInfiniteMp()) { stats->mp -= mpCost; }   // デバッグの MP 無限なら減らさない
 									inventory.cooldown[ownedIndex] = def.cooldown;
 
@@ -443,17 +446,17 @@ namespace app
 
 									// 撃った瞬間の手元のエフェクト(07。形によらず、弾を出す位置と同じ胸のあたり)。
 									RequestFx(def.fx.cast, FxKind::Cast, def.id.c_str(),
-									          aq::math::Vector3(px + forwardX * PROJECTILE_SPAWN_FORWARD,
+									          aq::math::Vector3(px + castDirX * PROJECTILE_SPAWN_FORWARD,
 									                            transform->position.y + PROJECTILE_SPAWN_HEIGHT,
-									                            pz + forwardZ * PROJECTILE_SPAWN_FORWARD),
+									                            pz + castDirZ * PROJECTILE_SPAWN_FORWARD),
 									          castYaw);
 
 									switch (def.shape) {
 									case MagicShape::Projectile:
 										{
-											const aq::math::Vector3 spawn(px + forwardX * PROJECTILE_SPAWN_FORWARD,
+											const aq::math::Vector3 spawn(px + castDirX * PROJECTILE_SPAWN_FORWARD,
 											                              transform->position.y + PROJECTILE_SPAWN_HEIGHT,
-											                              pz + forwardZ * PROJECTILE_SPAWN_FORWARD);
+											                              pz + castDirZ * PROJECTILE_SPAWN_FORWARD);
 											RequestProjectile(def, magicIndex, attribute, color, stats->magic, spawn, castYaw);
 										}
 										break;
@@ -467,6 +470,11 @@ namespace app
 											intent->angleDeg = def.angle;
 											intentUsed       = true;
 
+											// 正面の射程内に壁があれば、演出が届くころに痕を残す(07 §11)。
+											const rules::GridRayHit wall = rules::RaycastGrid(GetBlockingGridMap(*session), px, pz,
+											                                                  castDirX, castDirZ, def.range);
+											RequestWallMark(def, wall, transform->position.y + PROJECTILE_SPAWN_HEIGHT, def.mark.delay * wall.distance / def.range);
+
 											// 演出: fx.area があればそのパーティクル(扇の根元から前方へ)。なければ前方の長方形
 											// (長さ = 半径、幅 = 扇の端の開き。半円より広い扇は直径まで)。
 											const float halfAngle = std::fmin(def.angle, 180.0f) * 0.5f * DEG_TO_RAD;
@@ -475,8 +483,8 @@ namespace app
 											             aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), castYaw)) {
 												break;
 											}
-											RequestMagicEffect(aq::math::Vector3(px + forwardX * def.range * 0.5f, MAGIC_EFFECT_HEIGHT,
-											                                     pz + forwardZ * def.range * 0.5f),
+											RequestMagicEffect(aq::math::Vector3(px + castDirX * def.range * 0.5f, MAGIC_EFFECT_HEIGHT,
+											                                     pz + castDirZ * def.range * 0.5f),
 											                   aq::math::Vector3(width, MAGIC_EFFECT_THICKNESS, def.range),
 											                   castYaw, color);
 										}

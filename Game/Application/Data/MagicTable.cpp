@@ -78,6 +78,30 @@ namespace app
 			}
 
 
+			/** mark を読む。形に使えない項目はエラー(03 §2.2) */
+			bool ReadMark(const JsonValue& v, const MagicShape shape, const std::string& path, const std::string& prefix, MagicMark& out, std::string& error)
+			{
+				if (!v.Contains("mark")) { return true; }
+				const JsonValue& mark = v["mark"];
+				const std::string p = prefix + "mark.";
+				if (!mark.IsObject()) { return Fail(path, prefix + "mark", "オブジェクトではありません", error); }
+				if (shape == MagicShape::Nova) { return Fail(path, prefix + "mark", "Nova では使えません", error); }
+				if (!CheckKeys(mark, { "texture", "size", "lifetime", "delay" }, path, p, error)) { return false; }
+
+				if (!ReadRequiredString(mark, "texture", path, p, out.texture, error)) { return false; }
+				if (out.texture.empty()) { return Fail(path, p + "texture", "空の文字列です", error); }
+				if (!ReadPositive(mark, "size", path, p, out.size, error)) { return false; }
+				if (!ReadPositive(mark, "lifetime", path, p, out.lifetime, error)) { return false; }
+				if (mark.Contains("delay"))
+				{
+					if (shape != MagicShape::Cone) { return Fail(path, p + "delay", "Cone 以外では使えません", error); }
+					if (!ReadRequiredNumber(mark, "delay", path, p, out.delay, error)) { return false; }
+					if (out.delay < 0.0f) { return Fail(path, p + "delay", "0 以上の数値ではありません", error); }
+				}
+				return true;
+			}
+
+
 		}
 
 
@@ -89,7 +113,7 @@ namespace app
 			if (!root.Contains("magics") || !root["magics"].IsArray()) { return Fail(path, "magics", "配列ではありません", error); }
 
 			static const std::vector<std::string> ALLOWED = {
-				"id", "name", "attribute", "shape", "power", "mpCost", "cooldown", "speed", "range", "radius", "angle", "fx" };
+				"id", "name", "attribute", "shape", "power", "mpCost", "cooldown", "speed", "range", "radius", "angle", "fx", "mark" };
 
 			const JsonValue& list = root["magics"];
 			MagicTable table;
@@ -139,6 +163,7 @@ namespace app
 				}
 
 				if (!ReadFx(v, m.shape, path, prefix, m.fx, error)) { return false; }
+				if (!ReadMark(v, m.shape, path, prefix, m.mark, error)) { return false; }
 
 				table.magics.push_back(m);
 			}

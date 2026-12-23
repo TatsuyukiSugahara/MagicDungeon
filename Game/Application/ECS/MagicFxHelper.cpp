@@ -1,8 +1,10 @@
 #include "stdafx.h"
 #include "MagicFxHelper.h"
 #include "Component/BodyComponentSystem.h"
+#include "Component/DecalComponent.h"
 #include "Component/ParticleComponentSystem.h"
 #include "ECS/MagicComponents.h"
+#include <cmath>
 
 
 namespace app
@@ -19,6 +21,18 @@ namespace app
 
 				/** 予測円の念のための寿命に足す余裕 [秒](予備動作の長さに足す) */
 				static constexpr float TELEGRAPH_LIFETIME_MARGIN = 0.15f;
+
+				/**
+				 * 壁の痕のデカールの箱の厚み [m](壁の面をまたいで半分ずつ)と、貼る面の傾きの下限(cos)。
+				 * 傾きは法線マップ込みの法線で見るので、下限を上げるとレンガの目地で痕が切れる。隣の面へのにじみは箱の薄さで防ぐ
+				 */
+				static constexpr float MARK_DEPTH          = 0.2f;
+				static constexpr float MARK_ANGLE_FADE_MIN = 0.0f;
+
+				/** 同じ絵に見えないように変える、痕の傾き [rad](弾は一周、扇は向きのある絵なので少しだけ)と大きさの割合 */
+				static constexpr float PI                = 3.14159265f;
+				static constexpr float MARK_CONE_ROLL    = 0.30f;
+				static constexpr float MARK_SIZE_VARIANT = 0.12f;
 			}
 
 
@@ -36,6 +50,7 @@ namespace app
 				case FxKind::EnemyAttack:  return "enemyAttack";
 				case FxKind::MeleeSwing:   return "meleeSwing";
 				case FxKind::Dodge:        return "dodge";
+				case FxKind::Mark:         return "mark";
 				default:            return "?";
 				}
 			}
@@ -140,6 +155,68 @@ namespace app
 
 				const MagicDef& def = magicTable->magics[static_cast<uint32_t>(magicIndex)];
 				RequestFx(def.fx.hit, FxKind::Hit, def.id.c_str(), position, 0.0f);
+			}
+
+
+			void RequestWallMark(const MagicDef& def, const rules::GridRayHit& hit, const float height, const float delay)
+			{
+				if (!def.mark.IsSet() || !hit.hit) { return; }
+
+				// 呼ぶ System(PlayerControlSystem・ProjectileSystem)は一列につながっていて、同時には動かない。
+				static uint32_t nextSerial = 0;
+				const uint32_t  serial     = nextSerial++;
+
+				// 番号から -1〜+1 のばらつきを作る(無理数の倍数の小数部。続けて撃っても似た値が並ばない)。
+				const float spread0 = 2.0f * std::fmod(static_cast<float>(serial % 1024) * 0.618034f, 1.0f) - 1.0f;
+				const float spread1 = 2.0f * std::fmod(static_cast<float>(serial % 1024) * 0.754878f, 1.0f) - 1.0f;
+				const float roll    = PI + spread0 * ((def.shape == MagicShape::Cone) ? MARK_CONE_ROLL : PI);   // PI で画像の上が壁の上になる
+				const float size    = def.mark.size * (1.0f + spread1 * MARK_SIZE_VARIANT);
+
+				// デカールはローカルの -Y へ貼る。+Y を壁の面の向きへ合わせる(傾き → 立てる → 面の向き)。
+				aq::math::Quaternion rollRotation, standRotation, yawRotation;
+				rollRotation.SetRotation(aq::math::Vector3::Up, roll);
+				standRotation.SetRotation(aq::math::Vector3(1.0f, 0.0f, 0.0f), PI * 0.5f);
+				yawRotation.SetRotation(aq::math::Vector3::Up, std::atan2(hit.normalX, hit.normalZ));
+				const aq::math::Quaternion rotation = rollRotation * standRotation * yawRotation;
+
+				const aq::math::Vector3 position(hit.x, height, hit.z);
+				const std::string       texture  = def.mark.texture;
+				const std::string       id       = def.id;
+				const float             lifetime = def.mark.lifetime + delay;
+				const int32_t           cellX    = hit.cellX;
+				const int32_t           cellZ    = hit.cellZ;
+
+				aq::ecs::EntityContext::Get().RequestCreateEntity<aq::ecs::DecalComponent, EffectComponent, WallMarkComponent>(
+					[=](aq::ecs::Entity entity)
+					{
+						auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+						auto* decal     = entity.GetComponent<aq::ecs::DecalComponent>();
+						auto* effect    = entity.GetComponent<EffectComponent>();
+						auto* mark      = entity.GetComponent<WallMarkComponent>();
+						if (transform == nullptr || decal == nullptr || effect == nullptr || mark == nullptr) { return; }
+
+						transform->position = position;
+						transform->rotation = rotation;
+
+						decal->SetTexturePath(texture.c_str());
+						decal->SetSize(aq::math::Vector3(size, MARK_DEPTH, size));
+						decal->SetAngleFadeMin(MARK_ANGLE_FADE_MIN);
+						decal->SetOpacity(0.0f);   // 濃さは EffectSystem が書くまで見せない
+
+						mark->serial = serial;
+						mark->cellX  = cellX;
+						mark->cellZ  = cellZ;
+						mark->age    = -delay;
+
+						effect->remaining = lifetime;
+						effect->kind      = FxKind::Mark;
+						for (uint32_t i = 0; i + 1 < sizeof(effect->label) && i < id.size(); ++i) { effect->label[i] = id[i]; }
+					});
+
+				// 自動確認用。書式は固定(07 §11)。
+				aq::StartupMarkf("[md] mark: spawn magic=%s pos=(%.2f,%.2f,%.2f) normal=(%.0f,%.0f)", def.id.c_str(),
+				                 static_cast<double>(position.x), static_cast<double>(position.y), static_cast<double>(position.z),
+				                 static_cast<double>(hit.normalX), static_cast<double>(hit.normalZ));
 			}
 		}
 	}

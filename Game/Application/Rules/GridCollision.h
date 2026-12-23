@@ -67,6 +67,32 @@ namespace app
 
 
 			/**
+			 * 線を飛ばして、最初に当たった壁の面(07 §11)
+			 */
+			struct GridRayHit
+			{
+				bool    hit      = false;
+				float   x        = 0.0f;   // 当たった点 X
+				float   z        = 0.0f;   // 当たった点 Z
+				float   normalX  = 0.0f;   // 面の向き(壁から外へ)。X か Z のどちらかが ±1
+				float   normalZ  = 0.0f;
+				float   distance = 0.0f;   // 始点からの距離 [m]
+				int32_t cellX    = 0;      // 当たったマス(GridMap の並び)
+				int32_t cellZ    = 0;
+			};
+
+
+			/**
+			 * (x, z) から向き (dirX, dirZ) へ線を飛ばし、最初に入る通れないマスの面を返す(07 §11)。
+			 * 始点が通れないマスの中・maxDistance までに当たらない・向きが 0 のときは hit = false。
+			 * 状態を持たない純粋な関数。
+			 * @param dirX, dirZ  向き(長さは 1 でなくてよい)
+			 * @param maxDistance 線の長さ [m]
+			 */
+			GridRayHit RaycastGrid(const GridMap& grid, const float x, const float z, const float dirX, const float dirZ, const float maxDistance);
+
+
+			/**
 			 * 2 つの円を離す量(押し合い。01 §2.3)
 			 */
 			struct PairSeparation

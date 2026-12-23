@@ -1,10 +1,13 @@
 #include "stdafx.h"
 #include "EffectSystem.h"
+#include "Component/DecalComponent.h"
 #include "Component/ParticleComponentSystem.h"
 #include "ECS/CombatComponents.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
 #include "ECS/MagicFxHelper.h"
+#include <algorithm>
+#include <vector>
 
 
 namespace app
@@ -15,6 +18,14 @@ namespace app
 		{
 			namespace
 			{
+				/** 壁の痕(07 §11)を同時に残す数。デカールは 1 枚ごとに全画面を 1 回描くので、増やすと重くなる */
+				static constexpr uint32_t MARK_MAX_COUNT = 12;
+
+				/** 壁の痕が付くまでの時間と、消えていく時間 [秒] */
+				static constexpr float MARK_FADE_IN  = 0.06f;
+				static constexpr float MARK_FADE_OUT = 1.5f;
+
+
 				/** magicIndex から魔法の ID を引く(ログ用。引けなければ "?") */
 				const char* GetMagicId(const DungeonSessionComponent* session, const int32_t magicIndex)
 				{
@@ -28,6 +39,49 @@ namespace app
 				bool IsWaitingOwner(const EffectComponent& effect)
 				{
 					return effect.ownerMustWindup && aq::ecs::EntityContext::Get().IsFrozen(effect.owner);
+				}
+
+
+				/** 壁の痕の片付けと濃さ(07 §11)。寿命を減らすのは、ほかの演出と同じ所。残っている痕の数を返す */
+				int32_t UpdateWallMarks(const DungeonSessionComponent* session, const float dt)
+				{
+					if (session == nullptr || !session->dungeon) { return 0; }
+					auto&                context = aq::ecs::EntityContext::Get();
+					const rules::GridMap grid    = GetBlockingGridMap(*session);
+
+					// まだ消え始めていない痕の番号。上限を超えたぶんの古い番号を消し始める。
+					std::vector<uint32_t> serials;
+					aq::ecs::Foreach<WallMarkComponent, EffectComponent>(
+						[&serials](const aq::ecs::Entity&, WallMarkComponent* mark, EffectComponent* effect)
+						{
+							if (effect->remaining > MARK_FADE_OUT) { serials.push_back(mark->serial); }
+						});
+					uint32_t oldestKept = 0;
+					int32_t  count      = 0;
+					if (serials.size() > MARK_MAX_COUNT) {
+						std::sort(serials.begin(), serials.end());
+						oldestKept = serials[serials.size() - MARK_MAX_COUNT];
+					}
+
+					aq::ecs::Foreach<WallMarkComponent, EffectComponent, aq::ecs::DecalComponent>(
+						[&](const aq::ecs::Entity& entity, WallMarkComponent* mark, EffectComponent* effect, aq::ecs::DecalComponent* decal)
+						{
+							if (effect->destroyRequested) { return; }
+							if (!grid.IsBlocked(mark->cellX, mark->cellZ)) {
+								effect->destroyRequested = true;
+								decal->SetOpacity(0.0f);
+								context.RequestDestroyEntity(entity.GetHandle());
+								return;
+							}
+							if (mark->serial < oldestKept) { effect->remaining = std::min(effect->remaining, MARK_FADE_OUT); }
+
+							++count;
+							mark->age += dt;
+							const float in  = std::clamp(mark->age / MARK_FADE_IN, 0.0f, 1.0f);
+							const float out = std::clamp(effect->remaining / MARK_FADE_OUT, 0.0f, 1.0f);
+							decal->SetOpacity(in * out);
+						});
+					return count;
 				}
 			}
 
@@ -80,6 +134,15 @@ namespace app
 						transform->position.x = owner->position.x;
 						transform->position.z = owner->position.z;
 					});
+
+				// 1c. 壁の痕(07 §11): 開いた扉に付いた痕を消し、多すぎれば古いものから消し始め、濃さを書く。
+				if (!menuPaused) {
+					const int32_t markCount = UpdateWallMarks(session, dt);
+					if (markCount != lastMarkCount_) {
+						lastMarkCount_ = markCount;
+						aq::StartupMarkf("[md] mark: count n=%d", markCount);   // 自動確認用。書式は固定(07 §11)
+					}
+				}
 
 				// 2. パーティクル: ゲームが動いていない間と、持ち主の予備動作が止まっている間は止める(粒子の更新も新規放出も止まる。弾の位置に塊ができない)。
 				int32_t emitterCount = 0;

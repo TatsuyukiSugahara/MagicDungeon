@@ -680,6 +680,9 @@ namespace app
 					if (!emitter.renderer.mesh.empty())    { extraResources_.push_back(manager.Load<aq::res::MeshResource>(emitter.renderer.mesh.c_str())); }
 				}
 			}
+			for (const MagicDef& magic : magicTable_->magics) {
+				if (magic.mark.IsSet()) { extraResources_.push_back(manager.Load<aq::res::GPUResource>(magic.mark.texture.c_str())); }   // 壁の痕(07 §11)
+			}
 			if (!growth_->dodge.justSound.empty()) { extraResources_.push_back(manager.Load<aq::sound::SoundClip>(growth_->dodge.justSound.c_str())); }
 			extraResources_.erase(std::remove(extraResources_.begin(), extraResources_.end(), nullptr), extraResources_.end());
 			aq::StartupMarkf("[md] fx: extra=%d", static_cast<int32_t>(extraResources_.size()));

@@ -30,6 +30,18 @@ namespace app
 		};
 
 
+		/** 魔法が壁に残す痕(03 §2.2、07 §11)。texture が空なら「指定なし」(痕を残さない) */
+		struct MagicMark
+		{
+			std::string texture;
+			float       size     = 0.0f;   // 1 辺の長さ [m]
+			float       lifetime = 0.0f;   // 残る時間 [秒](消えていく時間を含む)
+			float       delay    = 0.0f;   // Cone だけ: 演出が射程の端に届くまでの時間 [秒]
+
+			bool IsSet() const { return !texture.empty(); }
+		};
+
+
 		/**
 		 * 魔法 1 種類の定義(03 §2)。ECS・UI・描画に依存しない。
 		 * 使わない項目は 0 のまま(Projectile は speed / range / radius、Cone は range / angle、Nova は range だけ使う)。
@@ -48,6 +60,7 @@ namespace app
 			float radius = 0.0f;     // Projectile: 弾の当たり半径 [m]
 			float angle = 0.0f;      // Cone: 扇の全幅 [度]
 			MagicFx fx;              // エフェクト(省略可。03 §2.1)
+			MagicMark mark;          // 壁に残す痕(省略可。03 §2.2)
 		};
 
 
@@ -78,6 +91,7 @@ namespace app
 		 * power は 0 より大きい、mpCost・cooldown は 0 以上、speed・range・radius・angle は 0 より大きい /
 		 * fx は省略可。あれば、形に使える項目(Projectile: cast・body・hit、Cone / Nova: cast・area)だけで、知らない項目名・使えない項目はエラー。
 		 * 各項目は file(空でない文字列)と lifetime(0 より大きい数)が必須。body は file だけで、lifetime を書いたらエラー /
+		 * mark は省略可(Nova では使えない)。あれば texture(空でない文字列)と size・lifetime(0 より大きい数)が必須。delay(0 以上)は Cone だけ /
 		 * 知らない項目名はエラー(綴りの間違いを黙って無視しない)。形に使わない項目を書いてもエラーにはしない(無視する)。
 		 */
 		bool LoadMagicTable(const std::string& path, MagicTable& out, std::string& error);

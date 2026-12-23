@@ -22,6 +22,22 @@ namespace app
 					const int32_t cz = static_cast<int32_t>(std::floor(z / grid.tileSize));
 					return grid.IsBlocked(cx, cz);
 				}
+
+
+				/** 壁の中から始まった弾のとき、当たった面を探すために戻る距離 [m](弾を出す位置は主人公の 0.6m 前) */
+				static constexpr float WALL_TRACE_BACK = 0.7f;
+
+
+				/** 弾が当たった壁の面を探す。壁の手前にいればそこから、壁の中にいれば来た方へ戻った所から、進む向きへ線を飛ばす */
+				rules::GridRayHit FindHitWall(const rules::GridMap& grid, const ProjectileComponent& projectile, const float x, const float z)
+				{
+					const float speed = std::sqrt(projectile.velocityX * projectile.velocityX + projectile.velocityZ * projectile.velocityZ);
+					if (speed <= 0.0f) { return {}; }
+
+					const float back = IsInBlockedTile(grid, x, z) ? WALL_TRACE_BACK : 0.0f;
+					return rules::RaycastGrid(grid, x - projectile.velocityX / speed * back, z - projectile.velocityZ / speed * back,
+					                          projectile.velocityX, projectile.velocityZ, projectile.radius + back);
+				}
 			}
 
 
@@ -76,6 +92,13 @@ namespace app
 						projectile->consumed       = true;
 						context.RequestDestroyEntity(entity.GetHandle());
 						RequestProjectileHitFx(session->magicTable.get(), projectile->magicIndex, transform->position);
+
+						// 当たった壁に痕を残す(07 §11)。射程切れでは残さない。
+						const int32_t magicIndex = projectile->magicIndex;
+						if (hitWall && session->magicTable && magicIndex >= 0 && magicIndex < static_cast<int32_t>(session->magicTable->magics.size())) {
+							RequestWallMark(session->magicTable->magics[static_cast<uint32_t>(magicIndex)],
+							                FindHitWall(grid, *projectile, transform->position.x, transform->position.z), transform->position.y, 0.0f);
+						}
 					});
 			}
 		}

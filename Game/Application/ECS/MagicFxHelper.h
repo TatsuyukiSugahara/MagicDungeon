@@ -2,6 +2,7 @@
 #include "Data/FxDef.h"
 #include "Data/MagicTable.h"
 #include "ECS/MagicComponents.h"
+#include "Rules/GridCollision.h"
 #include <cstdint>
 
 
@@ -48,6 +49,15 @@ namespace app
 			 * 魔法が表に無い・hit の指定がなければ何もしない。
 			 */
 			void RequestProjectileHitFx(const MagicTable* magicTable, const int32_t magicIndex, const aq::math::Vector3& position);
+
+
+			/**
+			 * 魔法が当たった壁に残す痕(デカール)の作成を遅延コマンドで積む(07 §11)。
+			 * エンティティは DecalComponent + EffectComponent + WallMarkComponent。濃さと片付けは EffectSystem。
+			 * 魔法に mark の指定が無い・壁に当たっていない(hit.hit が false)なら何もしない。
+			 * hit は当たった面(rules::RaycastGrid)、height は痕の中心の高さ [m]、delay は見せるまでの時間 [秒]。
+			 */
+			void RequestWallMark(const MagicDef& def, const rules::GridRayHit& hit, const float height, const float delay);
 		}
 	}
 }

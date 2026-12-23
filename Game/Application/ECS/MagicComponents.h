@@ -45,6 +45,7 @@ namespace app
 				EnemyAttack,  // 敵: 攻撃の当たり
 				MeleeSwing,   // 近接攻撃の振り
 				Dodge,        // 回避の残像(主人公に付いて動く。12 §3)
+				Mark,         // 魔法が壁に残した痕(デカール。07 §11)
 			};
 
 
@@ -159,6 +160,35 @@ namespace app
 
 				/** 粒子が初めて 1 以上になったときのログを出したか */
 				bool aliveLogged = false;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/**
+			 * 魔法が壁に残した痕(07 §11)。DecalComponent + EffectComponent と同じエンティティに付ける。
+			 * RequestWallMark が作り、EffectSystem だけが濃さ・数の上限・扉が開いたときの片付けを受け持つ(寿命は EffectComponent)。
+			 */
+			class WallMarkComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::WallMarkComponent);
+
+			public:
+				/** 作った順の番号。多すぎるとき、古いものから消す */
+				uint32_t serial = 0;
+
+				/** 付いている壁のマス(rules::GridMap の並び)。通れるようになったら(扉が開いたら)消す */
+				int32_t cellX = 0;
+				int32_t cellZ = 0;
+
+				/** 出てからの時間 [秒](最初は -待ち時間。0 になるまで見せない) */
+				float age = 0.0f;
 
 
 			public:
