@@ -54,6 +54,8 @@ namespace app
 			static constexpr const char* PLAYER_DODGE_PATH    = "Assets/modelData/Witch/witch_dodge.fbx#WitchArmature|Dodge";
 			static constexpr const char* PLAYER_BACKSTEP_PATH = "Assets/modelData/Witch/witch_dodge.fbx#WitchArmature|BackStep";
 			static constexpr const char* PLAYER_GRAND_CAST_PATH = "Assets/modelData/Witch/witch_intro.fbx#WitchArmature|GrandCast";   // Tools/WitchRig/make_intro.py(13)
+			static constexpr const char* PLAYER_CAST_MID_PATH   = "Assets/modelData/Witch/witch_cast.fbx#WitchArmature|CastMid";      // Tools/WitchRig/make_cast.py(14)
+			static constexpr const char* PLAYER_CAST_GRAND_PATH = "Assets/modelData/Witch/witch_cast.fbx#WitchArmature|CastGrand";
 			static constexpr const char* PLAYER_SPRING_PATH  = "Assets/modelData/Witch/witch_spring.json";   // 揺れもの(髪・ローブ・帽子の飾り。09 §13)
 
 			/** 床の厚み [m](上面を Y = 0 に置く) */
@@ -843,6 +845,8 @@ namespace app
 			animation->AddAnimation(ecs::PLAYER_ANIM_DODGE,    PLAYER_DODGE_PATH);
 			animation->AddAnimation(ecs::PLAYER_ANIM_BACKSTEP, PLAYER_BACKSTEP_PATH);
 			animation->AddAnimation(ecs::PLAYER_ANIM_GRAND_CAST, PLAYER_GRAND_CAST_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_CAST_MID,   PLAYER_CAST_MID_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_CAST_GRAND, PLAYER_CAST_GRAND_PATH);
 			animation->RequestLoadAll();   // 初めての回避で姿勢が止まらないよう、先に読む
 			animation->Play(aqHash32(ecs::PLAYER_ANIM_IDLE), true, 0.0f);
 

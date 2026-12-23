@@ -1,0 +1,8226 @@
+{
+ "version": 1,
+ "name": "AbsoluteZero_Area",
+ "emitters": [
+  {
+   "name": "spike00",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.3568
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.3568
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 0.991
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -1.3148,
+    -0.3,
+    1.4565
+   ],
+   "startDelay": 0.0751,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -62.40188670024585,
+    -66.7502031490537,
+    0
+   ]
+  },
+  {
+   "name": "spike01",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.4443
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.4443
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.2342
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -0.3803,
+    -0.3,
+    1.8593
+   ],
+   "startDelay": 0.0714,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -66.90029923169487,
+    -34.5154239055678,
+    0
+   ]
+  },
+  {
+   "name": "spike02",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.4803
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.4803
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.3342
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.518,
+    -0.3,
+    1.9105
+   ],
+   "startDelay": 0.0633,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -75.17117109126073,
+    2.071492477089116,
+    0
+   ]
+  },
+  {
+   "name": "spike03",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.4519
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.4519
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.2554
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    1.3909,
+    -0.3,
+    1.5509
+   ],
+   "startDelay": 0.0824,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -64.0642295897608,
+    36.070856552646305,
+    0
+   ]
+  },
+  {
+   "name": "spike04",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.6863
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.6863
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.9065
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -2.7098,
+    -0.3,
+    2.3647
+   ],
+   "startDelay": 0.1136,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -64.93728565965651,
+    -52.80221362417538,
+    0
+   ]
+  },
+  {
+   "name": "spike05",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.5653
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.5653
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.5704
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -1.7439,
+    -0.3,
+    3.1076
+   ],
+   "startDelay": 0.1376,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -63.428807386923545,
+    -44.3254375181473,
+    0
+   ]
+  },
+  {
+   "name": "spike06",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.5954
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.5954
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.6539
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -0.428,
+    -0.3,
+    3.474
+   ],
+   "startDelay": 0.1237,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -69.14918873828225,
+    -30.84960292351402,
+    0
+   ]
+  },
+  {
+   "name": "spike07",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.6625
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.6625
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.8403
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.7169,
+    -0.3,
+    3.4499
+   ],
+   "startDelay": 0.1379,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -75.81781606556075,
+    15.673478658407237,
+    0
+   ]
+  },
+  {
+   "name": "spike08",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.5045
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.5045
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.4014
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    1.5326,
+    -0.3,
+    3.1259
+   ],
+   "startDelay": 0.1135,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -68.28415007503455,
+    1.9915612952520654,
+    0
+   ]
+  },
+  {
+   "name": "spike09",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.6081
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.6081
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.6892
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    2.7938,
+    -0.3,
+    2.6531
+   ],
+   "startDelay": 0.1138,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -70.83357321129023,
+    53.416326787102314,
+    0
+   ]
+  },
+  {
+   "name": "spike10",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.8766
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.8766
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.435
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -3.9409,
+    -0.3,
+    3.5055
+   ],
+   "startDelay": 0.1817,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -60.750133657890544,
+    -70.63753891906241,
+    0
+   ]
+  },
+  {
+   "name": "spike11",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.7387
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.7387
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.0518
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -2.9595,
+    -0.3,
+    4.3488
+   ],
+   "startDelay": 0.1686,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -60.09208968017198,
+    -9.338501551569742,
+    0
+   ]
+  },
+  {
+   "name": "spike12",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.7259
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.7259
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.0164
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -1.936,
+    -0.3,
+    5.4093
+   ],
+   "startDelay": 0.176,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -66.99970594727691,
+    -42.5406532077939,
+    0
+   ]
+  },
+  {
+   "name": "spike13",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.9437
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.9437
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.6215
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -0.571,
+    -0.3,
+    5.4975
+   ],
+   "startDelay": 0.1909,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -76.43869594028088,
+    -13.570343942711885,
+    0
+   ]
+  },
+  {
+   "name": "spike14",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.7929
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.7929
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.2024
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.7086,
+    -0.3,
+    5.3967
+   ],
+   "startDelay": 0.1656,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -60.25071010705636,
+    11.201635213780222,
+    0
+   ]
+  },
+  {
+   "name": "spike15",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.8056
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.8056
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.2378
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    2.0737,
+    -0.3,
+    4.9522
+   ],
+   "startDelay": 0.1747,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -74.1583103538252,
+    19.921942588153087,
+    0
+   ]
+  },
+  {
+   "name": "spike16",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.6717
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.6717
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.866
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    2.9749,
+    -0.3,
+    4.6863
+   ],
+   "startDelay": 0.1884,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -63.88622205709706,
+    8.677453867435549,
+    0
+   ]
+  },
+  {
+   "name": "spike17",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.9173
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.9173
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.5481
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    4.2318,
+    -0.3,
+    3.4673
+   ],
+   "startDelay": 0.1778,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -73.5313049242759,
+    62.55113671336947,
+    0
+   ]
+  },
+  {
+   "name": "spike18",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.9508
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.9508
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.6412
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -6.086,
+    -0.3,
+    4.7833
+   ],
+   "startDelay": 0.2331,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -71.28655006583675,
+    -33.839205097870284,
+    0
+   ]
+  },
+  {
+   "name": "spike19",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 1.1658
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 1.1658
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 3.2384
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -4.3736,
+    -0.3,
+    5.5869
+   ],
+   "startDelay": 0.2513,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -73.3395829757397,
+    -60.529780141745945,
+    0
+   ]
+  },
+  {
+   "name": "spike20",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 1.2353
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 1.2353
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 3.4313
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -3.8473,
+    -0.3,
+    6.7005
+   ],
+   "startDelay": 0.2238,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -67.08196237184296,
+    -54.26972630009739,
+    0
+   ]
+  },
+  {
+   "name": "spike21",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 1.0532
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 1.0532
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.9256
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -2.3062,
+    -0.3,
+    6.8972
+   ],
+   "startDelay": 0.2262,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -60.60420073288419,
+    -25.761833680793703,
+    0
+   ]
+  },
+  {
+   "name": "spike22",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.7981
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.7981
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.2169
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -0.6416,
+    -0.3,
+    7.0386
+   ],
+   "startDelay": 0.224,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -67.99272479617457,
+    4.591001475773078,
+    0
+   ]
+  },
+  {
+   "name": "spike23",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 1.1274
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 1.1274
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 3.1316
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.6939,
+    -0.3,
+    7.4969
+   ],
+   "startDelay": 0.2271,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -71.10598420659363,
+    24.647236103060784,
+    0
+   ]
+  },
+  {
+   "name": "spike24",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 1.1838
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 1.1838
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 3.2883
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    2.3478,
+    -0.3,
+    7.2116
+   ],
+   "startDelay": 0.2235,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -69.10015538126471,
+    -2.0058781167537525,
+    0
+   ]
+  },
+  {
+   "name": "spike25",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 1.062
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 1.062
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.9501
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    3.3399,
+    -0.3,
+    6.2621
+   ],
+   "startDelay": 0.2287,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -76.48309866398537,
+    42.08047906646502,
+    0
+   ]
+  },
+  {
+   "name": "spike26",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.978
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.978
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.7165
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    4.1866,
+    -0.3,
+    5.7333
+   ],
+   "startDelay": 0.2272,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -67.93358433381385,
+    30.552285574802692,
+    0
+   ]
+  },
+  {
+   "name": "spike27",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 1.0162
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 1.0162
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.8228
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    5.9285,
+    -0.3,
+    4.9548
+   ],
+   "startDelay": 0.2518,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -61.05682714492717,
+    26.551035558942186,
+    0
+   ]
+  },
+  {
+   "name": "spike28",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.8083
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.8083
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.2454
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -6.953,
+    -0.3,
+    6.1746
+   ],
+   "startDelay": 0.281,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -68.33176844157964,
+    -27.916586463678065,
+    0
+   ]
+  },
+  {
+   "name": "spike29",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.7216
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.7216
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.0043
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -5.9415,
+    -0.3,
+    7.1502
+   ],
+   "startDelay": 0.2821,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -64.9513103363122,
+    -28.69114543614412,
+    0
+   ]
+  },
+  {
+   "name": "spike30",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.7954
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.7954
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.2094
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -4.4967,
+    -0.3,
+    8.033
+   ],
+   "startDelay": 0.2971,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -66.53829140145324,
+    -51.5918369514115,
+    0
+   ]
+  },
+  {
+   "name": "spike31",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.6947
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.6947
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.9296
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -3.4632,
+    -0.3,
+    8.9975
+   ],
+   "startDelay": 0.2977,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -63.18381214644394,
+    -9.572574087350162,
+    0
+   ]
+  },
+  {
+   "name": "spike32",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.8369
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.8369
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.3247
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -1.2051,
+    -0.3,
+    8.6957
+   ],
+   "startDelay": 0.2912,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -66.96106878784008,
+    1.0124394247574564,
+    0
+   ]
+  },
+  {
+   "name": "spike33",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.8412
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.8412
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.3368
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    -0.4032,
+    -0.3,
+    8.9263
+   ],
+   "startDelay": 0.2896,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -74.73636624575084,
+    -24.342384129929744,
+    0
+   ]
+  },
+  {
+   "name": "spike34",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.6149
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.6149
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.708
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    1.6079,
+    -0.3,
+    9.1497
+   ],
+   "startDelay": 0.3025,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -64.03966640416041,
+    1.6583720753364268,
+    0
+   ]
+  },
+  {
+   "name": "spike35",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.8343
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.8343
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.3175
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    2.8967,
+    -0.3,
+    9.2762
+   ],
+   "startDelay": 0.304,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -60.42542927749737,
+    41.658072649919816,
+    0
+   ]
+  },
+  {
+   "name": "spike36",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.6947
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.6947
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 1.9298
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    4.282,
+    -0.3,
+    8.0282
+   ],
+   "startDelay": 0.2856,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -63.960277569822054,
+    12.681913417912057,
+    0
+   ]
+  },
+  {
+   "name": "spike37",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.9695
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.9695
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.6932
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    5.4876,
+    -0.3,
+    6.9622
+   ],
+   "startDelay": 0.3012,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -60.428520161763494,
+    31.866851106063407,
+    0
+   ]
+  },
+  {
+   "name": "spike38",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size3D": {
+     "x": {
+      "mode": "Constant",
+      "constant": 0.7485
+     },
+     "y": {
+      "mode": "Constant",
+      "constant": 0.7485
+     },
+     "z": {
+      "mode": "Constant",
+      "constant": 2.079
+     }
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_ice.png",
+    "blendMode": "Alpha",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/lv_crystal.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    7.1609,
+    -0.3,
+    5.8962
+   ],
+   "startDelay": 0.2867,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.05,
+        "inTangent": 15.2857,
+        "outTangent": 15.2857
+       },
+       {
+        "time": 0.07,
+        "value": 1.12,
+        "inTangent": 7.9167,
+        "outTangent": 7.9167
+       },
+       {
+        "time": 0.12,
+        "value": 1.0,
+        "inTangent": -0.1627,
+        "outTangent": -0.1627
+       },
+       {
+        "time": 0.8077,
+        "value": 1.0,
+        "inTangent": -0.5114,
+        "outTangent": -0.5114
+       },
+       {
+        "time": 1.0,
+        "value": 0.55,
+        "inTangent": -2.34,
+        "outTangent": -2.34
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.8077,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "localRotationEuler": [
+    -66.57515362307102,
+    37.33998657110196,
+    0
+   ]
+  },
+  {
+   "name": "flake",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 1.3
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 10.5
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.6,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_flake.png",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/floor_quad.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.0,
+    0.05,
+    4.2
+   ],
+   "localRotationEuler": [
+    90,
+    0,
+    0
+   ],
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.15,
+        "inTangent": 6.6667,
+        "outTangent": 6.6667
+       },
+       {
+        "time": 0.12,
+        "value": 0.95,
+        "inTangent": 0.85,
+        "outTangent": 0.85
+       },
+       {
+        "time": 1.0,
+        "value": 1.0,
+        "inTangent": 0.0568,
+        "outTangent": 0.0568
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.06,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.55,
+       "alpha": 0.9
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "rotationOverLifetime": {
+    "enabled": true,
+    "angularVelocity": {
+     "mode": "Constant",
+     "constant": 10.0
+    }
+   }
+  },
+  {
+   "name": "sky",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.95
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 4.6
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.9,
+      0.98,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_flake.png",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/floor_quad.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.0,
+    2.7,
+    2.4
+   ],
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.2,
+        "inTangent": 4.0,
+        "outTangent": 4.0
+       },
+       {
+        "time": 0.2,
+        "value": 1.0,
+        "inTangent": 0.9,
+        "outTangent": 0.9
+       },
+       {
+        "time": 1.0,
+        "value": 1.1,
+        "inTangent": 0.125,
+        "outTangent": 0.125
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.12,
+       "alpha": 0.8
+      },
+      {
+       "time": 0.6,
+       "alpha": 0.6
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "rotationOverLifetime": {
+    "enabled": true,
+    "angularVelocity": {
+     "mode": "Constant",
+     "constant": -22.0
+    }
+   }
+  },
+  {
+   "name": "breath",
+   "duration": 0.30000000000000004,
+   "looping": false,
+   "maxParticles": 78,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "TwoConstants",
+     "min": 0.45,
+     "max": 0.75
+    },
+    "speed": {
+     "mode": "TwoConstants",
+     "min": 9.0,
+     "max": 16.0
+    },
+    "size": {
+     "mode": "TwoConstants",
+     "min": 1.0,
+     "max": 1.7
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.25,
+      0.62,
+      1.0,
+      0.34
+     ]
+    },
+    "rotation": {
+     "mode": "TwoConstants",
+     "min": 0.0,
+     "max": 360.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 26.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.1,
+      "count": {
+       "mode": "Constant",
+       "constant": 26.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.2,
+      "count": {
+       "mode": "Constant",
+       "constant": 26.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.4,
+    "radiusThickness": 1.0,
+    "angle": 33.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_puff.png",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    0.0,
+    0.0
+   ],
+   "localPosition": [
+    0.0,
+    0.7,
+    0.2
+   ],
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.12,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.45,
+       "alpha": 0.75
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.45,
+        "inTangent": 1.375,
+        "outTangent": 1.375
+       },
+       {
+        "time": 0.4,
+        "value": 1.0,
+        "inTangent": 0.8,
+        "outTangent": 0.8
+       },
+       {
+        "time": 1.0,
+        "value": 1.25,
+        "inTangent": 0.4167,
+        "outTangent": 0.4167
+       }
+      ]
+     }
+    }
+   },
+   "rotationOverLifetime": {
+    "enabled": true,
+    "angularVelocity": {
+     "mode": "TwoConstants",
+     "min": -90.0,
+     "max": 90.0
+    }
+   }
+  },
+  {
+   "name": "mist",
+   "duration": 0.4,
+   "looping": false,
+   "maxParticles": 60,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "TwoConstants",
+     "min": 0.9,
+     "max": 1.4
+    },
+    "speed": {
+     "mode": "TwoConstants",
+     "min": 0.2,
+     "max": 0.7
+    },
+    "size": {
+     "mode": "TwoConstants",
+     "min": 1.0,
+     "max": 1.8
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.25,
+      0.62,
+      1.0,
+      0.24
+     ]
+    },
+    "rotation": {
+     "mode": "TwoConstants",
+     "min": 0.0,
+     "max": 360.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 30.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.3,
+      "count": {
+       "mode": "Constant",
+       "constant": 30.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Box",
+    "radius": 0.1,
+    "radiusThickness": 1.0,
+    "boxSize": [
+     13.0,
+     0.3,
+     8.0
+    ]
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/lv_puff.png",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.0,
+    0.8,
+    5.5
+   ],
+   "startDelay": 0.2,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.12,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.45,
+       "alpha": 0.75
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.45,
+        "inTangent": 1.375,
+        "outTangent": 1.375
+       },
+       {
+        "time": 0.4,
+        "value": 1.0,
+        "inTangent": 0.8,
+        "outTangent": 0.8
+       },
+       {
+        "time": 1.0,
+        "value": 1.25,
+        "inTangent": 0.4167,
+        "outTangent": 0.4167
+       }
+      ]
+     }
+    }
+   },
+   "rotationOverLifetime": {
+    "enabled": true,
+    "angularVelocity": {
+     "mode": "TwoConstants",
+     "min": -90.0,
+     "max": 90.0
+    }
+   }
+  },
+  {
+   "name": "dust",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 170,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "TwoConstants",
+     "min": 0.7,
+     "max": 1.4
+    },
+    "speed": {
+     "mode": "TwoConstants",
+     "min": 0.3,
+     "max": 1.8
+    },
+    "size": {
+     "mode": "TwoConstants",
+     "min": 0.05,
+     "max": 0.12
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.9,
+      0.98,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 170.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Box",
+    "radius": 0.1,
+    "radiusThickness": 1.0,
+    "boxSize": [
+     13.0,
+     2.6,
+     8.0
+    ]
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_glow.png",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.12
+   },
+   "localPosition": [
+    0.0,
+    1.4,
+    5.5
+   ],
+   "startDelay": 0.12,
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "rush",
+   "duration": 0.26,
+   "looping": false,
+   "maxParticles": 90,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "TwoConstants",
+     "min": 0.25,
+     "max": 0.4
+    },
+    "speed": {
+     "mode": "TwoConstants",
+     "min": 20.0,
+     "max": 32.0
+    },
+    "size": {
+     "mode": "TwoConstants",
+     "min": 0.07,
+     "max": 0.13
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.9,
+      0.98,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 30.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.08,
+      "count": {
+       "mode": "Constant",
+       "constant": 30.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     },
+     {
+      "time": 0.16,
+      "count": {
+       "mode": "Constant",
+       "constant": 30.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 0.4,
+    "radiusThickness": 1.0,
+    "angle": 33.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_glow.png",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 12.0,
+    "speedScale": 0.02
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localRotationEuler": [
+    90.0,
+    0.0,
+    0.0
+   ],
+   "localPosition": [
+    0.0,
+    0.8,
+    0.2
+   ],
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "flash",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.16
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 3.6
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.25,
+      0.62,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_glow.png",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.0,
+    1.1,
+    1.2
+   ],
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.7,
+        "inTangent": 1.2,
+        "outTangent": 1.2
+       },
+       {
+        "time": 0.25,
+        "value": 1.0,
+        "inTangent": -0.1,
+        "outTangent": -0.1
+       },
+       {
+        "time": 1.0,
+        "value": 0.6,
+        "inTangent": -0.5333,
+        "outTangent": -0.5333
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.35,
+       "alpha": 0.8
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "glint",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.28
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 5.5
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.9,
+      0.98,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 8.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/just_glint.png",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.0,
+    1.1,
+    1.2
+   ],
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.3,
+        "inTangent": 3.5,
+        "outTangent": 3.5
+       },
+       {
+        "time": 0.2,
+        "value": 1.0,
+        "inTangent": 0.2,
+        "outTangent": 0.2
+       },
+       {
+        "time": 1.0,
+        "value": 0.5,
+        "inTangent": -0.625,
+        "outTangent": -0.625
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.3,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "ground",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.45
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 12.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.6,
+      0.88,
+      1.0,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/just_wave.png",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/floor_quad.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.0,
+    0.05,
+    0.0
+   ],
+   "localRotationEuler": [
+    90,
+    0,
+    0
+   ],
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 0.1,
+        "inTangent": 1.7714,
+        "outTangent": 1.7714
+       },
+       {
+        "time": 0.35,
+        "value": 0.72,
+        "inTangent": 0.9,
+        "outTangent": 0.9
+       },
+       {
+        "time": 1.0,
+        "value": 1.0,
+        "inTangent": 0.4308,
+        "outTangent": 0.4308
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 1.0
+      },
+      {
+       "time": 0.35,
+       "alpha": 0.8
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

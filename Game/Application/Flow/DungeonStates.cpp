@@ -10,6 +10,7 @@
 #include "ECS/DungeonCameraSystem.h"
 #include "ECS/DungeonObjectComponents.h"
 #include "ECS/DungeonSessionComponent.h"
+#include "ECS/TorchLightSystem.h"
 #include "ECS/Interaction.h"
 #include "ECS/MagicComponents.h"
 #include "ECS/PlayerComponents.h"
@@ -25,6 +26,23 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+
+			/**
+			 * 唱えている間と放った後の見せ方(14 §5.1)。CAST は唱えている間、RELEASE は放った後。時間は [秒]。
+			 * SCENE_DARK は極大魔法で暗くした部屋の明るさ(平行光・環境光・松明の倍率)
+			 */
+			static constexpr float CAST_SCENE_DARK     = 0.30f;
+			static constexpr float CAST_GROW_RATE      = 0.70f;   // 唱える長さのうち、光が育ちきるまでの割合
+			static constexpr float CAST_SHUT_TIME      = 0.12f;   // 放つ直前に光が縮む時間
+			static constexpr float CAST_LIGHT_MID      = 1.4f;
+			static constexpr float CAST_LIGHT_GRAND    = 2.4f;
+			static constexpr float RELEASE_VIEW_TIME   = 1.60f;
+			static constexpr float RELEASE_DARK_HOLD   = 0.45f;
+			static constexpr float RELEASE_LIGHT_MID   = 5.0f;
+			static constexpr float RELEASE_LIGHT_GRAND = 9.0f;
+			static constexpr float RELEASE_WIDEN_DEG   = 6.0f;
+			static constexpr float BLAST_VIEW_TIME     = 0.90f;
+			static constexpr float MAGIC_LIGHT_RANGE   = 14.0f;
 
 namespace app
 {
@@ -775,15 +793,129 @@ namespace app
 			menuRepeatX_.Reset();
 			menuRepeatY_.Reset();
 			quitConfirm_.Reset();
+			ResetCastView();
 		}
 
 
 		void InGameState::OnExit(DungeonFlow& /*flow*/)
 		{
+			ResetCastView();
+
 			// クリア / ゲームオーバー / タイトルへ戻るときに、トリガーを硬いまま残さない(10 §2.4)。
 			auto& input = GameInput::Get();
 			input.SetTriggerResistance(aq::hid::PadAxis::LTrigger, 0.0f, 0.0f);
 			input.SetTriggerResistance(aq::hid::PadAxis::RTrigger, 0.0f, 0.0f);
+		}
+
+
+		void InGameState::ResetCastView()
+		{
+			// 自動確認用。書式は固定(14 §6.0)。
+			if (castViewActive_) { aq::StartupMarkf("[md] scene: light=1.00 dt max=%.1f", static_cast<double>(castViewMaxDt_ * 1000.0f)); }
+			castViewActive_ = false;
+			castViewMaxDt_  = 0.0f;
+			boltMagic_      = -1;
+			blastTime_      = -1.0f;
+			DungeonFlow::SetSceneLightScale(1.0f);
+			ecs::DungeonCameraSystem::WidenMainCamera(0.0f);
+			if (auto* torches = aq::ecs::EntityContext::Get().GetSystem<ecs::TorchLightSystem>()) {
+				torches->SetTorchScale(1.0f);
+				torches->SetMagicLight(aq::math::Vector3::Zero, aq::math::Vector3::Zero, 0.0f, 0.0f);
+			}
+		}
+
+
+		void InGameState::UpdateCastView(const ecs::DungeonSessionComponent& session, const float dt)
+		{
+			auto&       context   = aq::ecs::EntityContext::Get();
+			const auto* cast      = context.GetComponent<ecs::MagicCastComponent>(session.playerHandle);
+			const auto* mover     = context.GetComponent<ecs::MoverComponent>(session.playerHandle);
+			const auto* transform = context.GetComponent<aq::ecs::TransformComponent>(session.playerHandle);
+			auto*       torches   = context.GetSystem<ecs::TorchLightSystem>();
+			if (cast == nullptr || mover == nullptr || transform == nullptr || torches == nullptr || !session.magicTable) { return; }
+
+			const auto& magics = session.magicTable->magics;
+			const auto  smooth = [](const float t)
+				{
+					const float x = std::clamp(t, 0.0f, 1.0f);
+					return x * x * (3.0f - 2.0f * x);
+				};
+
+			float             dark      = 0.0f;   // 部屋の暗さ(0〜1)
+			float             widen     = 0.0f;   // 画角を広げる量 [度]
+			float             intensity = 0.0f;   // 魔法の光
+			int32_t           magic     = -1;
+			aq::math::Vector3 position  = transform->position;
+
+			if (cast->IsCasting()) {
+				// 唱えている間: 手の光が育ち、放つ直前に縮む。
+				magic = cast->magicIndex;
+				const bool  grand = magics[static_cast<uint32_t>(magic)].level >= MAGIC_LEVEL_COUNT;
+				const float grow  = smooth(cast->elapsed / (cast->duration * CAST_GROW_RATE));
+				const float shut  = smooth((cast->elapsed - (cast->duration - CAST_SHUT_TIME)) / CAST_SHUT_TIME);
+				dark       = grand ? grow : 0.0f;
+				intensity  = (grand ? CAST_LIGHT_GRAND : CAST_LIGHT_MID) * grow * (1.0f - 0.8f * shut);
+				position.x += std::sin(mover->yaw) * 0.4f;
+				position.y += 1.7f;
+				position.z += std::cos(mover->yaw) * 0.4f;
+			} else if (cast->releasedIndex >= 0 && cast->releasedTime < RELEASE_VIEW_TIME) {
+				// 放った後: 弾けた光が引き、少し遅れて部屋が明るくなる。
+				magic = cast->releasedIndex;
+				const MagicDef& def   = magics[static_cast<uint32_t>(magic)];
+				const bool      grand = def.level >= MAGIC_LEVEL_COUNT;
+				const float     time  = cast->releasedTime;
+				const float     ahead = (def.shape == MagicShape::Beam || def.shape == MagicShape::Cone) ? def.range * 0.35f : 0.3f;
+				dark       = grand ? 1.0f - smooth((time - RELEASE_DARK_HOLD) / (RELEASE_VIEW_TIME - RELEASE_DARK_HOLD)) : 0.0f;
+				intensity  = (grand ? RELEASE_LIGHT_GRAND : RELEASE_LIGHT_MID) * std::exp(-time * (grand ? 2.4f : 5.0f)) * (1.0f - smooth((time - 1.0f) / (RELEASE_VIEW_TIME - 1.0f)));
+				widen      = grand ? RELEASE_WIDEN_DEG * smooth(time / 0.05f) * (1.0f - smooth((time - 0.05f) / 0.55f)) : 0.0f;
+				position.x += std::sin(mover->yaw) * ahead;
+				position.y += 2.0f;
+				position.z += std::cos(mover->yaw) * ahead;
+			}
+
+			// 爆発する弾: 飛んでいる間はまわりを照らし、消えたらそこで弾ける。
+			int32_t boltMagic = -1;
+			aq::ecs::Foreach<ecs::ProjectileComponent, aq::ecs::TransformComponent>(
+				[&](const aq::ecs::Entity&, ecs::ProjectileComponent* projectile, aq::ecs::TransformComponent* bolt)
+				{
+					if (projectile->blast <= 0.0f || projectile->consumed) { return; }
+					boltMagic     = projectile->magicIndex;
+					boltPosition_ = bolt->position;
+				});
+			if (boltMagic_ >= 0 && boltMagic < 0) {
+				blastTime_  = 0.0f;
+				blastMagic_ = boltMagic_;
+			}
+			boltMagic_ = boltMagic;
+			if (boltMagic >= 0) {
+				magic     = boltMagic;
+				intensity = CAST_LIGHT_GRAND;
+				position  = boltPosition_;
+			} else if (blastTime_ >= 0.0f) {
+				blastTime_ += dt;
+				if (blastTime_ < BLAST_VIEW_TIME) {
+					const bool grand = magics[static_cast<uint32_t>(blastMagic_)].level >= MAGIC_LEVEL_COUNT;
+					magic      = blastMagic_;
+					intensity  = (grand ? RELEASE_LIGHT_GRAND : RELEASE_LIGHT_MID) * std::exp(-blastTime_ * 4.0f) * (1.0f - smooth((blastTime_ - 0.5f) / (BLAST_VIEW_TIME - 0.5f)));
+					position   = boltPosition_;
+					position.y += 0.6f;
+				} else {
+					blastTime_ = -1.0f;
+				}
+			}
+
+			if (magic < 0) {
+				if (castViewActive_) { ResetCastView(); }
+				return;
+			}
+
+			castViewActive_ = true;
+			castViewMaxDt_  = std::max(castViewMaxDt_, dt);
+			const aq::math::Vector4 color = MagicIconColor(GetMagicCell(magics[static_cast<uint32_t>(magic)]));
+			DungeonFlow::SetSceneLightScale(1.0f + (CAST_SCENE_DARK - 1.0f) * dark);
+			ecs::DungeonCameraSystem::WidenMainCamera(widen);
+			torches->SetTorchScale(1.0f + (CAST_SCENE_DARK - 1.0f) * dark);
+			torches->SetMagicLight(position, aq::math::Vector3(color.x, color.y, color.z), intensity, MAGIC_LIGHT_RANGE);
 		}
 
 
@@ -1000,7 +1132,10 @@ namespace app
 
 				// 魔法メニューか終了の確認を開いている間は、経過時間・波ゲージの時間を進めない(11 §4.3・§6.3)。
 				const bool paused = menuOpen_ || quitConfirm_.IsOpen();
-				if (!paused) { elapsed_ += dt; }
+				if (!paused) {
+					elapsed_ += dt;
+					UpdateCastView(*session, dt);
+				}
 				if (auto* hud = dynamic_cast<HudScreen*>(screens.Top())) {
 					// 開いたフレームは Push の反映待ちで Top がまだ HUD なので、ここで止める(11 §4.3)。
 					modelWait_ += dt;

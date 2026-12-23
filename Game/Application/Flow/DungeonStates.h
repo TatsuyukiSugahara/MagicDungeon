@@ -165,6 +165,20 @@ namespace app
 			/** ゲームに入ってから、主人公のモデルが描けるようになるのを待っている秒数 */
 			float modelWait_ = 0.0f;
 
+			/** 魔法の見せ方(14 §5.1)。部屋の明るさ・画角・魔法の光を動かしている間 true */
+			bool              castViewActive_ = false;
+
+			/** その間の 1 フレームの長さの最大 [秒](自動確認用のログに出す) */
+			float             castViewMaxDt_  = 0.0f;
+
+			/** 飛んでいる爆発する弾の、最後に見た位置と属性(MagicTable の添字。-1 なら無し)。消えたら、そこを光らせる */
+			aq::math::Vector3 boltPosition_;
+			int32_t           boltMagic_ = -1;
+
+			/** 爆発の光を出してからの時間 [秒](負なら出していない)と、その魔法 */
+			float             blastTime_  = -1.0f;
+			int32_t           blastMagic_ = -1;
+
 			/** かかった時間 [秒]。魔法メニューかゲーム終了の確認を開いている間は数えない(クリア画面に出す) */
 			float elapsed_ = 0.0f;
 
@@ -178,6 +192,15 @@ namespace app
 
 
 		private:
+			/**
+			 * 唱えている間と放った後の見せ方(14 §5.1): 極大魔法で部屋を暗くし、手元と爆発を光らせ、放つと画角を広げる。
+			 * 見せるものが無くなったフレームに、すべて元へ戻す。止まっている間は呼ばない(そのまま保つ)
+			 */
+			void UpdateCastView(const ecs::DungeonSessionComponent& session, const float dt);
+
+			/** 部屋の明るさ・画角・魔法の光を元へ戻す */
+			void ResetCastView();
+
 			/** 通知の時間を dt 進めて(メニューを開いている間は 0)消えたものを除き、NotificationComponent の未読を取り出して足す */
 			void UpdateNotifications(const ecs::DungeonSessionComponent& session, const float dt);
 

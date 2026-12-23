@@ -160,6 +160,10 @@ namespace app
 				float elapsed  = 0.0f;
 				float duration = 0.0f;
 
+				/** 最後に放った詠唱の魔法と、放ってからの時間 [秒](見せ方に使う。14 §5.1)。無ければ -1 */
+				int32_t releasedIndex = -1;
+				float   releasedTime  = 0.0f;
+
 
 			public:
 				bool IsCasting() const { return magicIndex >= 0; }

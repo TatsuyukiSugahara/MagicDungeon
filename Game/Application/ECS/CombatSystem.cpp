@@ -411,10 +411,14 @@ namespace app
 						         GetMagicId(magicTable, projectile.magicIndex), awayX, awayZ, true);
 					}
 
-					// 範囲が分かるよう、属性色の板を出す(専用の絵は L4)
-					RequestAreaBox(aq::math::Vector3(center.x, BLAST_BOX_HEIGHT, center.z),
-					               aq::math::Vector3(projectile.blast * 2.0f, BLAST_BOX_HEIGHT, projectile.blast * 2.0f), 0.0f,
-					               GetAttributeColor(&attributeTable, projectile.attribute));
+					// 爆発の絵は、弾の hit(消えた所で出している)。指定が無い魔法だけ、範囲が分かる属性色の板を出す。
+					const bool hasHitFx = magicTable != nullptr && projectile.magicIndex >= 0 && projectile.magicIndex < static_cast<int32_t>(magicTable->magics.size())
+					                   && magicTable->magics[static_cast<uint32_t>(projectile.magicIndex)].fx.hit.IsSet();
+					if (!hasHitFx) {
+						RequestAreaBox(aq::math::Vector3(center.x, BLAST_BOX_HEIGHT, center.z),
+						               aq::math::Vector3(projectile.blast * 2.0f, BLAST_BOX_HEIGHT, projectile.blast * 2.0f), 0.0f,
+						               GetAttributeColor(&attributeTable, projectile.attribute));
+					}
 
 					// 自動確認用。書式は固定(14 §6.0)。
 					aq::StartupMarkf("[md] blast: magic=%s cause=%s pos=(%.2f,%.2f) hits=%d", GetMagicId(magicTable, projectile.magicIndex),

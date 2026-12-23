@@ -70,6 +70,26 @@ namespace app
 				/** 追従の速さ(指数平滑の係数 [1/秒])。大きいほど遅れが小さい */
 				static constexpr float CAMERA_FOLLOW_RATE = 14.0f;
 
+				/**
+				 * 光線の魔法の間、カメラを右へずらす距離 [m](14 §5.1)。真後ろからだと、光線が点に潰れて見えないため。
+				 * 唱え始めから寄せ、放って HOLD 秒たったら戻す。RATE は寄せる速さ(指数平滑の係数 [1/秒])
+				 */
+				static constexpr float CAMERA_BEAM_SHIFT = 2.4f;
+				static constexpr float CAMERA_BEAM_HOLD  = 0.8f;
+				static constexpr float CAMERA_BEAM_RATE  = 4.5f;
+
+
+				/** 光線の魔法を唱えているか、放った直後か */
+				bool IsBeamView(const DungeonSessionComponent& session)
+				{
+					const auto* cast = aq::ecs::EntityContext::Get().GetComponent<MagicCastComponent>(session.playerHandle);
+					if (cast == nullptr || !session.magicTable) { return false; }
+
+					const int32_t magic = cast->IsCasting() ? cast->magicIndex : (cast->releasedTime < CAMERA_BEAM_HOLD) ? cast->releasedIndex : -1;
+					return magic >= 0 && magic < static_cast<int32_t>(session.magicTable->magics.size())
+					    && session.magicTable->magics[static_cast<uint32_t>(magic)].shape == MagicShape::Beam;
+				}
+
 
 				/**
 				 * 点 (x, z) の周りの半径 radius の円が、通れないマスに重ならないか
@@ -122,6 +142,8 @@ namespace app
 						look = playerInput->look;
 					});
 
+				const bool beamView = IsBeamView(*session);
+
 				float eyeDistance = CAMERA_DISTANCE;   // カメラと主人公の水平の距離
 
 				// 閉じている扉も壁として寄せる(扉の表は同じフレームの DoorSystem が書いたあと)。
@@ -141,8 +163,17 @@ namespace app
 							camera->focus = target;
 						}
 
+						// 光線の魔法の間は右へずらす。壁があれば、手前で止める。
+						camera->beamShift += ((beamView ? 1.0f : 0.0f) - camera->beamShift) * (1.0f - std::exp(-CAMERA_BEAM_RATE * dt));
+						aq::math::Vector3 focus = camera->focus;
+						for (float d = CAMERA_PROBE_STEP; d <= CAMERA_BEAM_SHIFT * camera->beamShift; d += CAMERA_PROBE_STEP) {
+							const aq::math::Vector3 next(camera->focus.x + std::cos(camera->yaw) * d, camera->focus.y, camera->focus.z - std::sin(camera->yaw) * d);
+							if (grid.blocked != nullptr && !IsCircleClear(grid, next.x, next.z, CAMERA_WALL_MARGIN)) { break; }
+							focus = next;
+						}
+
 						aq::math::Vector3 eye;
-						ApplyToMainCamera(camera->focus, camera->yaw, camera->pitchDeg, &grid,
+						ApplyToMainCamera(focus, camera->yaw, camera->pitchDeg, &grid,
 						                  session->dungeon->wallHeight - CAMERA_CEILING_MARGIN, &eye);
 
 						{

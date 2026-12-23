@@ -56,6 +56,10 @@ namespace app
 				static constexpr float ATTACK_ANIM_SEC = 20.0f / 30.0f;
 				static constexpr float CAST_ANIM_SEC   = 25.0f / 30.0f;
 
+				/** 詠唱のアニメの長さ [秒](Tools/WitchRig/make_cast.py)。放つコマ(18 / 45)が castTime 0.6 / 1.5 秒に合わせてある */
+				static constexpr float CAST_MID_ANIM_SEC   = 36.0f / 30.0f;
+				static constexpr float CAST_GRAND_ANIM_SEC = 68.0f / 30.0f;
+
 
 				/**
 				 * デバッグ用の MP 無限(環境変数 MD_DEBUG_INFINITE_MP が設定されていれば有効)。魔法を撃っても MP を減らさない
@@ -327,6 +331,8 @@ namespace app
 						auto* cast = entity.GetComponent<MagicCastComponent>();
 						if (cast == nullptr) { return; }
 
+						if (cast->releasedIndex >= 0) { cast->releasedTime += dt; }
+
 						// 無敵時間と再使用待ちを減らす。無敵の間は点滅させる(01 §2.4)。
 						stats->invincibleTimer = std::fmax(0.0f, stats->invincibleTimer - dt);
 						stats->meleeCooldown   = std::fmax(0.0f, stats->meleeCooldown - dt);
@@ -549,7 +555,7 @@ namespace app
 								intent->serial     = NextSerial(intent->serial);
 							}
 
-							RequestActionAnim(*player, PLAYER_ANIM_CAST, CAST_ANIM_SEC);
+							if (def.castTime <= 0.0f) { RequestActionAnim(*player, PLAYER_ANIM_CAST, CAST_ANIM_SEC); }   // 詠唱のアニメは、放った後まで 1 本で続く
 
 							// 自動確認用。書式は固定(05)。スロットは人間向けの番号。
 							aq::StartupMarkf("[md] cast: magic=%s shape=%s slot=%d mp=%d",
@@ -567,7 +573,9 @@ namespace app
 								CancelCast(*cast, "Lost", stats->mp);   // 普通は起きない(デバッグで魔法を外したとき)
 								return;
 							}
-							cast->magicIndex = -1;
+							cast->magicIndex    = -1;
+							cast->releasedIndex = magicIndex;
+							cast->releasedTime  = 0.0f;
 							releaseMagic(*castDef, magicIndex, ownedIndex, cast->slot);
 							return;
 						}
@@ -602,7 +610,11 @@ namespace app
 										cast->slot       = slot;
 										cast->elapsed    = 0.0f;
 										cast->duration   = def.castTime;
-										RequestActionAnim(*player, PLAYER_ANIM_GRAND_CAST, def.castTime);
+										if (def.level >= CAST_ROOTED_LEVEL) {
+											RequestActionAnim(*player, PLAYER_ANIM_CAST_GRAND, CAST_GRAND_ANIM_SEC);
+										} else {
+											RequestActionAnim(*player, PLAYER_ANIM_CAST_MID, CAST_MID_ANIM_SEC);
+										}
 										RequestFx(def.fx.charge, FxKind::Charge, def.id.c_str(), aq::math::Vector3(transform->position.x, transform->position.y, transform->position.z),
 										          mover->yaw, entity.GetHandle(), false, true, true);
 
