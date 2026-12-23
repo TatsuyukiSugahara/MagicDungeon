@@ -59,8 +59,8 @@
                 "transform": { "position": [-512, -474, 0], "sizeDelta": [560, 14] },
                 "waveGauge": {
                     "texture": "Assets/UI/Textures/white.png",
-                    "color": [0.50, 0.04, 0.04, 1.0],
-                    "glowColor": [1.0, 0.45, 0.25, 1.0],
+                    "color": [0.03, 0.36, 0.08, 1.0],
+                    "glowColor": [0.50, 1.0, 0.35, 1.0],
                     "trailColor": [1.0, 0.92, 0.88, 0.45],
                     "fillAmount": 1.0,
                     "trailAmount": 1.0,
