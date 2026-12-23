@@ -761,6 +761,30 @@ RECIPES = {
 }
 
 
+def chest_glow(level):
+    """強い魔法の宝箱に立つ光(14 §4)。2 段階目は淡い銀、3 段階目は金の柱"""
+    soft = {"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 0.0), (0.3, 1.0), (1.0, 0.0)])}
+    color = (0.72, 0.84, 1.0) if level == 2 else (1.0, 0.74, 0.30)
+    out = [
+        # 宝箱を包む、ゆっくり明滅する光
+        emitter("halo", maxParticles=4, initial={"lifetime": const(2.4), "speed": const(0), "size": const(1.5 if level == 2 else 2.0), "color": color_value(color, 0.10 if level == 2 else 0.16)},
+                emission={"rateOverTime": const(1.2)}, shape={"enabled": False}, localPosition=[0, 0.85 if level == 2 else 1.05, 0], colorOverLifetime=soft),
+        # 昇る粒
+        emitter("motes", maxParticles=24 if level == 2 else 64, simulationSpace="World", gravityModifier=const(-0.06),
+                initial={"lifetime": between(1.2, 2.0), "speed": const(0), "size": between(0.04, 0.08) if level == 2 else between(0.05, 0.12), "color": color_value(color, 0.9)},
+                emission={"rateOverTime": const(8 if level == 2 else 24)},
+                shape={"type": "Circle", "radius": 0.6 if level == 2 else 0.75, "radiusThickness": 0.6}, localPosition=[0, 0.1, 0], colorOverLifetime=soft),
+    ]
+    if level == 3:
+        # 細い光の筋が重なって柱に見える
+        out.append(emitter("pillar", maxParticles=40, localRotationEuler=[0, 0, 0],
+                           initial={"lifetime": between(1.0, 1.6), "speed": const(0), "size": between(0.10, 0.22), "color": color_value(color, 0.28)},
+                           gravityModifier=const(-0.35), emission={"rateOverTime": const(22)},
+                           shape={"type": "Circle", "radius": 0.45, "radiusThickness": 1.0}, localPosition=[0, 0.3, 0],
+                           renderer={"type": "StretchedBillboard", "lengthScale": 9.0, "speedScale": 0.25}, colorOverLifetime=soft))
+    return particle("Chest_Glow%d" % level, out)
+
+
 # ---- 入出力 -----------------------------------------------------------------
 
 def load_json(path):
@@ -851,6 +875,8 @@ def render_all():
     growth = load_json(os.path.join(DATA, "Growth.json"))
     files["Dodge_Step.particle"] = json.dumps(dodge_step(growth["dodge"]), ensure_ascii=False, indent=1) + "\n"
     files["Dodge_Just.particle"] = json.dumps(dodge_just(growth["dodge"]), ensure_ascii=False, indent=1) + "\n"
+    for level in (2, 3):
+        files["Chest_Glow%d.particle" % level] = json.dumps(chest_glow(level), ensure_ascii=False, indent=1) + "\n"
     melee = growth["melee"]
     files["Melee_Swing.particle"] = json.dumps(melee_swing(melee), ensure_ascii=False, indent=1) + "\n"
     return files

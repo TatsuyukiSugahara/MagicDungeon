@@ -24,6 +24,11 @@ namespace app
 
 
 
+			/** 宝箱に立つ光の粒(中身の段階 2・3。14 §4)。Tools/GenerateMagicEffects.py が作る */
+			static constexpr const char* CHEST_GLOW_LEVEL2_PATH = "Assets/MagicDungeon/Effects/Chest_Glow2.particle";
+			static constexpr const char* CHEST_GLOW_LEVEL3_PATH = "Assets/MagicDungeon/Effects/Chest_Glow3.particle";
+
+
 			/**
 			 * 宝箱(02 §3.3)。InteractSystem が開け、中身の魔法を rules::AcquireMagic で渡す。
 			 * 見た目は同じエンティティの StaticMeshComponent(本体。md_chest_body.obj)と、別のエンティティのふた(ChestLidComponent)。
@@ -45,6 +50,9 @@ namespace app
 
 				/** ふたのエンティティ(作るときに DungeonFlow が書く。ChestLidSystem は IsValid で確かめてから触る) */
 				aq::ecs::EntityHandle lidHandle;
+
+				/** 強い魔法の宝箱に立つ光(粒。14 §4)。1 段階目の宝箱には無い(無効なハンドル)。開けたら InteractSystem が消す */
+				aq::ecs::EntityHandle glowHandle;
 
 				/** ふたが開き始めてからの秒(ChestLidSystem だけが書く) */
 				float lidOpenTime = 0.0f;

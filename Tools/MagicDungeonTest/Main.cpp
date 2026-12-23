@@ -1181,7 +1181,12 @@ static void TestMagicDungeons()
 		CHECK(ok);
 		if (ok)
 		{
-			CHECK(d.chests.size() == 6);
+			// 18 種が 1 つずつ(14 §4)
+			CHECK(d.chests.size() == 18);
+			for (const MagicDef& magic : t.magics)
+			{
+				CHECK(std::count_if(d.chests.begin(), d.chests.end(), [&](const DungeonData::Chest& c) { return c.magic == magic.id; }) == 1);
+			}
 			for (const DungeonData::Chest& c : d.chests)
 			{
 				const bool found = t.IndexOf(c.magic) >= 0;
@@ -1616,6 +1621,28 @@ static void TestCanReachStairs()
 	{
 		// 実データは階段に届く
 		CHECK(rules::CanReachStairs(real, enemies, magics, attributes));
+
+		// 宝箱も全部に届く。試練の宝物庫(m〜r)は、その属性の 1・2 段階目を両方取り除くと届かず、片方あれば届く(14 §4)
+		for (const DungeonData::Chest& c : real.chests) { CHECK(rules::CanReachChest(real, enemies, magics, attributes, c.id)); }
+		CHECK(!rules::CanReachChest(real, enemies, magics, attributes, 'z'));
+		for (const DungeonData::Chest& vault : real.chests)
+		{
+			const int32_t index = magics.IndexOf(vault.magic);
+			if (index < 0 || magics.magics[static_cast<uint32_t>(index)].level != 3) { continue; }
+			const int32_t column = GetMagicCell(magics.magics[static_cast<uint32_t>(index)]) % MAGIC_ATTRIBUTE_COUNT;
+			const std::string first  = magics.magics[static_cast<uint32_t>(magics.FindByCell(column))].id;
+			const std::string second = magics.magics[static_cast<uint32_t>(magics.FindByCell(column + MAGIC_ATTRIBUTE_COUNT))].id;
+			const auto without = [&](const bool removeFirst, const bool removeSecond)
+			{
+				DungeonData d = real;
+				d.chests.erase(std::remove_if(d.chests.begin(), d.chests.end(), [&](const DungeonData::Chest& c)
+					{ return (removeFirst && c.magic == first) || (removeSecond && c.magic == second); }), d.chests.end());
+				return rules::CanReachChest(d, enemies, magics, attributes, vault.id);
+			};
+			CHECK(!without(true, true) && without(false, true));
+			// 1 段階目だけを外すと、そこまでの道に要る属性(炎・雷など)では手前で止まることがあるので、寄り道だけで使う風・氷で確かめる
+			if (column == 1 || column == 2) { CHECK(without(true, false)); }
+		}
 
 		// 宝箱 a(ファイアボール)を無くすと R2 のアイスゴーレムに物理も他の魔法も効かず、扉 1 が開かない
 		DungeonData noFire = real;

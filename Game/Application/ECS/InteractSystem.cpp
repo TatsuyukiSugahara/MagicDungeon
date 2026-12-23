@@ -56,6 +56,7 @@ namespace app
 
 					// 開いた宝箱はもう開けられない(01 §7)。ふたは ChestLidSystem が開く(09 §11.2)。
 					chest->opened = true;
+					if (context.IsValid(chest->glowHandle)) { context.RequestDestroyEntity(chest->glowHandle); }   // 中身の光(14 §4)
 
 					// 中身は読み込みで魔法表にあることを確かめてある(LoadingState)。無ければ開くだけ。
 					const int32_t magicIndex = chest->magicIndex;

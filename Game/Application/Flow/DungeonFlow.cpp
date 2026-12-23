@@ -955,6 +955,16 @@ namespace app
 						chest->magicIndex = magicIndex;
 						chest->opened     = false;
 						chest->lidHandle  = lid.GetHandle();
+
+						// 強い魔法の宝箱には光を立てる(14 §4)。
+						const int32_t level = (magicIndex >= 0) ? magicTable->magics[static_cast<uint32_t>(magicIndex)].level : 1;
+						if (level >= 2) {
+							auto glow = context.CreateEntity<aq::ecs::ParticleEmitterComponent>();
+							glow.GetComponent<aq::ecs::TransformComponent>()->position = aq::math::Vector3(position.x, 0.0f, position.z);
+							glow.GetComponent<aq::ecs::ParticleEmitterComponent>()->SetAsset((level == 2) ? ecs::CHEST_GLOW_LEVEL2_PATH : ecs::CHEST_GLOW_LEVEL3_PATH);
+							chest->glowHandle = glow.GetHandle();
+							worldEntities_.push_back(glow.GetHandle());
+						}
 						worldEntities_.push_back(entity.GetHandle());
 					} else if (tile == 'G') {
 						const aq::math::Vector3 position(data.TileCenterX(x), 0.0f, data.TileCenterZ(y));

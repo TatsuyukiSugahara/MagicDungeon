@@ -6,6 +6,7 @@
 #include "ECS/MagicFxHelper.h"
 #include "ECS/PlayerComponents.h"
 #include "Rules/Combat.h"
+#include "Rules/GridCollision.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -340,6 +341,9 @@ namespace app
 				const AttributeTable* attributeTable = session->attributeTable.get();
 				const float           dt             = aq::Engine::GetDeltaTime();
 
+				// 壁や閉じた扉の向こうのプレイヤーには気づかない(14 §4)。
+				const rules::GridMap grid = GetBlockingGridMap(*session);
+
 				// プレイヤー(前のフレームの MovementSystem が動かした位置)。
 				PlayerTarget player;
 				if (context.IsValid(session->playerHandle)) {
@@ -381,8 +385,8 @@ namespace app
 
 						switch (enemy->state) {
 						case EnemyState::Idle:
-							// 感知半径に入ったら追跡。入っていなければ初期位置へ戻る。
-							if (player.valid && distanceToPlayer <= def.sightRange) {
+							// 感知半径に入り、間に壁が無ければ追跡。入っていなければ初期位置へ戻る。
+							if (player.valid && distanceToPlayer <= def.sightRange && rules::IsLineClear(grid, x, z, player.x, player.z)) {
 								enemy->state = EnemyState::Chase;
 								break;
 							}
