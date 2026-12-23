@@ -410,12 +410,12 @@ namespace app
 			}
 
 
-			/** 画像を灰色(0 が黒、1 が白)と不透明度で塗る */
+			/** 画像を明るさ(0 が黒、1 が白)と不透明度で塗る。白は、暗い絵に重ねても灰色に濁らないよう、少し暖かい色にする */
 			void SetImageGray(aq::ui::UIObject* object, const float brightness, const float alpha)
 			{
 				if (!object) { return; }
 
-				if (auto* image = object->GetComponent<aq::ui::UIImageComponent>()) { image->color = { brightness, brightness, brightness, alpha }; }
+				if (auto* image = object->GetComponent<aq::ui::UIImageComponent>()) { image->color = { brightness, brightness * 0.95f, brightness * 0.84f, alpha }; }
 			}
 
 
@@ -906,7 +906,9 @@ namespace app
 		{
 			// 地の明るさはロード画面から引き継ぐ(開始の演出のあとは白。13 §3)
 			const float cover = 1.0f - enterTimer_.Rate(HUD_ENTER_FADE_SECONDS);
-			SetImageGray(dim_, s_screenCover, cover);
+			// 白から明けるときは、入ってすぐの重いフレームの間は白のまま待ち、そのあと一気に明ける(霞んだ絵を長く見せない)
+			const float whiteCover = std::min(1.0f, cover / 0.7f);
+			SetImageGray(dim_, s_screenCover, (s_screenCover > 0.0f) ? whiteCover * whiteCover : cover);
 			if (cover <= 0.0f) { s_screenCover = 0.0f; }
 			SetImageAlpha(justEdge_, justTimer_.IsPlaying(JUST_EDGE_SECONDS) ? JUST_EDGE_ALPHA * (1.0f - EaseOut(justTimer_.Rate(JUST_EDGE_SECONDS))) : 0.0f);
 

@@ -1,5 +1,7 @@
 #pragma once
 #include "Resource/ParticleSystemData.h"
+#include "Sound/SoundClip.h"
+#include "Sound/SoundHandle.h"
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -22,6 +24,8 @@ namespace app
 			float targetHeight = 0.0f;   // 注視点の足元からの高さ [m]
 			float swing        = 0.0f;   // 前向きを Y 軸回りに振る角度 [rad]
 			float travel       = 0.0f;   // 基準の足元を前へ動かす量 [m]
+			float side         = 0.0f;   // カメラと注視点を右へずらす量 [m]
+			float widenDeg     = 0.0f;   // いつもの画角に足す角度 [度]
 		};
 
 
@@ -67,10 +71,20 @@ namespace app
 
 		private:
 			/** 通路に並べる灯りの数(右手の 1 つと合わせて、点光源の上限 8 に収める) */
-			static constexpr int32_t CORRIDOR_LIGHT_COUNT = 5;
+			static constexpr int32_t CORRIDOR_LIGHT_COUNT = 5;   // 縁を照らす 1 つも合わせて 7
 
 			/** 魔女のまわりを回って昇るリボンの数 */
 			static constexpr int32_t RIBBON_COUNT = 3;
+
+			/** 音の種類(sounds_ の並び) */
+			enum class Sound : uint8_t
+			{
+				Absorb,   // 火を吸う
+				Charge,   // うなり
+				Blast,    // 発射
+				Count,
+			};
+			static constexpr uint32_t SOUND_COUNT = static_cast<uint32_t>(Sound::Count);
 
 			aq::ecs::EntityHandle witch_;
 			aq::math::Vector3     foot_    = { 0.0f, 0.0f, 0.0f };
@@ -80,6 +94,9 @@ namespace app
 
 			std::vector<Flame>    flames_;
 			aq::ecs::EntityHandle handLight_;
+			aq::ecs::EntityHandle rimLight_;                          // 暗闇で魔女の輪郭を残す、後ろからの弱い灯り
+			aq::ecs::EntityHandle light_;                             // 突き当たりから迫ってくる光
+			aq::ecs::EntityHandle speed_;                             // 突入で流れる筋
 			aq::ecs::EntityHandle ribbons_[RIBBON_COUNT];
 			aq::ecs::EntityHandle corridorLights_[CORRIDOR_LIGHT_COUNT];
 
@@ -100,6 +117,10 @@ namespace app
 			/** 先読みした .particle と、その画像・板(出した瞬間に読み込みを待たないように持っておく) */
 			std::vector<aq::res::RefParticleSystemResource>      resources_;
 			std::vector<std::shared_ptr<aq::res::ResourceBase>> images_;
+
+			/** 音と、鳴らしている音(飛ばしたときに消す) */
+			std::shared_ptr<aq::sound::SoundClip> sounds_ [SOUND_COUNT];
+			aq::sound::SoundHandle                playing_[SOUND_COUNT];
 
 
 		public:
@@ -143,6 +164,9 @@ namespace app
 			void UpdateRibbons();
 			void UpdateLights();
 			void UpdateWitch(const float dt);
+
+			/** 音を鳴らす(読めていなければ鳴らさずに進む) */
+			void PlaySound(const Sound sound);
 
 			/** 灯りだけのエンティティ(炎も本体も無い TorchComponent)を強さ 0 で作る */
 			aq::ecs::EntityHandle CreateLight(DungeonFlow& flow, const aq::math::Vector3& position, const float range, const int32_t serialIndex);

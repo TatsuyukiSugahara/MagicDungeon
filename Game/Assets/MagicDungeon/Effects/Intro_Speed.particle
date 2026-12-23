@@ -1,0 +1,272 @@
+{
+ "version": 1,
+ "name": "Intro_Speed",
+ "emitters": [
+  {
+   "name": "near",
+   "duration": 1.2,
+   "looping": false,
+   "maxParticles": 93,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "TwoConstants",
+     "min": 0.3,
+     "max": 0.45
+    },
+    "speed": {
+     "mode": "TwoConstants",
+     "min": 26.0,
+     "max": 40.0
+    },
+    "size": {
+     "mode": "TwoConstants",
+     "min": 0.07,
+     "max": 0.13
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.94,
+      0.78,
+      0.8
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 190.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 2.4,
+    "radiusThickness": 0.35,
+    "angle": 1.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_glow.png",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 22.0,
+    "speedScale": 0.02
+   },
+   "localPosition": [
+    0,
+    1.4,
+    11.0
+   ],
+   "localRotationEuler": [
+    -90,
+    0,
+    0
+   ],
+   "startDelay": 0.0,
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.15,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "far",
+   "duration": 1.2,
+   "looping": false,
+   "maxParticles": 125,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "TwoConstants",
+     "min": 0.3,
+     "max": 0.45
+    },
+    "speed": {
+     "mode": "TwoConstants",
+     "min": 26.0,
+     "max": 40.0
+    },
+    "size": {
+     "mode": "TwoConstants",
+     "min": 0.1,
+     "max": 0.2
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.8,
+      0.42,
+      0.8
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 260.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Cone",
+    "radius": 2.4,
+    "radiusThickness": 0.35,
+    "angle": 1.0
+   },
+   "renderer": {
+    "type": "StretchedBillboard",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_glow.png",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "lengthScale": 14.0,
+    "speedScale": 0.02
+   },
+   "localPosition": [
+    0,
+    1.4,
+    11.0
+   ],
+   "localRotationEuler": [
+    -90,
+    0,
+    0
+   ],
+   "startDelay": 0.0,
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.15,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.0,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       },
+       {
+        "time": 1.0,
+        "value": 0.3,
+        "inTangent": -0.7,
+        "outTangent": -0.7
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

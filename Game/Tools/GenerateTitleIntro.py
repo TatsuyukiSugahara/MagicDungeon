@@ -7,6 +7,7 @@
     -> Assets/MagicDungeon/Effects/Textures/intro_glow.png     (128x128。芯のある、やわらかい光)
     -> Assets/MagicDungeon/Effects/Textures/intro_circle.png   (512x512。大きな魔法陣。文字の帯と星形の弦)
     -> Assets/MagicDungeon/Effects/Textures/intro_ring.png     (512x512。小さな魔法陣。花弁の弧と目盛り)
+    -> Assets/MagicDungeon/Effects/Textures/intro_gate.png     (512x512。前方に立てる魔法陣。魔女が埋もれないよう内側を薄くする)
     -> Assets/MagicDungeon/Effects/Textures/intro_beam.png     (64x256。光線の側面。筋と、先へ消える濃さ)
     -> Assets/MagicDungeon/Effects/Textures/intro_beam.obj     (直径 1・長さ 1 の筒。+Z へ伸びる)
     -> Assets/MagicDungeon/Effects/Intro_*.particle
@@ -31,6 +32,7 @@ EMBER = (1.0, 0.42, 0.10)
 FLAME = (1.0, 0.62, 0.22)
 GOLD = (1.0, 0.80, 0.42)
 PALE = (1.0, 0.94, 0.78)
+VIOLET = (0.42, 0.24, 0.95)      # 衣装に合わせた差し色
 
 
 # ---- 画像 -------------------------------------------------------------------
@@ -108,6 +110,12 @@ def ring(x, y):
             t = i * math.pi / 4.0
             a += 0.6 * line(math.hypot(u - 0.35 * math.sin(t), v + 0.35 * math.cos(t)) - 0.35, 0.003)
     return white(a)
+
+
+def gate_ring(x, y):
+    r = math.hypot(x / 256.0 - 1.0, y / 256.0 - 1.0)
+    keep = 0.16 + 0.84 * max(0.0, min(1.0, (r - 0.58) / 0.12))
+    return white(ring(x, y)[3] / 255.0 * keep)
 
 
 def make_streaks():
@@ -203,9 +211,9 @@ COOL = ((0.0, (1, 1, 1)), (0.3, (1.0, 0.78, 0.52)), (1.0, (1.0, 0.52, 0.24)))
 def flame():
     """松明から手へ飛ぶ火。エンティティごと動き、尾はワールドに残る"""
     return particle("Intro_Flame", [
-        stream("core", 1.0, 40, const(0.10), const(0), const(0.75), FLAME, {"enabled": False}, alpha=0.85, space="Local", loop=True,
+        stream("core", 1.0, 40, const(0.10), const(0), const(0.80), (1.0, 0.55, 0.18), {"enabled": False}, alpha=0.90, space="Local", loop=True,
                life_size=sizes([(0.0, 1.0), (1.0, 0.8)])),
-        stream("trail", 1.0, 130, between(0.22, 0.40), between(0.0, 0.3), between(0.34, 0.60), GOLD, {"type": "Sphere", "radius": 0.06}, alpha=0.34,
+        stream("trail", 1.0, 130, between(0.34, 0.60), between(0.0, 0.3), between(0.36, 0.64), (1.0, 0.50, 0.14), {"type": "Sphere", "radius": 0.06}, alpha=0.40,
                loop=True, life_color=fade([(0.0, 1.0), (1.0, 0.0)], COOL), life_size=sizes([(0.0, 1.0), (1.0, 0.1)])),
         stream("spark", 1.0, 45, between(0.25, 0.50), between(0.3, 1.2), between(0.06, 0.13), GOLD, {"type": "Sphere", "radius": 0.08}, loop=True, gravity=0.15),
     ])
@@ -227,9 +235,12 @@ def orb():
         stream("pull", span, pull, const(0.34), const(-3.0), between(0.050, 0.090), GOLD, {"type": "Sphere", "radius": 1.15, "radiusThickness": 0.15},
                stretch=7.0, life_color=fade([(0.0, 0.0), (0.4, 1.0), (1.0, 0.9)])),
         stream("mote", span * 0.85, 70, between(0.45, 0.60), const(-1.5), between(0.10, 0.20), FLAME, {"type": "Sphere", "radius": 0.9, "radiusThickness": 0.4}),
+        # 静止の直前(1.72〜1.86)に、まわりの光を一気に吸い込む
+        soft(burst("implode", 150, between(0.10, 0.15), const(-15.0), between(0.05, 0.10), PALE, {"type": "Sphere", "radius": 1.9, "radiusThickness": 0.3},
+                   delay=1.41, renderer={"type": "StretchedBillboard", "lengthScale": 10.0, "speedScale": 0.02})),
         # 玉を囲む小さな魔法陣 2 枚(逆向きに回る)
-        picture("rune", "intro_ring.png", 1.55, 1.15, GOLD, [(0.0, 0.2), (0.3, 0.8), (0.9, 1.0), (1.0, 0.5)], [(0.0, 0.0), (0.15, 0.8), (0.92, 0.9), (1.0, 0.0)], spin=110),
-        picture("rune2", "intro_ring.png", 1.40, 0.70, PALE, [(0.0, 0.2), (0.3, 0.8), (0.9, 1.0), (1.0, 0.4)], [(0.0, 0.0), (0.2, 0.7), (0.92, 0.8), (1.0, 0.0)],
+        picture("rune", "intro_ring.png", 1.55, 1.15, GOLD, [(0.0, 0.2), (0.3, 0.8), (0.93, 1.0), (1.0, 0.08)], [(0.0, 0.0), (0.15, 0.8), (0.97, 0.9), (1.0, 0.0)], spin=110),
+        picture("rune2", "intro_ring.png", 1.40, 0.70, PALE, [(0.0, 0.2), (0.3, 0.8), (0.93, 1.0), (1.0, 0.08)], [(0.0, 0.0), (0.2, 0.7), (0.97, 0.8), (1.0, 0.0)],
                 delay=0.15, spin=-170),
     ])
 
@@ -244,12 +255,14 @@ def aura():
         r["multiplier"] = k
         return r
 
-    show = [(0.0, 0.0), (0.18, 0.75), (0.86, 1.0), (1.0, 0.0)]
+    # 1.73 から 1.86 で、魔法陣が足元の 1 点へ吸い込まれる(寿命 1.81 秒の 0.93 から)
+    show = [(0.0, 0.0), (0.18, 0.75), (0.97, 1.0), (1.0, 0.0)]
     return particle("Intro_Aura", [
         # 足元の魔法陣(外は文字の帯、内は花弁。逆向きに回る)
-        picture("circle", "intro_circle.png", 1.95, 4.4, GOLD, [(0.0, 0.35), (0.22, 0.98), (0.88, 1.0), (1.0, 1.35)], show, pos=(0, 0.04, 0), floor=True, spin=32),
-        picture("inner", "intro_ring.png", 1.85, 2.3, FLAME, [(0.0, 0.2), (0.25, 1.0), (0.88, 1.0), (1.0, 1.5)], show, pos=(0, 0.06, 0), delay=0.10, floor=True, spin=-60),
-        picture("floor", "intro_glow.png", 1.85, 5.6, EMBER, [(0.0, 0.5), (0.8, 1.0), (1.0, 1.0)], show, pos=(0, 0.05, 0), floor=True, alpha=0.45),
+        picture("circle", "intro_circle.png", 1.81, 4.2, GOLD, [(0.0, 0.35), (0.22, 0.98), (0.93, 1.0), (1.0, 0.06)], show, pos=(0, 0.04, 0), floor=True, spin=32, alpha=0.55),
+        picture("inner", "intro_ring.png", 1.71, 2.3, FLAME, [(0.0, 0.2), (0.25, 1.0), (0.93, 1.0), (1.0, 0.06)], show, pos=(0, 0.06, 0), delay=0.10, floor=True, spin=-60),
+        picture("floor", "intro_glow.png", 1.81, 4.6, EMBER, [(0.0, 0.5), (0.8, 1.0), (1.0, 0.3)], show, pos=(0, 0.05, 0), floor=True, alpha=0.50),
+        picture("floorOuter", "intro_glow.png", 1.81, 9.0, VIOLET, [(0.0, 0.5), (0.8, 1.0), (1.0, 0.3)], show, pos=(0, 0.03, 0), floor=True, alpha=0.18),
         # 魔法陣の縁から立ち昇る光の柱と、体のまわりを昇る粒
         stream("pillar", span, rate(110), between(0.40, 0.70), const(0), between(0.050, 0.100), GOLD, {"type": "Circle", "radius": 2.05, "radiusThickness": 0.08},
                stretch=9.0, rise=between(1.6, 3.4)),
@@ -266,27 +279,28 @@ def aura():
 def ribbon():
     """魔女のまわりを回って昇るリボン。エンティティごと動き、尾はワールドに残る"""
     return particle("Intro_Ribbon", [
-        stream("band", 1.0, 300, const(0.50), const(0), const(0.24), GOLD, {"enabled": False}, alpha=0.26, loop=True,
+        stream("band", 1.0, 300, const(0.50), const(0), const(0.24), GOLD, {"enabled": False}, alpha=0.19, loop=True,
                life_color=fade([(0.0, 1.0), (0.5, 0.6), (1.0, 0.0)], COOL), life_size=sizes([(0.0, 1.0), (1.0, 0.15)])),
         stream("dust", 1.0, 110, between(0.40, 0.75), between(0.05, 0.45), between(0.05, 0.12), GOLD, {"type": "Sphere", "radius": 0.06}, loop=True, gravity=-0.03),
     ])
 
 
 def gate():
-    """前方に並ぶ 3 枚の魔法陣(砲身)。足元に置き、暗くなった時(1.10)に出す。発射は 0.80 秒後"""
+    """前方に並ぶ 3 枚の魔法陣(砲身)。足元に置き、暗くなった時(1.10)に出す。0.63 秒後から縮み、0.76 秒後(静止の終わり)に消える"""
     out = []
-    for i, (z, size, texture, spin) in enumerate(((1.6, 2.3, "intro_ring.png", 90), (3.4, 3.0, "intro_circle.png", -70), (6.0, 3.8, "intro_ring.png", 55))):
-        delay = 0.13 * i
-        life = 1.12 - delay
-        hit = (0.80 - delay) / life
-        out.append(picture("gate%d" % i, texture, life, size, (GOLD, FLAME, GOLD)[i], [(0.0, 1.7), (0.18, 0.97), (0.25, 1.0), (hit, 1.0), (1.0, 1.7)],
-                           [(0.0, 0.0), (0.18, 0.75), (hit, 0.65), (hit + 0.05, 1.0), (1.0, 0.0)], pos=(0, 1.35, z), delay=delay, stand=True, spin=spin))
+    for i, (z, size, spin) in enumerate(((1.6, 2.5, 90), (3.4, 3.2, -70), (6.0, 4.0, 55))):
+        delay = 0.12 * i
+        life = 0.76 - delay
+        close = (0.63 - delay) / life
+        out.append(picture("gate%d" % i, "intro_gate.png", life, size, (GOLD, FLAME, GOLD)[i], [(0.0, 1.7), (0.22, 0.97), (0.30, 1.0), (close, 1.0), (1.0, 0.06)],
+                           [(0.0, 0.0), (0.22, 0.80), (close, 0.80), (0.98, 1.0), (1.0, 0.0)], pos=(0, 1.35, z), delay=delay, stand=True, spin=spin))
     return particle("Intro_Gate", out)
 
 
 def blast():
     """発射。振り下ろした手の前に置く。+Z が撃つ向き"""
-    hold = [(0.0, 0.0), (0.05, 1.0), (0.50, 0.9), (1.0, 0.0)]
+    hold = [(0.0, 0.0), (0.04, 1.0), (0.55, 0.95), (1.0, 0.0)]
+    thin = [(0.0, 0.5), (0.08, 1.0), (0.6, 0.9), (1.0, 0.15)]
 
     def tube(name, wide, color, alpha, lifetime):
         e = picture(name, "intro_beam.png", lifetime, 1.0, color, [(0.0, 1.0), (1.0, 1.0)], hold, alpha=alpha)
@@ -294,21 +308,15 @@ def blast():
         e["initial"]["size3D"] = {"x": const(wide), "y": const(wide), "z": const(27.0)}
         return e
 
-    out = [tube("beamOuter", 3.0, EMBER, 0.60, 0.70), tube("beam", 2.0, GOLD, 0.85, 0.66), tube("beamCore", 1.0, PALE, 1.0, 0.60)]
-    # 真後ろから見ると筒は細く見えるので、光の玉を奥へ並べて芯を作る
-    for i in range(9):
-        z = 0.4 + 0.45 * i + 0.28 * i * i
-        out.append(picture("node%d" % i, "intro_glow.png", 0.62, 2.4 + 0.25 * i, GOLD if i % 2 else FLAME, [(0.0, 0.6), (0.15, 1.0), (1.0, 0.45)], hold,
-                           pos=(0, 0, z), delay=0.012 * i, alpha=0.30))
-    wave = [(0.0, 1.0), (0.4, 0.8), (1.0, 0.0)]
-    grow = [(0.0, 0.10), (0.35, 0.70), (1.0, 1.0)]
+    out = [tube("beamOuter", 1.9, EMBER, 0.80, 0.60), tube("beam", 1.2, GOLD, 1.0, 0.56), tube("beamCore", 0.6, PALE, 1.0, 0.52)]
+    # 光線の芯。近いほど小さい玉を細かく並べ、手元から奥まで 1 本につなぐ(同じ大きさだと手元が丸い塊になる)
+    for i in range(16):
+        z = 0.25 * i + 0.095 * i * i
+        out.append(picture("node%02d" % i, "intro_glow.png", 0.54, 0.95 + 0.035 * i, PALE if i % 2 else FLAME, thin, hold, pos=(0, 0, z), delay=0.010 * i, alpha=0.55))
     out += [
-        picture("flash", "intro_glow.png", 0.30, 6.0, PALE, [(0.0, 0.6), (0.2, 1.0), (1.0, 0.6)], [(0.0, 1.0), (0.3, 0.8), (1.0, 0.0)]),
-        picture("glint", "just_glint.png", 0.34, 6.5, PALE, [(0.0, 0.3), (0.2, 1.0), (1.0, 0.5)], [(0.0, 1.0), (0.3, 1.0), (1.0, 0.0)], tilt=8),
-        # 正面へ広がる輪 2 枚と、床を走る輪
-        picture("shock", "just_wave.png", 0.42, 5.2, GOLD, grow, wave, pos=(0, 0, 0.6), stand=True),
-        picture("shock2", "just_wave.png", 0.46, 5.0, FLAME, grow, wave, pos=(0, 0, 4.5), delay=0.06, stand=True),
-        picture("ground", "just_wave.png", 0.60, 11.0, GOLD, grow, wave, pos=(0, -1.02, 0), floor=True),
+        picture("flash", "intro_glow.png", 0.16, 3.6, PALE, [(0.0, 0.6), (0.3, 1.0), (1.0, 0.5)], [(0.0, 1.0), (0.3, 0.8), (1.0, 0.0)]),
+        picture("glint", "just_glint.png", 0.26, 5.0, PALE, [(0.0, 0.3), (0.2, 1.0), (1.0, 0.5)], [(0.0, 1.0), (0.3, 1.0), (1.0, 0.0)], tilt=8),
+        picture("ground", "just_wave.png", 0.50, 10.0, GOLD, [(0.0, 0.10), (0.35, 0.70), (1.0, 1.0)], [(0.0, 0.8), (0.4, 0.6), (1.0, 0.0)], pos=(0, -1.02, 0), floor=True),
         # 光線と一緒に飛ぶ筋、散る火花、後ろへ抜ける風
         soft(burst("rush", 70, between(0.25, 0.45), between(38.0, 64.0), between(0.08, 0.16), PALE, {"type": "Cone", "angle": 3.5, "radius": 0.9}, rotation=[90, 0, 0],
                    times=(0.0, 0.08, 0.16, 0.24), duration=0.3, renderer={"type": "StretchedBillboard", "lengthScale": 14.0, "speedScale": 0.02})),
@@ -316,22 +324,45 @@ def blast():
         soft(burst("wind", 60, between(0.25, 0.45), between(5.0, 10.0), between(0.06, 0.10), FLAME, {"type": "Cone", "angle": 28.0, "radius": 0.6}, rotation=[-90, 0, 0],
                    renderer={"type": "StretchedBillboard", "lengthScale": 9.0, "speedScale": 0.02})),
     ]
+    # 光線を軸に、奥へ飛んでいく輪
+    for i in range(5):
+        e = picture("ring%d" % i, "just_wave.png", 0.42, 2.6, GOLD if i % 2 else FLAME, [(0.0, 0.35), (0.3, 0.9), (1.0, 1.5)], [(0.0, 0.0), (0.08, 1.0), (0.6, 0.7), (1.0, 0.0)],
+                    pos=(0, 0, 0.8), delay=0.055 * i, stand=True, space="World")
+        # 置いた向きの前へ進ませる(World の速度は向きを持たないので Local で書く)
+        e["velocityOverLifetime"] = {"enabled": True, "linearX": const(0), "linearY": const(0), "linearZ": const(34.0), "space": "Local"}
+        out.append(e)
     return particle("Intro_Blast", out)
 
 
 def after():
-    """発射のあとの余韻。足元に置き、発射と同時に出す。奥の光と、通路いっぱいに舞う金の粒"""
+    """発射のあとの余韻。足元に置き、発射と同時に出す。通路いっぱいに舞う金の粒"""
     air = {"type": "Box", "boxSize": [5.2, 3.4, 22.0]}
     drift = [(0.0, 0.0), (0.12, 1.0), (0.7, 0.9), (1.0, 0.0)]
-    dust = soft(burst("dust", 420, between(1.1, 1.7), between(0.1, 0.5), between(0.08, 0.22), GOLD, air, local_pos=[0, 1.9, 11.0], delay=0.12, gravity=0.02))
-    ember = soft(burst("ember", 150, between(1.1, 1.7), between(0.2, 0.7), between(0.14, 0.34), EMBER, air, local_pos=[0, 1.5, 11.0], delay=0.16, gravity=-0.03))
+    dust = soft(burst("dust", 320, between(0.8, 1.3), between(0.1, 0.5), between(0.08, 0.20), GOLD, air, local_pos=[0, 1.9, 11.0], delay=0.12, gravity=0.02))
+    ember = soft(burst("ember", 150, between(0.8, 1.3), between(0.2, 0.7), between(0.14, 0.34), EMBER, air, local_pos=[0, 1.5, 11.0], delay=0.16, gravity=-0.03))
     for e in (dust, ember):
         e["colorOverLifetime"] = fade(drift)
-    return particle("Intro_After", [
-        picture("far", "intro_glow.png", 1.60, 24.0, FLAME, [(0.0, 0.2), (0.2, 0.8), (1.0, 1.3)], [(0.0, 0.0), (0.12, 1.0), (1.0, 0.85)], pos=(0, 1.6, 25.0), delay=0.22),
-        picture("farCore", "intro_glow.png", 1.60, 11.0, PALE, [(0.0, 0.2), (0.2, 0.9), (1.0, 1.7)], [(0.0, 0.0), (0.12, 1.0), (1.0, 1.0)], pos=(0, 1.6, 24.5), delay=0.24),
-        dust, ember,
+    return particle("Intro_After", [dust, ember])
+
+
+def light():
+    """突き当たりの光。通路(幅 6 m・高さ 5 m)の壁で四角く切れない大きさにする。エンティティごと手前へ迫ってきて、画面を満たす(TitleIntro が動かす)"""
+    keep = [(0.0, 0.0), (0.12, 1.0), (1.0, 1.0)]
+    return particle("Intro_Light", [
+        picture("haze", "intro_glow.png", 2.0, 9.4, FLAME, [(0.0, 0.4), (0.3, 1.0), (1.0, 1.0)], keep),
+        picture("glow", "intro_glow.png", 2.0, 8.2, GOLD, [(0.0, 0.3), (0.3, 1.0), (1.0, 1.0)], keep),
+        picture("core", "intro_glow.png", 2.0, 5.8, PALE, [(0.0, 0.3), (0.3, 1.0), (1.0, 1.0)], keep),
     ])
+
+
+def speed():
+    """突入で後ろへ流れる光の筋。走る魔女に付いて動く。魔女の前方から手前(-Z)へ飛ぶ"""
+    out = []
+    for name, rate, color, size in (("near", 190, PALE, between(0.07, 0.13)), ("far", 260, GOLD, between(0.10, 0.20))):
+        e = stream(name, 1.2, rate, between(0.30, 0.45), between(26.0, 40.0), size, color, {"type": "Cone", "angle": 1.0, "radius": 2.4, "radiusThickness": 0.35},
+                   pos=(0, 1.4, 11.0), rot=(-90, 0, 0), stretch=22.0 if name == "near" else 14.0, alpha=0.8)
+        out.append(e)
+    return particle("Intro_Speed", out)
 
 
 def main():
@@ -339,10 +370,11 @@ def main():
     write_png(os.path.join(TEX, "intro_glow.png"), 128, 128, glow)
     write_png(os.path.join(TEX, "intro_circle.png"), 512, 512, circle)
     write_png(os.path.join(TEX, "intro_ring.png"), 512, 512, ring)
+    write_png(os.path.join(TEX, "intro_gate.png"), 512, 512, gate_ring)
     write_png(os.path.join(TEX, "intro_beam.png"), 64, 256, beam)
     with open(os.path.join(TEX, "intro_beam.obj"), "w", encoding="utf-8", newline="\n") as f:
         f.write(beam_obj())
-    for data in (flame(), orb(), aura(), ribbon(), gate(), blast(), after()):
+    for data in (flame(), orb(), aura(), ribbon(), gate(), blast(), after(), light(), speed()):
         path = os.path.join(FX, data["name"] + ".particle")
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(data, ensure_ascii=False, indent=1) + "\n")

@@ -11,7 +11,7 @@
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 1.12
+     "constant": 0.76
     },
     "speed": {
      "mode": "Constant",
@@ -19,7 +19,7 @@
     },
     "size": {
      "mode": "Constant",
-     "constant": 2.3
+     "constant": 2.5
     },
     "color": {
      "mode": "Constant",
@@ -62,7 +62,7 @@
    },
    "renderer": {
     "type": "Mesh",
-    "texture": "Assets/MagicDungeon/Effects/Textures/intro_ring.png",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_gate.png",
     "blendMode": "Additive",
     "sortMode": "None",
     "mesh": "Assets/MagicDungeon/Effects/Textures/floor_quad.obj"
@@ -86,32 +86,32 @@
        {
         "time": 0.0,
         "value": 1.7,
-        "inTangent": -4.0556,
-        "outTangent": -4.0556
+        "inTangent": -3.3182,
+        "outTangent": -3.3182
        },
        {
-        "time": 0.18,
+        "time": 0.22,
         "value": 0.97,
-        "inTangent": -2.8,
-        "outTangent": -2.8
+        "inTangent": -2.3333,
+        "outTangent": -2.3333
        },
        {
-        "time": 0.25,
+        "time": 0.3,
         "value": 1.0,
-        "inTangent": 0.0561,
-        "outTangent": 0.0561
+        "inTangent": 0.0493,
+        "outTangent": 0.0493
        },
        {
-        "time": 0.7143,
+        "time": 0.8289,
         "value": 1.0,
-        "inTangent": 0.9333,
-        "outTangent": 0.9333
+        "inTangent": -1.3429,
+        "outTangent": -1.3429
        },
        {
         "time": 1.0,
-        "value": 1.7,
-        "inTangent": 2.45,
-        "outTangent": 2.45
+        "value": 0.06,
+        "inTangent": -5.4954,
+        "outTangent": -5.4954
        }
       ]
      }
@@ -146,15 +146,15 @@
        "alpha": 0.0
       },
       {
-       "time": 0.18,
-       "alpha": 0.75
+       "time": 0.22,
+       "alpha": 0.8
       },
       {
-       "time": 0.7143,
-       "alpha": 0.65
+       "time": 0.8289,
+       "alpha": 0.8
       },
       {
-       "time": 0.7643,
+       "time": 0.98,
        "alpha": 1.0
       },
       {
@@ -181,7 +181,7 @@
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 0.99
+     "constant": 0.64
     },
     "speed": {
      "mode": "Constant",
@@ -189,7 +189,7 @@
     },
     "size": {
      "mode": "Constant",
-     "constant": 3.0
+     "constant": 3.2
     },
     "color": {
      "mode": "Constant",
@@ -232,7 +232,7 @@
    },
    "renderer": {
     "type": "Mesh",
-    "texture": "Assets/MagicDungeon/Effects/Textures/intro_circle.png",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_gate.png",
     "blendMode": "Additive",
     "sortMode": "None",
     "mesh": "Assets/MagicDungeon/Effects/Textures/floor_quad.obj"
@@ -246,7 +246,7 @@
     1.35,
     3.4
    ],
-   "startDelay": 0.13,
+   "startDelay": 0.12,
    "sizeOverLifetime": {
     "enabled": true,
     "size": {
@@ -257,32 +257,32 @@
        {
         "time": 0.0,
         "value": 1.7,
-        "inTangent": -4.0556,
-        "outTangent": -4.0556
+        "inTangent": -3.3182,
+        "outTangent": -3.3182
        },
        {
-        "time": 0.18,
+        "time": 0.22,
         "value": 0.97,
-        "inTangent": -2.8,
-        "outTangent": -2.8
+        "inTangent": -2.3333,
+        "outTangent": -2.3333
        },
        {
-        "time": 0.25,
+        "time": 0.3,
         "value": 1.0,
-        "inTangent": 0.0604,
-        "outTangent": 0.0604
+        "inTangent": 0.052,
+        "outTangent": 0.052
        },
        {
-        "time": 0.6768,
+        "time": 0.7969,
         "value": 1.0,
-        "inTangent": 0.9333,
-        "outTangent": 0.9333
+        "inTangent": -1.3429,
+        "outTangent": -1.3429
        },
        {
         "time": 1.0,
-        "value": 1.7,
-        "inTangent": 2.1656,
-        "outTangent": 2.1656
+        "value": 0.06,
+        "inTangent": -4.6277,
+        "outTangent": -4.6277
        }
       ]
      }
@@ -317,15 +317,15 @@
        "alpha": 0.0
       },
       {
-       "time": 0.18,
-       "alpha": 0.75
+       "time": 0.22,
+       "alpha": 0.8
       },
       {
-       "time": 0.6768,
-       "alpha": 0.65
+       "time": 0.7969,
+       "alpha": 0.8
       },
       {
-       "time": 0.7268,
+       "time": 0.98,
        "alpha": 1.0
       },
       {
@@ -352,7 +352,7 @@
    "initial": {
     "lifetime": {
      "mode": "Constant",
-     "constant": 0.86
+     "constant": 0.52
     },
     "speed": {
      "mode": "Constant",
@@ -360,7 +360,7 @@
     },
     "size": {
      "mode": "Constant",
-     "constant": 3.8
+     "constant": 4.0
     },
     "color": {
      "mode": "Constant",
@@ -403,7 +403,7 @@
    },
    "renderer": {
     "type": "Mesh",
-    "texture": "Assets/MagicDungeon/Effects/Textures/intro_ring.png",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_gate.png",
     "blendMode": "Additive",
     "sortMode": "None",
     "mesh": "Assets/MagicDungeon/Effects/Textures/floor_quad.obj"
@@ -417,7 +417,7 @@
     1.35,
     6.0
    ],
-   "startDelay": 0.26,
+   "startDelay": 0.24,
    "sizeOverLifetime": {
     "enabled": true,
     "size": {
@@ -428,32 +428,32 @@
        {
         "time": 0.0,
         "value": 1.7,
-        "inTangent": -4.0556,
-        "outTangent": -4.0556
+        "inTangent": -3.3182,
+        "outTangent": -3.3182
        },
        {
-        "time": 0.18,
+        "time": 0.22,
         "value": 0.97,
-        "inTangent": -2.8,
-        "outTangent": -2.8
+        "inTangent": -2.3333,
+        "outTangent": -2.3333
        },
        {
-        "time": 0.25,
+        "time": 0.3,
         "value": 1.0,
-        "inTangent": 0.067,
-        "outTangent": 0.067
+        "inTangent": 0.0566,
+        "outTangent": 0.0566
        },
        {
-        "time": 0.6279,
+        "time": 0.75,
         "value": 1.0,
-        "inTangent": 0.9333,
-        "outTangent": 0.9333
+        "inTangent": -1.3429,
+        "outTangent": -1.3429
        },
        {
         "time": 1.0,
-        "value": 1.7,
-        "inTangent": 1.8812,
-        "outTangent": 1.8812
+        "value": 0.06,
+        "inTangent": -3.76,
+        "outTangent": -3.76
        }
       ]
      }
@@ -488,15 +488,15 @@
        "alpha": 0.0
       },
       {
-       "time": 0.18,
-       "alpha": 0.75
+       "time": 0.22,
+       "alpha": 0.8
       },
       {
-       "time": 0.6279,
-       "alpha": 0.65
+       "time": 0.75,
+       "alpha": 0.8
       },
       {
-       "time": 0.6779,
+       "time": 0.98,
        "alpha": 1.0
       },
       {

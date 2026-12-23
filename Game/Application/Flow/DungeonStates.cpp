@@ -7,6 +7,7 @@
 #include "Data/GrowthTable.h"
 #include "Data/MagicTable.h"
 #include "ECS/CombatComponents.h"
+#include "ECS/DungeonCameraSystem.h"
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/Interaction.h"
 #include "ECS/MagicComponents.h"
@@ -517,8 +518,9 @@ namespace app
 			const float s = std::sin(placement.swing);
 			const float forwardX = witchForward_.x * c + witchForward_.z * s;
 			const float forwardZ = -witchForward_.x * s + witchForward_.z * c;
-			const float baseX    = witchFoot_.x + witchForward_.x * placement.travel;
-			const float baseZ    = witchFoot_.z + witchForward_.z * placement.travel;
+			// 基準の足元。右は、前向き (x, z) に対して (z, -x)
+			const float baseX    = witchFoot_.x + witchForward_.x * placement.travel + witchForward_.z * placement.side;
+			const float baseZ    = witchFoot_.z + witchForward_.z * placement.travel - witchForward_.x * placement.side;
 
 			// 位置 = 基準 + 後ろ向き × 距離 + 上 × 高さ。注視点 = 基準 + 前向き × 先 + 上 × 高さ(11 §16.5)
 			const aq::math::Vector3 eye(baseX - forwardX * placement.distance,
@@ -530,6 +532,7 @@ namespace app
 
 			camera->SetPosition(eye);
 			camera->SetTarget(target);
+			ecs::DungeonCameraSystem::WidenMainCamera(placement.widenDeg);
 		}
 
 

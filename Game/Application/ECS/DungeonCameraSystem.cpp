@@ -199,6 +199,12 @@ namespace app
 			}
 
 
+			void DungeonCameraSystem::WidenMainCamera(const float addDeg)
+			{
+				if (auto* camera = aq::CameraManager::Get().GetCamera(aq::CameraType::Main)) { camera->SetViewAngle(aq::math::DegToRadian(CAMERA_FOV_DEG + addDeg)); }
+			}
+
+
 			void DungeonCameraSystem::ApplyToMainCamera(const aq::math::Vector3& focus, const float yaw, const float pitchDeg,
 			                                            const rules::GridMap* grid, const float ceilingY, aq::math::Vector3* outEye)
 			{

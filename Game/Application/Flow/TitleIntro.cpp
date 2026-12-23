@@ -6,6 +6,7 @@
 #include "ECS/MagicFxHelper.h"
 #include "ECS/PlayerAnimationSystem.h"
 #include "Flow/DungeonFlow.h"
+#include "Sound/SoundEngine.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -26,7 +27,7 @@ namespace app
 			static constexpr float BLAST_TIME   = 1.90f;
 			static constexpr float BLAST_LEAD   = 0.035f;   // 粒は頼んでから出るまで遅れるので、その分だけ早く頼む
 			static constexpr float DASH_TIME    = 2.45f;
-			static constexpr float WHITE_TIME   = 2.95f;
+			static constexpr float WHITE_TIME   = 3.30f;
 			static constexpr float END_TIME     = 3.40f;
 
 			/** 1 フレームに進める量の上限 [秒](長い 1 フレームで発射が飛ばないように) */
@@ -45,9 +46,9 @@ namespace app
 			static constexpr float ORB_ALONG = 0.24f;
 			static constexpr float ORB_SIDE  = 0.50f;
 			static constexpr float ORB_UP    = 1.74f;
-			static constexpr float AIM_ALONG = 0.75f;
-			static constexpr float AIM_SIDE  = 0.28f;
-			static constexpr float AIM_UP    = 1.10f;
+			static constexpr float AIM_ALONG = 0.70f;
+			static constexpr float AIM_SIDE  = 0.42f;
+			static constexpr float AIM_UP    = 1.12f;
 
 			/** 詠唱と走りへの切り替えの長さ [秒] */
 			static constexpr float CAST_BLEND = 0.08f;
@@ -63,8 +64,8 @@ namespace app
 			static constexpr float RIBBON_TURNS       = 2.0f;
 
 			/** 走り: 最高の速さ [m/秒] と、そこまでの加速の長さ [秒] */
-			static constexpr float RUN_SPEED      = 5.5f;
-			static constexpr float RUN_ACCEL_TIME = 0.25f;
+			static constexpr float RUN_SPEED      = 9.0f;
+			static constexpr float RUN_ACCEL_TIME = 0.45f;
 
 			/** 光の頭: 進む距離 [m] と長さ [秒] */
 			static constexpr float HEAD_DISTANCE = 26.0f;
@@ -75,16 +76,17 @@ namespace app
 			static constexpr float CORRIDOR_STEP   = 5.0f;
 			static constexpr float CORRIDOR_HEIGHT = 1.8f;
 			static constexpr float CORRIDOR_RANGE  = 9.0f;
-			static constexpr float CORRIDOR_PEAK   = 11.0f;
-			static constexpr float CORRIDOR_REST   = 4.0f;
-			static constexpr float CORRIDOR_DECAY  = 0.50f;
+			static constexpr float CORRIDOR_PEAK   = 9.0f;
+			static constexpr float CORRIDOR_REST_NEAR = 0.9f;   // 手前は闇へ戻し、奥ほど明るく残す
+			static constexpr float CORRIDOR_REST_FAR  = 5.0f;
+			static constexpr float CORRIDOR_DECAY  = 0.32f;
 
 			/** 右手の灯り: 届く距離 [m] と、溜め・静止・発射・発射のあとの強さ */
 			static constexpr float HAND_RANGE        = 8.0f;
 			static constexpr float HAND_CHARGE_POWER = 2.2f;
 			static constexpr float HAND_SILENT_POWER = 0.6f;
-			static constexpr float HAND_BLAST_POWER  = 16.0f;
-			static constexpr float HAND_AFTER_POWER  = 4.0f;
+			static constexpr float HAND_BLAST_POWER  = 7.0f;
+			static constexpr float HAND_AFTER_POWER  = 0.8f;
 
 			/** 色: 吸った火(橙)と発射(白金) */
 			static const aq::math::Vector3 FIRE_COLOR  = { 1.0f, 0.55f, 0.22f };
@@ -92,7 +94,7 @@ namespace app
 
 			/** 環境光とディレクショナルの割合: 暗闇と、発射のあと */
 			static constexpr float SCENE_LIGHT_DARK  = 0.10f;
-			static constexpr float SCENE_LIGHT_BLAST = 0.25f;
+			static constexpr float SCENE_LIGHT_BLAST = 0.30f;
 
 			/** カメラ: 暗闇の置き方、寄る量、発射の反動 [m] と行き帰りの秒数、走りで離される距離 [m] */
 			static constexpr float CAMERA_DISTANCE      = 3.0f;
@@ -102,11 +104,28 @@ namespace app
 			static constexpr float CAMERA_RECOIL        = 0.35f;
 			static constexpr float CAMERA_RECOIL_IN     = 0.10f;
 			static constexpr float CAMERA_RECOIL_OUT    = 0.40f;
-			static constexpr float CAMERA_LAG           = 1.0f;
+			static constexpr float CAMERA_LAG           = 2.6f;
 
-			/** 発射の瞬間の白さと、消えるまでの長さ [秒] */
-			static constexpr float FLASH_WHITE   = 0.35f;
-			static constexpr float FLASH_SECONDS = 0.10f;
+			/** 発射でカメラを低く左へずらす量 [m](光線が目の高さの真正面だと、点に潰れて線に見えない)と、戻る時刻 [秒]。突入で広げる画角 [度] */
+			static constexpr float CAMERA_BLAST_SIDE = -0.60f;
+			static constexpr float CAMERA_BLAST_DROP = 0.42f;
+			static constexpr float CAMERA_BLAST_BACK = 2.35f;
+			static constexpr float CAMERA_DASH_WIDEN = 16.0f;
+
+			/** 突き当たりから迫る光: 始めの距離・終わりの距離(カメラの基準から前へ [m])・高さ [m]・動き出す時刻 [秒] */
+			static constexpr float LIGHT_FAR    = 25.0f;
+			static constexpr float LIGHT_NEAR   = -1.9f;   // 魔女を追い越し、カメラのすぐ前まで来る
+			static constexpr float LIGHT_HEIGHT = 0.95f;   // 低くして、床から昇る形にする
+			static constexpr float LIGHT_LAMP   = 2.6f;    // 一緒に動く点光源の高さ [m](低いと床だけが白く飛ぶ)
+			static constexpr float LIGHT_POWER  = 9.0f;     // 一緒に動いて壁を照らす点光源の強さ
+			static constexpr float LIGHT_START  = 2.25f;
+
+			/** 暗闇で魔女の輪郭を残す灯り: 足元から 前・右・上 [m]、届く距離 [m]、強さ */
+			static constexpr float RIM_ALONG = -0.9f;
+			static constexpr float RIM_SIDE  = 1.0f;
+			static constexpr float RIM_UP    = 1.9f;
+			static constexpr float RIM_RANGE = 3.0f;
+			static constexpr float RIM_POWER = 2.2f;
 
 			/** 灯りの通し番号の始まり(壁・階段の松明と重ならない番号) */
 			static constexpr int32_t LIGHT_SERIAL = 2000;
@@ -119,8 +138,19 @@ namespace app
 			static constexpr const char* GATE_PATH   = "Assets/MagicDungeon/Effects/Intro_Gate.particle";
 			static constexpr const char* BLAST_PATH  = "Assets/MagicDungeon/Effects/Intro_Blast.particle";
 			static constexpr const char* AFTER_PATH  = "Assets/MagicDungeon/Effects/Intro_After.particle";
+			static constexpr const char* LIGHT_PATH  = "Assets/MagicDungeon/Effects/Intro_Light.particle";
+			static constexpr const char* SPEED_PATH  = "Assets/MagicDungeon/Effects/Intro_Speed.particle";
 			static constexpr const char* TEXTURE_FOLDER = "Assets/MagicDungeon/Effects/Textures/";
 			static constexpr float       FX_LIFE     = 3.0f;
+
+			/** 音(Tools/GenerateIntroSound.py。並びは Sound と同じ)と、飛ばしたときに消す秒数 */
+			static constexpr const char* SOUND_PATHS[] = {
+				"Assets/MagicDungeon/Sound/Intro_Absorb.wav",
+				"Assets/MagicDungeon/Sound/Intro_Charge.wav",
+				"Assets/MagicDungeon/Sound/Intro_Blast.wav",
+			};
+			static constexpr const char* SOUND_NAMES[]    = { "absorb", "charge", "blast" };
+			static constexpr float       SOUND_FADE_OUT   = 0.15f;
 
 
 			/** value が a から b へ動く間の割合(0〜1) */
@@ -172,15 +202,16 @@ namespace app
 		{
 			resources_.clear();
 			images_.clear();
-			for (const char* path : { FLAME_PATH, ORB_PATH, AURA_PATH, RIBBON_PATH, GATE_PATH, BLAST_PATH, AFTER_PATH }) {
+			for (const char* path : { FLAME_PATH, ORB_PATH, AURA_PATH, RIBBON_PATH, GATE_PATH, BLAST_PATH, AFTER_PATH, LIGHT_PATH, SPEED_PATH }) {
 				resources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::ParticleSystemData>(path));
 			}
-			for (const char* path : { "intro_glow.png", "intro_circle.png", "intro_ring.png", "intro_beam.png", "just_glint.png", "just_wave.png" }) {
+			for (const char* path : { "intro_glow.png", "intro_circle.png", "intro_ring.png", "intro_gate.png", "intro_beam.png", "just_glint.png", "just_wave.png" }) {
 				images_.push_back(aq::res::ResourceManager::Get().Load<aq::res::GPUResource>((std::string(TEXTURE_FOLDER) + path).c_str()));
 			}
 			for (const char* path : { "floor_quad.obj", "intro_beam.obj" }) {
 				images_.push_back(aq::res::ResourceManager::Get().Load<aq::res::MeshResource>((std::string(TEXTURE_FOLDER) + path).c_str()));
 			}
+			for (uint32_t i = 0; i < SOUND_COUNT; ++i) { sounds_[i] = aq::res::ResourceManager::Get().Load<aq::sound::SoundClip>(SOUND_PATHS[i]); }
 		}
 
 
@@ -195,7 +226,7 @@ namespace app
 			cameraStart_ = camera;
 			orb_         = Offset(ORB_ALONG, ORB_SIDE, ORB_UP);
 
-			// 奥の松明から順に、等しい間隔で消す。
+			// 奥の松明から順に、間隔を詰めながら消す。
 			aq::ecs::Foreach<ecs::TorchComponent>([this](const aq::ecs::Entity& entity, ecs::TorchComponent* torch)
 				{
 					Flame flame;
@@ -208,7 +239,7 @@ namespace app
 			const float last = std::max(1.0f, static_cast<float>(flames_.size()) - 1.0f);
 			for (uint32_t i = 0; i < flames_.size(); ++i) {
 				Flame& flame   = flames_[i];
-				flame.outTime  = Lerp(ABSORB_START, ABSORB_END, static_cast<float>(i) / last);
+				flame.outTime  = Lerp(ABSORB_START, ABSORB_END, std::pow(static_cast<float>(i) / last, 0.75f));
 				flame.duration = Lerp(FLIGHT_MIN, FLIGHT_MAX, Rate(std::fabs(flame.along), 0.0f, HEAD_DISTANCE));
 			}
 
@@ -260,6 +291,9 @@ namespace app
 			skipWhite_ = GetWhite();
 			skipTime_  = 0.0f;
 			if (auto* animation = aq::ecs::EntityContext::Get().GetComponent<aq::ecs::AnimationComponent>(witch_)) { animation->SetPlaySpeed(0.0f); }
+			if (aq::sound::SoundEngine::IsAvailable()) {
+				for (const auto& handle : playing_) { aq::sound::SoundEngine::Get().FadeOut(handle, SOUND_FADE_OUT); }
+			}
 			aq::StartupMarkf("[md] intro: skip t=%.2f", static_cast<double>(time_));
 		}
 
@@ -282,6 +316,7 @@ namespace app
 				case Step::Orb:
 					if (time_ < ORB_TIME) { return; }
 					ecs::RequestFx({ ORB_PATH, FX_LIFE }, ecs::FxKind::Cast, "Intro", orb_, yaw);
+					PlaySound(Sound::Absorb);
 					break;
 
 				case Step::Dark:
@@ -290,23 +325,28 @@ namespace app
 						corridorLights_[i] = CreateLight(flow, Offset(CORRIDOR_FIRST + CORRIDOR_STEP * static_cast<float>(i), 0.0f, CORRIDOR_HEIGHT),
 						                                 CORRIDOR_RANGE, LIGHT_SERIAL + 1 + i);
 					}
+					rimLight_ = CreateLight(flow, Offset(RIM_ALONG, RIM_SIDE, RIM_UP), RIM_RANGE, LIGHT_SERIAL + 1 + CORRIDOR_LIGHT_COUNT);
 					ecs::RequestFx({ GATE_PATH, FX_LIFE }, ecs::FxKind::Cast, "Intro", foot_, yaw);
+					PlaySound(Sound::Charge);
 					break;
 
 				case Step::BlastFx:
 					if (time_ < BLAST_TIME - BLAST_LEAD) { return; }
 					ecs::RequestFx({ BLAST_PATH, FX_LIFE }, ecs::FxKind::Cast, "Intro", Offset(AIM_ALONG, AIM_SIDE, AIM_UP), yaw);
 					ecs::RequestFx({ AFTER_PATH, FX_LIFE }, ecs::FxKind::Cast, "Intro", foot_, yaw);
+					light_ = CreateEmitter(flow, LIGHT_PATH, Offset(LIGHT_FAR, 0.0f, LIGHT_HEIGHT));
 					break;
 
 				case Step::Blast:
 					if (time_ < BLAST_TIME) { return; }
+					PlaySound(Sound::Blast);
 					aq::StartupMarkf("[md] intro: blast t=%.2f", static_cast<double>(time_));
 					break;
 
 				case Step::Dash:
 					if (time_ < DASH_TIME) { return; }
 					if (animation != nullptr) { animation->Play(aqHash32(ecs::PLAYER_ANIM_RUN), true, RUN_BLEND); }
+					speed_ = CreateEmitter(flow, SPEED_PATH, foot_);
 					aq::StartupMarkf("[md] intro: dash t=%.2f", static_cast<double>(time_));
 					break;
 
@@ -399,6 +439,9 @@ namespace app
 			if (time_ >= BLAST_TIME)   { handPower = Lerp(HAND_BLAST_POWER, HAND_AFTER_POWER, Rate(time_, BLAST_TIME, BLAST_TIME + CORRIDOR_DECAY)); }
 			SetLight(handLight_, handPower, (time_ >= BLAST_TIME) ? BLAST_COLOR : FIRE_COLOR);
 
+			// 魔女の輪郭: 暗くなったら点け、発射で消す。
+			SetLight(rimLight_, (time_ < BLAST_TIME) ? RIM_POWER * Rate(time_, ABSORB_END, ABSORB_END + 0.4f) : 0.0f, FIRE_COLOR);
+
 			const float headTime = time_ - BLAST_TIME;
 			if (headTime < 0.0f) {
 				DungeonFlow::SetSceneLightScale(Lerp(1.0f, SCENE_LIGHT_DARK, Smooth(Rate(time_, ABSORB_START, ABSORB_END))));
@@ -410,7 +453,9 @@ namespace app
 			for (int32_t i = 0; i < CORRIDOR_LIGHT_COUNT; ++i) {
 				const float along  = CORRIDOR_FIRST + CORRIDOR_STEP * static_cast<float>(i);
 				const float passed = headTime - along / HEAD_DISTANCE * HEAD_SECONDS;
-				SetLight(corridorLights_[i], (passed < 0.0f) ? 0.0f : Lerp(CORRIDOR_PEAK, CORRIDOR_REST, Rate(passed, 0.0f, CORRIDOR_DECAY)), BLAST_COLOR);
+				float       rest   = Lerp(CORRIDOR_REST_NEAR, CORRIDOR_REST_FAR, static_cast<float>(i) / static_cast<float>(CORRIDOR_LIGHT_COUNT - 1));
+				if (i == CORRIDOR_LIGHT_COUNT - 1) { rest = Lerp(rest, LIGHT_POWER, Rate(time_, LIGHT_START, DASH_TIME)); }   // 一番奥の 1 つは、迫ってくる光と一緒に動く
+				SetLight(corridorLights_[i], (passed < 0.0f) ? 0.0f : Lerp(CORRIDOR_PEAK, rest, Smooth(Rate(passed, 0.0f, CORRIDOR_DECAY))), BLAST_COLOR);
 			}
 		}
 
@@ -421,6 +466,15 @@ namespace app
 
 			travel_ += RUN_SPEED * Smooth(Rate(time_, DASH_TIME, DASH_TIME + RUN_ACCEL_TIME)) * dt;
 			MoveTo(witch_, GetFoot());
+
+			// 突き当たりの光が、加速しながら迫ってくる。
+			const float approach = Rate(time_, LIGHT_START, END_TIME);
+			const float along    = std::min(LIGHT_FAR, GetCamera().travel + Lerp(LIGHT_FAR, LIGHT_NEAR, std::pow(approach, 1.5f)));   // 突き当たりの壁より奥へは出さない
+			MoveTo(light_, Offset(along, 0.0f, LIGHT_HEIGHT));
+			if (auto* torch = aq::ecs::EntityContext::Get().GetComponent<ecs::TorchComponent>(corridorLights_[CORRIDOR_LIGHT_COUNT - 1])) {
+				torch->lightPosition = Offset(std::min(along, CORRIDOR_FIRST + CORRIDOR_STEP * static_cast<float>(CORRIDOR_LIGHT_COUNT - 1)), 0.0f, LIGHT_LAMP);
+			}
+			MoveTo(speed_, GetFoot());
 
 			// 走り出したら、手の灯りを体に付いて行かせる。
 			if (auto* torch = aq::ecs::EntityContext::Get().GetComponent<ecs::TorchComponent>(handLight_)) {
@@ -433,10 +487,8 @@ namespace app
 		{
 			if (skipTime_ >= 0.0f) { return Lerp(skipWhite_, 1.0f, Rate(skipTime_, 0.0f, SKIP_SECONDS)); }
 
-			float flash = 0.0f;
-			if (time_ >= BLAST_TIME) { flash = FLASH_WHITE * (1.0f - Rate(time_, BLAST_TIME, BLAST_TIME + FLASH_SECONDS)); }
-			const float white = Rate(time_, WHITE_TIME, END_TIME);
-			return std::max(flash, white * white);
+			// 画面を白くするのは迫ってくる光で、重ねる白は最後の仕上げだけ(暗い絵に白を重ねると灰色に濁る)。
+			return Rate(time_, WHITE_TIME, END_TIME);
 		}
 
 
@@ -461,6 +513,14 @@ namespace app
 				camera.distance += CAMERA_RECOIL * back;
 			}
 
+			// 発射の間だけ、低く左へずらして、光線を線に見せる。
+			if (time_ >= BLAST_TIME) {
+				const float shift = Smooth(Rate(time_, BLAST_TIME, BLAST_TIME + 0.08f)) * (1.0f - Smooth(Rate(time_, CAMERA_BLAST_BACK, CAMERA_BLAST_BACK + 0.45f)));
+				camera.side    = CAMERA_BLAST_SIDE * shift;
+				camera.height -= CAMERA_BLAST_DROP * shift;
+			}
+			camera.widenDeg = CAMERA_DASH_WIDEN * Smooth(Rate(time_, DASH_TIME, END_TIME));
+
 			// 走り: 先に行かれてから追う。
 			camera.travel = std::max(0.0f, travel_ - CAMERA_LAG * (1.0f - std::exp(-travel_ / CAMERA_LAG)));
 			return camera;
@@ -470,6 +530,17 @@ namespace app
 		aq::math::Vector3 TitleIntro::GetFoot() const
 		{
 			return Offset(travel_, 0.0f, 0.0f);
+		}
+
+
+		void TitleIntro::PlaySound(const Sound sound)
+		{
+			const uint32_t index = static_cast<uint32_t>(sound);
+			const auto&    clip  = sounds_[index];
+			const bool     ready = aq::sound::SoundEngine::IsAvailable() && clip && clip->IsCompleted();
+			if (ready) { playing_[index] = aq::sound::SoundEngine::Get().Play(clip, aq::sound::SoundBusId::SE); }
+			// 自動確認用。書式は固定(13 §5)。
+			aq::StartupMarkf("[md] intro: sound %s ready=%d t=%.2f", SOUND_NAMES[index], ready ? 1 : 0, static_cast<double>(time_));
 		}
 
 

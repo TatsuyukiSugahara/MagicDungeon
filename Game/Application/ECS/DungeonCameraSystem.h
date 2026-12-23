@@ -38,6 +38,9 @@ namespace app
 				/** メインカメラの画角・近遠平面・アスペクト比を設定する(ワールド作成時にメインスレッドで呼ぶ) */
 				static void SetupMainCamera();
 
+				/** メインカメラの画角を、いつもの画角 + addDeg [度] にする(開始の演出の突入。13)。SetupMainCamera で元へ戻る */
+				static void WidenMainCamera(const float addDeg);
+
 				/**
 				 * 注視点 focus を yaw(Y 軸回り [rad])・仰角 pitchDeg [度] から見るカメラの位置と向きを、メインカメラへ書く。
 				 * grid があれば、注視点から途切れずに壁でない点の列の上にカメラを置く(nullptr なら縮めない)。
