@@ -175,7 +175,7 @@ namespace app
 		{
 			bool              hasMagic = false;                         // false は空のスロット(「+」)
 			std::string       name;                                     // 魔法名
-			int32_t           iconIndex = -1;                           // アイコンのアトラスの番号(MagicIconIndex。-1 は絵なし)
+			int32_t           iconIndex = -1;                           // アイコンのアトラスの番号(GetMagicCell。-1 は絵なし)
 			aq::math::Vector4 color    = { 0.6f, 0.6f, 0.6f, 1.0f };   // 属性色(枠の色)
 			float             cooldown = 0.0f;                          // 再使用待ちの残り [秒]。0 より大きい間は暗くして秒数を出す
 			float             cooldownRate = 0.0f;                      // 再使用待ちの残りの割合(0〜1。丸の縁の弧の長さ)
@@ -191,14 +191,11 @@ namespace app
 			std::string       name;                                    // 魔法名
 			int32_t           iconIndex = -1;                          // アイコンのアトラスの番号
 			int32_t           slot      = -1;                          // 入ったスロット(0〜2)。空きが無ければ -1
+
+			/** 極大魔法(3 段階目)か。2 行目の文を変える */
+			bool        grand = false;
 		};
 
-
-		/**
-		 * 魔法の id からアイコンのアトラス(md_icons.png。3 列 × 2 行)の番号を引く。知らない id は -1
-		 * (並びは Tools/GenerateMagicIcons.py と同じ。11 §11)
-		 */
-		int32_t MagicIconIndex(const std::string& magicId);
 
 		/** アイコンに合う明るい色(絵の光の色を白へ寄せたもの。名前や広がる輪に使う)。範囲の外は白 */
 		aq::math::Vector4 MagicIconColor(const int32_t iconIndex);
@@ -512,18 +509,18 @@ namespace app
 
 
 
-		/** 魔法メニューの所持魔法欄のマス数(MAGIC_OWNED_MAX と同じ。3 列 × 2 行。レイアウト JSON の OwnedFrame0〜OwnedFrame5) */
-		static constexpr int32_t MAGIC_MENU_OWNED_COUNT = 6;
+		/** 魔法メニューの所持魔法欄のマス数(6 属性 × 3 段階。並びは GetMagicCell(14 §3.4)。レイアウト JSON の OwnedFrame0〜OwnedFrame17) */
+		static constexpr int32_t MAGIC_MENU_OWNED_COUNT = 18;
 
 		/** 所持魔法欄の列数(上下の移動は列数だけ動く。11 §11.4) */
-		static constexpr int32_t MAGIC_MENU_OWNED_COLS = 3;
+		static constexpr int32_t MAGIC_MENU_OWNED_COLS = 6;
 
 		/** 魔法メニューの操作の欄(04 §3) */
 		static constexpr int32_t MAGIC_MENU_FOCUS_SLOTS = 0;   // スロット欄
 		static constexpr int32_t MAGIC_MENU_FOCUS_OWNED = 1;   // 所持魔法欄
 
-		/** 詳細の値の行(属性・MP・威力・再使用。レイアウト JSON の DetailKey / DetailValue0〜3) */
-		static constexpr int32_t MAGIC_MENU_DETAIL_COUNT = 4;
+		/** 詳細の値の行(属性・段階・MP・威力・詠唱・再使用。レイアウト JSON の DetailKey / DetailValue0〜5) */
+		static constexpr int32_t MAGIC_MENU_DETAIL_COUNT = 6;
 
 
 		/**
@@ -531,17 +528,17 @@ namespace app
 		 */
 		struct MagicMenuView
 		{
-			/** スロット欄のアイコンの番号(MagicIconIndex。-1 は空のスロット) */
+			/** スロット欄のアイコンの番号(GetMagicCell。-1 は空のスロット) */
 			int32_t slotIcons[HUD_SLOT_COUNT] = { -1, -1, -1 };
 
 			/** スロット欄・所持魔法欄の魔法の属性色(丸の輪に掛ける) */
 			aq::math::Vector4 slotColors[HUD_SLOT_COUNT];
 			aq::math::Vector4 ownedColors[MAGIC_MENU_OWNED_COUNT];
 
-			/** 所持魔法欄のアイコンの番号と、入っているスロット(1〜3。0 は未装備)。先頭 ownedCount マスが有効 */
-			int32_t ownedIcons[MAGIC_MENU_OWNED_COUNT] = { -1, -1, -1, -1, -1, -1 };
+			/** 所持魔法欄のアイコンの番号(-1 は持っていないマス)と、入っているスロット(1〜3。0 は未装備) */
+			int32_t ownedIcons[MAGIC_MENU_OWNED_COUNT];
 			uint8_t ownedSlots[MAGIC_MENU_OWNED_COUNT] = {};
-			uint8_t ownedCount = 0;
+			uint8_t ownedCount = 0;   // 持っている魔法の数
 
 			/** どちらの欄を操作中か(MAGIC_MENU_FOCUS_*)と、各欄のカーソル位置 */
 			uint8_t focus        = MAGIC_MENU_FOCUS_SLOTS;
@@ -552,6 +549,12 @@ namespace app
 			std::string detailName;
 			std::string detailValues[MAGIC_MENU_DETAIL_COUNT];
 			int32_t     detailIcon = -1;
+
+
+			MagicMenuView()
+			{
+				for (int32_t& icon : ownedIcons) { icon = -1; }
+			}
 		};
 
 
@@ -562,8 +565,8 @@ namespace app
 		 * 値は InGameState から SetView で受け取り、動きは OnUpdate で自分の時間で進める。
 		 * カーソル(Cursor と光 CursorGlow)は 1 組だけで、選んだ丸へ滑る。操作が所持魔法欄にある間は、入れる先のスロットを SlotTarget で示す。
 		 * 要素の名前(レイアウト JSON): Dim、Body(暗幕以外の全部の親)の中に SlotFrame / SlotIcon / SlotEmpty{0〜2}、
-		 * OwnedFrame / OwnedIcon / OwnedBadge{0〜5}、Cursor / CursorGlow / SlotTarget / FlyIcon、
-		 * DetailIcon / DetailName / DetailLine / DetailKey・DetailValue{0〜3}(操作ガイドは PromptedScreen)
+		 * OwnedFrame / OwnedIcon / OwnedBadge{0〜17}、Cursor / CursorGlow / SlotTarget / FlyIcon、
+		 * DetailIcon / DetailName / DetailLine / DetailKey・DetailValue{0〜5}(操作ガイドは PromptedScreen)
 		 */
 		class MagicMenuScreen : public PromptedScreen
 		{
@@ -606,7 +609,7 @@ namespace app
 
 			/** 出しているアイコン・バッジ・文字(変わったときだけ書き直す。-2 は未設定) */
 			int32_t     shownSlotIcons_[HUD_SLOT_COUNT]            = { -2, -2, -2 };
-			int32_t     shownOwnedIcons_[MAGIC_MENU_OWNED_COUNT]   = { -2, -2, -2, -2, -2, -2 };
+			int32_t     shownOwnedIcons_[MAGIC_MENU_OWNED_COUNT]   = {};   // OnEnter で -2 にする
 			uint8_t     shownOwnedSlots_[MAGIC_MENU_OWNED_COUNT]   = {};
 			int32_t     shownDetailIcon_ = -2;
 			std::string shownDetailName_;

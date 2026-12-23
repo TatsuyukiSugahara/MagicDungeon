@@ -137,7 +137,7 @@ namespace app
 					                           : Attribute::None;
 					slot.hasMagic = true;
 					slot.name     = def.name;
-					slot.iconIndex = MagicIconIndex(def.id);
+					slot.iconIndex = GetMagicCell(def);
 					slot.color    = ecs::GetAttributeColor(attributeTable, attribute);
 					slot.cooldown = (ownedIndex >= 0) ? inventory.cooldown[ownedIndex] : 0.0f;
 					slot.cooldownRate = (def.cooldown > 0.0f) ? std::clamp(slot.cooldown / static_cast<float>(def.cooldown), 0.0f, 1.0f) : 0.0f;
@@ -182,18 +182,18 @@ namespace app
 				for (int32_t i = 0; i < HUD_SLOT_COUNT; ++i) {
 					const int32_t magicIndex = inventory.slots[i];
 					if (magicIndex < 0 || magicIndex >= count) { continue; }
-					view.slotIcons[i]  = MagicIconIndex(table.magics[static_cast<uint32_t>(magicIndex)].id);
+					view.slotIcons[i]  = GetMagicCell(table.magics[static_cast<uint32_t>(magicIndex)]);
 					view.slotColors[i] = MagicColor(session, magicIndex);
 				}
 
 				view.ownedCount = static_cast<uint8_t>(inventory.ownedCount);
-				for (int32_t i = 0; i < inventory.ownedCount && i < MAGIC_MENU_OWNED_COUNT; ++i) {
-					const int32_t magicIndex = inventory.owned[i];
-					if (magicIndex >= 0 && magicIndex < count) {
-						view.ownedIcons[i]  = MagicIconIndex(table.magics[static_cast<uint32_t>(magicIndex)].id);
-						view.ownedColors[i] = MagicColor(session, magicIndex);
-					}
-					view.ownedSlots[i] = 0;
+				static_assert(MAGIC_MENU_OWNED_COUNT == MAGIC_CELL_COUNT && MAGIC_MENU_OWNED_COLS == MAGIC_ATTRIBUTE_COUNT, "所持魔法欄のマスは属性 × 段階");
+				for (int32_t i = 0; i < MAGIC_MENU_OWNED_COUNT; ++i) {
+					// マスの番号はアイコンの番号と同じ(14 §3.4)。持っていないマスは、アイコンを出さない。
+					const int32_t magicIndex = table.FindByCell(i);
+					if (magicIndex < 0 || rules::FindOwned(inventory, magicIndex) < 0) { continue; }
+					view.ownedIcons[i]  = i;
+					view.ownedColors[i] = MagicColor(session, magicIndex);
 					for (int32_t s = 0; s < HUD_SLOT_COUNT; ++s) {
 						if (inventory.slots[s] == magicIndex) { view.ownedSlots[i] = static_cast<uint8_t>(s + 1); }
 					}
@@ -207,8 +207,12 @@ namespace app
 				int32_t cursorMagic = -1;
 				if (focus == MAGIC_MENU_FOCUS_SLOTS) {
 					if (slotCursor >= 0 && slotCursor < HUD_SLOT_COUNT) { cursorMagic = inventory.slots[slotCursor]; }
-				} else if (ownedCursor >= 0 && ownedCursor < inventory.ownedCount) {
-					cursorMagic = inventory.owned[ownedCursor];
+				} else {
+					cursorMagic = table.FindByCell(ownedCursor);
+					if (cursorMagic >= 0 && rules::FindOwned(inventory, cursorMagic) < 0) {
+						view.detailName = "まだ持っていない";
+						return;
+					}
 				}
 				if (cursorMagic < 0 || cursorMagic >= count) {
 					view.detailName = "空きスロット";
@@ -216,13 +220,17 @@ namespace app
 				}
 				const MagicDef& def = table.magics[static_cast<uint32_t>(cursorMagic)];
 				char cooldown[32];
+				char castTime[32];
 				std::snprintf(cooldown, sizeof(cooldown), "%.1f 秒", def.cooldown);
+				std::snprintf(castTime, sizeof(castTime), "%.1f 秒", def.castTime);
 				view.detailName      = def.name;
-				view.detailIcon      = MagicIconIndex(def.id);
+				view.detailIcon      = GetMagicCell(def);
 				view.detailValues[0] = AttributeLabel(def.attribute);
-				view.detailValues[1] = std::to_string(static_cast<int32_t>(std::lround(def.mpCost)));
-				view.detailValues[2] = std::to_string(static_cast<int32_t>(std::lround(def.power)));
-				view.detailValues[3] = cooldown;
+				view.detailValues[1] = (def.level >= MAGIC_LEVEL_COUNT) ? "極大魔法" : std::to_string(def.level);
+				view.detailValues[2] = std::to_string(static_cast<int32_t>(std::lround(def.mpCost)));
+				view.detailValues[3] = std::to_string(static_cast<int32_t>(std::lround(def.power)));
+				view.detailValues[4] = (def.castTime > 0.0f) ? castTime : "すぐ";
+				view.detailValues[5] = cooldown;
 			}
 
 
@@ -908,16 +916,15 @@ namespace app
 					}
 				}
 				if (input.IsTriggered(GameAction::Confirm) && inventory.ownedCount > 0) {
-					// そのスロットの魔法がある位置から始める(無ければ先頭)。
-					const int32_t current = (inventory.slots[menuSlotCursor_] >= 0)
-					                  ? rules::FindOwned(inventory, inventory.slots[menuSlotCursor_]) : -1;
-					menuOwnedCursor_ = static_cast<uint8_t>((current >= 0 && current < MAGIC_MENU_OWNED_COUNT) ? current : 0);
+					// そのスロットの魔法のマスから始める(空のスロットなら、最初に手に入れた魔法のマス)。
+					const int32_t current = (inventory.slots[menuSlotCursor_] >= 0) ? inventory.slots[menuSlotCursor_] : inventory.owned[0];
+					menuOwnedCursor_ = static_cast<uint8_t>(std::max(0, GetMagicCell(session.magicTable->magics[static_cast<uint32_t>(current)])));
 					menuFocus_       = MAGIC_MENU_FOCUS_OWNED;
 				} else if (input.IsTriggered(GameAction::Attack)) {
 					const int32_t magicIndex = inventory.slots[menuSlotCursor_];
 					if (rules::ClearSlot(inventory, menuSlotCursor_)) {
 						if (magicIndex >= 0) {
-							menu->PlayClear(menuSlotCursor_, MagicIconIndex(session.magicTable->magics[static_cast<uint32_t>(magicIndex)].id));
+							menu->PlayClear(menuSlotCursor_, GetMagicCell(session.magicTable->magics[static_cast<uint32_t>(magicIndex)]));
 						}
 						aq::StartupMarkf("[md] menu: clear slot=%d", static_cast<int32_t>(menuSlotCursor_) + 1);
 					}
@@ -927,20 +934,25 @@ namespace app
 					return;
 				}
 			} else {
-				const int32_t count = std::min<int32_t>(inventory.ownedCount, MAGIC_MENU_OWNED_COUNT);   // 18 種ぶんのマスは L2(14)
-				if (moveX != 0 && count > 0) {
+				// カーソルはマスの番号(属性 × 段階)。持っていないマスにも動ける(何が足りないかを見る)。
+				static constexpr int32_t count = MAGIC_MENU_OWNED_COUNT;
+				if (moveX != 0) {
 					// 左右: 1 マス(端は、押し直しなら回り込み、長押しの繰り返しなら止まる)
 					const int32_t next = static_cast<int32_t>(menuOwnedCursor_) + moveX;
 					if (!(repeatX && (next < 0 || next >= count))) {
 						menuOwnedCursor_ = static_cast<uint8_t>((next + count) % count);
 					}
-				} else if (move != 0 && count > 0) {
+				} else if (move != 0) {
 					// 上下: 1 行(列数だけ動く。行の先が無ければ動かない)
 					const int32_t target = static_cast<int32_t>(menuOwnedCursor_) + move * MAGIC_MENU_OWNED_COLS;
 					if (target >= 0 && target < count) { menuOwnedCursor_ = static_cast<uint8_t>(target); }
 				}
-				if (input.IsTriggered(GameAction::Confirm) && count > 0) {
-					const int32_t magicIndex = inventory.owned[menuOwnedCursor_];
+				const int32_t magicIndex = session.magicTable->FindByCell(menuOwnedCursor_);
+				const bool    owned      = magicIndex >= 0 && rules::FindOwned(inventory, magicIndex) >= 0;
+				if (input.IsTriggered(GameAction::Confirm) && !owned) {
+					// 持っていない魔法はセットできない。欄も移らない(14 §3.4)。
+					aq::StartupMarkf("[md] menu: deny cell=%d", static_cast<int32_t>(menuOwnedCursor_));
+				} else if (input.IsTriggered(GameAction::Confirm)) {
 					if (rules::AssignSlot(inventory, menuSlotCursor_, magicIndex)) { menu->PlayAssign(menuOwnedCursor_, menuSlotCursor_); }
 					aq::StartupMarkf("[md] menu: assign slot=%d magic=%s slots=%d,%d,%d", static_cast<int32_t>(menuSlotCursor_) + 1,
 					                 session.magicTable->magics[static_cast<uint32_t>(magicIndex)].id.c_str(),
@@ -1017,8 +1029,9 @@ namespace app
 						const MagicDef& def = session->magicTable->magics[static_cast<uint32_t>(acquiredMagic_)];
 						HudAcquire acquire;
 						acquire.name      = def.name;
-						acquire.iconIndex = MagicIconIndex(def.id);
+						acquire.iconIndex = GetMagicCell(def);
 						acquire.slot      = acquiredSlot_;
+						acquire.grand     = def.level >= MAGIC_LEVEL_COUNT;
 						hud->PlayAcquire(acquire);
 						acquiredMagic_ = -1;
 					}

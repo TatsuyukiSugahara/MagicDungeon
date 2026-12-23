@@ -18,23 +18,9 @@ namespace app
 {
 	namespace md
 	{
-		int32_t MagicIconIndex(const std::string& magicId)
-		{
-			// 並びは Tools/GenerateMagicIcons.py のアトラス(上段 左から、下段 左から)と同じ
-			static const char* const IDS[] = { "FireBall", "WindCutter", "IceLance", "Thunder", "Holy", "DarkOrb",
-			                                   "FlareBurst", "GaleStorm", "FrostNova", "LightningLance", "HolyCircle", "ShadowFlare",
-			                                   "Inferno", "Tempest", "AbsoluteZero", "Keraunos", "Celestia", "BlackHole" };
-			static constexpr int32_t ATTRIBUTE_ICON_COUNT = 6;   // 2・3 段階目は、専用の絵ができるまで(L2)1 段階目と同じ絵
-			for (int32_t i = 0; i < static_cast<int32_t>(sizeof(IDS) / sizeof(IDS[0])); ++i) {
-				if (magicId == IDS[i]) { return i % ATTRIBUTE_ICON_COUNT; }
-			}
-			return -1;
-		}
-
-
 		aq::math::Vector4 MagicIconColor(const int32_t iconIndex)
 		{
-			// 並びは MagicIconIndex と同じ。Tools/GenerateMagicIcons.py の光の色を、暗い背景で文字が読めるよう白へ寄せた
+			// 並びはアトラスの列(属性。MagicTable.h の MAGIC_ATTRIBUTES)と同じ。Tools/GenerateMagicIcons.py の光の色を、暗い背景で文字が読めるよう白へ寄せた
 			static const aq::math::Vector4 COLORS[] = {
 				{ 1.00f, 0.62f, 0.30f, 1.0f },   // FireBall
 				{ 0.50f, 0.95f, 0.72f, 1.0f },   // WindCutter
@@ -43,8 +29,8 @@ namespace app
 				{ 1.00f, 0.92f, 0.70f, 1.0f },   // Holy
 				{ 0.78f, 0.60f, 1.00f, 1.0f },   // DarkOrb
 			};
-			if (iconIndex < 0 || iconIndex >= static_cast<int32_t>(sizeof(COLORS) / sizeof(COLORS[0]))) { return { 1.0f, 1.0f, 1.0f, 1.0f }; }
-			return COLORS[iconIndex];
+			if (iconIndex < 0) { return { 1.0f, 1.0f, 1.0f, 1.0f }; }
+			return COLORS[iconIndex % static_cast<int32_t>(sizeof(COLORS) / sizeof(COLORS[0]))];
 		}
 
 
@@ -258,8 +244,8 @@ namespace app
 			static constexpr float PROMPT_POP_SCALE   = 0.85f;
 
 			/** 魔法のアイコンのアトラス(Tools/GenerateMagicIcons.py の md_icons.png)の列数と行数 */
-			static constexpr int32_t ICON_ATLAS_COLS = 3;
-			static constexpr int32_t ICON_ATLAS_ROWS = 2;
+			static constexpr int32_t ICON_ATLAS_COLS = 6;
+			static constexpr int32_t ICON_ATLAS_ROWS = 3;
 
 			/** ゲーム終了の確認のボタンの文字の色(選んでいない方は明るく、選択中は地が真鍮色なので暗くする。11 §6.2) */
 			static const aq::math::Vector4 ITEM_COLOR          = { 0.52f, 0.50f, 0.46f, 1.0f };
@@ -1044,7 +1030,8 @@ namespace app
 			}
 			if (acquireSub_) {
 				if (auto* text = acquireSub_->GetComponent<aq::ui::UITextComponent>()) {
-					text->content = (acquire_.slot >= 0) ? "魔法を習得" : "スロットがいっぱい  魔法メニューでセット";
+					text->content = (acquire_.slot >= 0) ? (acquire_.grand ? "極大魔法を習得" : "魔法を習得")
+					              : (acquire_.grand ? "極大魔法を習得  魔法メニューでセット" : "スロットがいっぱい  魔法メニューでセット");
 				}
 			}
 		}
@@ -1688,7 +1675,7 @@ namespace app
 
 			for (int32_t i = 0; i < MAGIC_MENU_OWNED_COUNT; ++i) {
 				// まだ持っていないマスは、暗い輪だけを出す(あといくつ集められるかが分かる)
-				const bool valid = (i < view.ownedCount);
+				const bool valid = (view.ownedIcons[i] >= 0);
 				SetImageColor(ownedFrames_[i], valid ? view.ownedColors[i] : MENU_EMPTY_OWNED_COLOR);
 				SetIcon(ownedIcons_[i], shownOwnedIcons_[i], valid ? view.ownedIcons[i] : -1);
 
@@ -1718,7 +1705,7 @@ namespace app
 				SetObjectActive(detailValues_[i], !view.detailValues[i].empty());
 			}
 
-			SetText(detailHint_, shownHint_, (view.detailIcon >= 0) ? "" : (view.ownedCount > 0) ? "所持魔法から選んでセットできる" : "宝箱を開けると魔法が手に入る");
+			SetText(detailHint_, shownHint_, (view.detailIcon >= 0) ? "" : !slotsFocused ? "宝箱から手に入る" : (view.ownedCount > 0) ? "所持魔法から選んでセットできる" : "宝箱を開けると魔法が手に入る");
 
 			// 操作ガイド(11 §13)。スロット欄は決定・外す・閉じる、所持魔法欄はセット・戻る。効かない操作は出さない
 			if (slotsFocused && view.ownedCount == 0) {
@@ -1727,6 +1714,8 @@ namespace app
 				SetPrompts({ { GameAction::Confirm, "決定" }, { GameAction::MagicMenu, "閉じる" } });
 			} else if (slotsFocused) {
 				SetPrompts({ { GameAction::Confirm, "決定" }, { GameAction::Attack, "外す" }, { GameAction::MagicMenu, "閉じる" } });
+			} else if (view.ownedIcons[view.ownedCursor] < 0) {
+				SetPrompts({ { GameAction::MagicMenu, "戻る" } });
 			} else {
 				SetPrompts({ { GameAction::Confirm, "セット" }, { GameAction::MagicMenu, "戻る" } });
 			}

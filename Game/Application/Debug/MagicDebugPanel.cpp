@@ -17,12 +17,6 @@ namespace app
 	{
 		namespace
 		{
-			/** 表の列(属性)の並び。魔法メニューと同じ */
-			static const char* const ATTRIBUTE_NAMES[] = { "Fire", "Wind", "Ice", "Thunder", "Light", "Dark" };
-
-			/** 段階の数(最後が極大魔法) */
-			static constexpr int32_t LEVEL_COUNT = 3;
-
 			/** 魔法のボタンの高さ [px](ID と状態の 2 行) */
 			static constexpr float BUTTON_HEIGHT = 40.0f;
 
@@ -91,21 +85,21 @@ namespace app
 			ImGui::Checkbox("Show notice", &showNotice_);
 
 			// 属性 × 段階の表。押すと手に入れる(持っていれば、入れる先のスロットへ入れるだけ)
-			static constexpr int32_t COLUMN_COUNT = static_cast<int32_t>(sizeof(ATTRIBUTE_NAMES) / sizeof(ATTRIBUTE_NAMES[0])) + 1;
+			static constexpr int32_t COLUMN_COUNT = MAGIC_ATTRIBUTE_COUNT + 1;
 			if (ImGui::BeginTable("magics", COLUMN_COUNT, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp)) {
 				ImGui::TableSetupColumn("Lv", ImGuiTableColumnFlags_WidthFixed, 44.0f);
-				for (const char* attribute : ATTRIBUTE_NAMES) { ImGui::TableSetupColumn(attribute, ImGuiTableColumnFlags_WidthStretch, 1.0f); }
+				for (const char* attribute : MAGIC_ATTRIBUTES) { ImGui::TableSetupColumn(attribute, ImGuiTableColumnFlags_WidthStretch, 1.0f); }
 				ImGui::TableHeadersRow();
 
-				for (int32_t level = 1; level <= LEVEL_COUNT; ++level) {
+				for (int32_t level = 1; level <= MAGIC_LEVEL_COUNT; ++level) {
 					ImGui::TableNextRow();
 					ImGui::TableNextColumn();
 					ImGui::Text("%d", level);
-					if (level == LEVEL_COUNT) { ImGui::TextDisabled("Grand"); }
+					if (level == MAGIC_LEVEL_COUNT) { ImGui::TextDisabled("Grand"); }
 
-					for (const char* attribute : ATTRIBUTE_NAMES) {
+					for (int32_t column = 0; column < MAGIC_ATTRIBUTE_COUNT; ++column) {
 						ImGui::TableNextColumn();
-						const int32_t magicIndex = table.FindByAttributeLevel(attribute, level);
+						const int32_t magicIndex = table.FindByCell((level - 1) * MAGIC_ATTRIBUTE_COUNT + column);
 						if (magicIndex < 0) { continue; }
 
 						const MagicDef& def   = table.magics[static_cast<uint32_t>(magicIndex)];

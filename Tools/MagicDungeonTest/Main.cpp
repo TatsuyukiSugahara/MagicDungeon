@@ -18,6 +18,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -1044,18 +1045,30 @@ static void TestMagicTable()
 		CHECK(Near(m.speed, r.speed) && Near(m.range, r.range) && Near(m.radius, r.radius) && Near(m.angle, r.angle));
 	}
 	// 段階(14 §3.3): 6 属性 × 3 段階が 1 つずつ。上の段階ほど強く、詠唱が長い。極大魔法は Lv1 の MP(20)で撃てる
-	for (const char* attribute : { "Fire", "Wind", "Ice", "Thunder", "Light", "Dark" })
+	for (int32_t column = 0; column < MAGIC_ATTRIBUTE_COUNT; ++column)
 	{
-		const int32_t i1 = t.FindByAttributeLevel(attribute, 1), i2 = t.FindByAttributeLevel(attribute, 2), i3 = t.FindByAttributeLevel(attribute, 3);
+		const int32_t i1 = t.FindByCell(column), i2 = t.FindByCell(column + MAGIC_ATTRIBUTE_COUNT), i3 = t.FindByCell(column + MAGIC_ATTRIBUTE_COUNT * 2);
 		CHECK(i1 >= 0 && i2 >= 0 && i3 >= 0);
 		if (i1 < 0 || i2 < 0 || i3 < 0) { continue; }
 		const MagicDef& m1 = t.magics[static_cast<uint32_t>(i1)];
 		const MagicDef& m2 = t.magics[static_cast<uint32_t>(i2)];
 		const MagicDef& m3 = t.magics[static_cast<uint32_t>(i3)];
+		CHECK(m1.attribute == MAGIC_ATTRIBUTES[column] && m2.attribute == m1.attribute && m3.attribute == m1.attribute);
+		CHECK(m1.level == 1 && m2.level == 2 && m3.level == 3);
 		CHECK(m1.castTime == 0.0f && m1.castTime < m2.castTime && m2.castTime < m3.castTime);
 		CHECK(m1.power < m2.power && m2.power < m3.power && m1.mpCost < m2.mpCost && m2.mpCost < m3.mpCost && m3.mpCost <= 20.0f);
 	}
-	CHECK(t.FindByAttributeLevel("Fire", 4) == -1 && t.FindByAttributeLevel("None", 1) == -1);
+	CHECK(t.FindByCell(-1) == -1 && t.FindByCell(MAGIC_CELL_COUNT) == -1);
+	{
+		// Magic.json を並べ替えても、マスと魔法の対応は変わらない
+		MagicTable reversed = t;
+		std::reverse(reversed.magics.begin(), reversed.magics.end());
+		for (int32_t cell = 0; cell < MAGIC_CELL_COUNT; ++cell)
+		{
+			const int32_t a = t.FindByCell(cell), b = reversed.FindByCell(cell);
+			CHECK(a >= 0 && b >= 0 && t.magics[static_cast<uint32_t>(a)].id == reversed.magics[static_cast<uint32_t>(b)].id);
+		}
+	}
 
 	// 段階・詠唱・光線・爆発の項目
 	CHECK(LoadsOk(MagicJson(MagicEntry("Fire", "Beam", "\"range\": 8, \"width\": 2, \"level\": 3, \"castTime\": 1.5"))));

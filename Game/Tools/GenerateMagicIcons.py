@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-魔法のアイコン 6 枚を 1 枚のアトラスに描く(Game/Docs/11_UI改装設計.md §11・§17.3)。Pillow を使う。
+魔法のアイコン 18 枚を 1 枚のアトラスに描く(Game/Docs/11_UI改装設計.md §11・§17.3、14_魔法の段階設計.md §3.4)。Pillow を使う。
 
   uv run --with pillow python Game/Tools/GenerateMagicIcons.py   # Game/Assets/MagicDungeon/UI/md_icons.png へ書き出す
   (uv が無ければ、Pillow を入れた Python で python Game/Tools/GenerateMagicIcons.py)
 
-3 列 × 2 行、1 枚 128 × 128 px(全体 384 × 256)。並びは Magic.json の順:
-  上段: FireBall(炎)・WindCutter(風の刃)・IceLance(氷の槍)
-  下段: Thunder(稲妻)・Holy(光の星)・DarkOrb(闇の球)
-(画面側の対応は Application/UI/MagicDungeonScreens.cpp の MagicIconIndex)。
+6 列 × 3 行、1 枚 128 × 128 px(全体 768 × 384)。列は属性、行は段階(3 行目が極大魔法)。並びは魔法メニューのマスと同じ:
+  炎・風(刃)・氷(槍)・雷(稲妻)・光(星)・闇(球)
+(画面側の対応は Application/Data/MagicTable.h の GetMagicCell)。
+
+絵柄は属性で決まり、段階は飾りで見分ける: 2 段階目は銀の輪と 2 つの菱形、3 段階目は後ろに金の光芒と輪、3 つの菱形。
 
 地は透明で、上から下へのグラデーションで塗った絵と、属性色の弱い光だけを描く。枠と地は画面側が持つ。
 絵は 128 × 128 の座標で書き、8 倍で描いて縮める。乱数を使わないので、同じ版の Pillow なら同じバイト列になる。
@@ -24,11 +25,13 @@ GAME = os.path.dirname(HERE)
 OUT = os.path.join(GAME, "Assets", "MagicDungeon", "UI", "md_icons.png")
 
 TILE = 128                          # 1 枚の一辺 [px]
-COLS = 3
-ROWS = 2
+COLS = 6
+ROWS = 3
 SS = 8                              # 描くときの倍率
 BIG = TILE * SS
 SYMBOL_SCALE = 0.88                 # 絵をマスより小さくして、光がマスの端で切れないようにする
+LEVEL_SCALE = 0.72                  # 2 段階目からは飾りのぶん絵を小さくし、菱形のぶん上へ寄せる [px]
+LEVEL_RAISE = 5
 GLOWS = ((9, 0.55), (3, 0.50))      # 光(ぼかし半径 [px], 強さ)
 
 
@@ -80,19 +83,62 @@ def paint(image, mask, top, bottom, y0, y1, alpha=1.0):
     image.alpha_composite(layer)
 
 
-def finish(image, glow):
-    """縮めてマスの中央に置き、後ろに光を敷く"""
-    size = round(TILE * SYMBOL_SCALE)
+def finish(image, glow, level):
+    """縮めてマスの中央に置き、後ろに光を敷く。2 段階目からは飾りを足す"""
+    size = round(TILE * (SYMBOL_SCALE if level == 1 else LEVEL_SCALE))
     symbol = Image.new("RGBA", (TILE, TILE), glow + (0,))
-    symbol.paste(image.resize((size, size), Image.LANCZOS), ((TILE - size) // 2, (TILE - size) // 2))
+    symbol.paste(image.resize((size, size), Image.LANCZOS), ((TILE - size) // 2, (TILE - size) // 2 - (0 if level == 1 else LEVEL_RAISE)))
     alpha = symbol.getchannel("A")
     out = Image.new("RGBA", (TILE, TILE), glow + (0,))
     for radius, strength in GLOWS:
         layer = Image.new("RGBA", (TILE, TILE), glow + (0,))
         layer.putalpha(alpha.filter(ImageFilter.GaussianBlur(radius)).point(lambda v: int(v * strength)))
         out.alpha_composite(layer)
+    back, front = ornament(level)
+    if back:
+        halo = back.filter(ImageFilter.GaussianBlur(4))
+        out.alpha_composite(halo)
+        out.alpha_composite(back)
+        # 飾りの上でも絵の輪郭が読めるよう、絵のまわりを少し暗く抜く
+        shade = Image.new("RGBA", (TILE, TILE), (10, 8, 14, 0))
+        shade.putalpha(alpha.filter(ImageFilter.GaussianBlur(3)).point(lambda v: int(v * 0.85)))
+        out.alpha_composite(shade)
     out.alpha_composite(symbol)
+    if front:
+        out.alpha_composite(front)
     return out
+
+
+# ---- 段階の飾り ----
+
+def ornament(level):
+    """段階の飾り(後ろ, 手前)。1 段階目は無し"""
+    if level == 1:
+        return None, None
+    top, bottom = ((250, 252, 255), (150, 164, 190)) if level == 2 else ((255, 244, 200), (226, 160, 60))
+    back = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    cx, cy = TILE / 2, TILE / 2 - LEVEL_RAISE
+    if level == 3:
+        # 光芒: 長短を交互に 16 本
+        for k in range(16):
+            a = math.radians(360 / 16 * k - 90)
+            reach, half = (56, 3.4) if k % 2 == 0 else (49, 2.4)
+            tip = (cx + math.cos(a) * reach, cy + math.sin(a) * reach)
+            nx, ny = -math.sin(a) * half, math.cos(a) * half
+            base = (cx + math.cos(a) * 42, cy + math.sin(a) * 42)
+            paint(back, polygon([tip, (base[0] + nx, base[1] + ny), (base[0] - nx, base[1] - ny)]), top, bottom, 8, 112, 0.9)
+        paint(back, cut(circle(cx, cy, 44), circle(cx, cy, 41)), top, bottom, 16, 104, 0.95)
+    else:
+        paint(back, cut(circle(cx, cy, 48), circle(cx, cy, 45.6)), top, bottom, 12, 108, 0.9)
+
+    # 下に段階の数だけ菱形
+    front = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    for k in range(level):
+        x, y, r = cx + (k - (level - 1) / 2) * 19, 113, 8.5
+        diamond = lambda s: polygon([(x, y - s), (x + s, y), (x, y + s), (x - s, y)])
+        paint(front, diamond(r + 3.5), (12, 10, 16), (12, 10, 16), 0, TILE, 0.9)
+        paint(front, diamond(r), top, bottom, y - r, y + r)
+    return tuple(im.resize((TILE, TILE), Image.LANCZOS) for im in (back, front))
 
 
 # ---- 絵 ----
@@ -177,7 +223,7 @@ def draw_dark(im):
     paint(im, cut(circle(64, 64, 22), circle(69, 70, 23.5)), (190, 130, 255), (120, 60, 210), 40, 80, 0.8)
 
 
-# 並びは Magic.json の順。(名前, 描く関数, 光の色)
+# 列の並び。(名前, 描く関数, 光の色)
 ICONS = (
     ("FireBall", draw_fire, (255, 96, 24)),
     ("WindCutter", draw_wind, (60, 220, 150)),
@@ -190,10 +236,11 @@ ICONS = (
 
 def main():
     atlas = Image.new("RGBA", (TILE * COLS, TILE * ROWS), (0, 0, 0, 0))
-    for index, (name, draw, glow) in enumerate(ICONS):
+    for column, (name, draw, glow) in enumerate(ICONS):
         image = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
         draw(image)
-        atlas.paste(finish(image, glow), (TILE * (index % COLS), TILE * (index // COLS)))
+        for level in range(1, ROWS + 1):
+            atlas.paste(finish(image, glow, level), (TILE * column, TILE * (level - 1)))
         print("drew", name)
     atlas.save(OUT, optimize=False)
     print("wrote", os.path.relpath(OUT, GAME))

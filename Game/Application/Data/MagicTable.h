@@ -70,6 +70,27 @@ namespace app
 		};
 
 
+		/** 属性の数(None を除く)と段階の数。魔法は 1 つの組み合わせに 1 つ(14) */
+		static constexpr int32_t MAGIC_ATTRIBUTE_COUNT = 6;
+		static constexpr int32_t MAGIC_LEVEL_COUNT     = 3;
+
+		/** 魔法のマスの数。魔法メニューの所持欄と、アイコンのアトラスが同じ並びを使う(列 = 属性、行 = 段階) */
+		static constexpr int32_t MAGIC_CELL_COUNT = MAGIC_ATTRIBUTE_COUNT * MAGIC_LEVEL_COUNT;
+
+		/** 列の並び(属性の ID) */
+		static constexpr const char* MAGIC_ATTRIBUTES[MAGIC_ATTRIBUTE_COUNT] = { "Fire", "Wind", "Ice", "Thunder", "Light", "Dark" };
+
+
+		/** 魔法のマスの番号(行 × 列数 + 列)。属性が表に無ければ -1(読み込みで弾くので、普通は起きない) */
+		inline int32_t GetMagicCell(const MagicDef& def)
+		{
+			for (int32_t i = 0; i < MAGIC_ATTRIBUTE_COUNT; ++i) {
+				if (def.attribute == MAGIC_ATTRIBUTES[i]) { return (def.level - 1) * MAGIC_ATTRIBUTE_COUNT + i; }
+			}
+			return -1;
+		}
+
+
 		/**
 		 * Magic.json の読み込み結果。読み込んだあとは変更しない値として共有する。
 		 * 魔法は「表の中の添字(int32_t)」で指す(所持・スロット・弾・ログに使う)。
@@ -78,11 +99,11 @@ namespace app
 		{
 			std::vector<MagicDef> magics;
 
-			/** 属性と段階で引いて添字を返す(並び順に頼らない。14 §3.4)。無ければ -1 */
-			int32_t FindByAttributeLevel(const std::string& attribute, const int32_t level) const
+			/** マスの番号(GetMagicCell)で引いて添字を返す(Magic.json の並び順に頼らない。14 §3.4)。無ければ -1 */
+			int32_t FindByCell(const int32_t cell) const
 			{
 				for (uint32_t i = 0; i < static_cast<uint32_t>(magics.size()); ++i) {
-					if (magics[i].level == level && magics[i].attribute == attribute) { return static_cast<int32_t>(i); }
+					if (cell >= 0 && GetMagicCell(magics[i]) == cell) { return static_cast<int32_t>(i); }
 				}
 				return -1;
 			}
