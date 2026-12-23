@@ -1369,6 +1369,10 @@ namespace app
 				{
 					context.RequestDestroyEntity(entity.GetHandle());
 				});
+			aq::ecs::Foreach<ecs::MagicScatterComponent>([&context](const aq::ecs::Entity& entity, ecs::MagicScatterComponent*)
+				{
+					context.RequestDestroyEntity(entity.GetHandle());
+				});
 
 			// 2. セッションのデータとハンドルを空にする。
 			if (auto* session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_)) {

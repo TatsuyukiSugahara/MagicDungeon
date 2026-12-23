@@ -4,6 +4,7 @@
 #include "Component/DecalComponent.h"
 #include "Component/ParticleComponentSystem.h"
 #include "ECS/MagicComponents.h"
+#include <chrono>
 #include <cmath>
 
 
@@ -100,6 +101,31 @@ namespace app
 				// 自動確認用。書式は固定(07 §5.1)。
 				aq::StartupMarkf("[md] fx: spawn kind=%s src=%s", GetFxKindName(kind), labelCopy);
 				return true;
+			}
+
+
+			void RequestScatter(const MagicScatter& scatter, const float originX, const float originZ, const float yaw, const float length)
+			{
+				if (!scatter.IsSet()) { return; }
+
+				// 種は時刻から作り、撃つたびに違う場所へ散らす。
+				const uint64_t ticks = static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
+				const uint32_t seed  = static_cast<uint32_t>(ticks ^ (ticks >> 32)) | 1u;
+				aq::ecs::EntityContext::Get().RequestCreateEntity<MagicScatterComponent>(
+					[=](aq::ecs::Entity entity)
+					{
+						auto* component = entity.GetComponent<MagicScatterComponent>();
+						if (component == nullptr) { return; }
+
+						component->scatter   = scatter;
+						component->remaining = scatter.count;
+						component->originX   = originX;
+						component->originZ   = originZ;
+						component->dirX      = std::sin(yaw);
+						component->dirZ      = std::cos(yaw);
+						component->length    = length;
+						component->random    = seed;
+					});
 			}
 
 

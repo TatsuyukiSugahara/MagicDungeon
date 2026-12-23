@@ -21,6 +21,19 @@ namespace app
 		};
 
 
+		/** 部屋のあちこちへ散らして出す演出(14 §5.1)。場所は撃つたびに選び、壁の中と、壁の向こうには出さない */
+		struct MagicScatter
+		{
+			FxDef   fx;
+			int32_t count    = 0;
+			float   start    = 0.0f;   // 放ってから出し始めるまで [秒]
+			float   duration = 0.0f;   // 出し終わるまでの長さ [秒]
+			float   reach    = 0.0f;   // 散らす範囲の半径 [m]
+
+			bool IsSet() const { return fx.IsSet() && count > 0; }
+		};
+
+
 		/** 魔法のエフェクトの割り当て(03 §2.1)。cast は全形、body は Projectile、hit は Projectile / Beam(光線の先)、area は Cone / Nova / Beam、charge は詠唱のある魔法 */
 		struct MagicFx
 		{
@@ -30,6 +43,7 @@ namespace app
 			FxDef area;
 			FxDef charge;   // 唱えている間、足元に出す(14)
 			FxDef target;   // 当たった敵ごとに、足元へ出す(14 §5.1)
+			MagicScatter scatter;   // 部屋のあちこちへ、撃つたびに違う場所へ出す(14 §5.1)
 		};
 
 

@@ -33,6 +33,13 @@ namespace app
 			               const bool followOwner = false, const bool ownerMustCast = false);
 
 
+			/**
+			 * 部屋のあちこちへ演出を散らし始める(14 §5.1)。作成は遅延コマンドで積み、場所は EffectSystem が 1 つずつ選ぶ。
+			 * length は光線の長さ [m](0 なら光線ではない)。指定が無い魔法なら何もしない
+			 */
+			void RequestScatter(const MagicScatter& scatter, const float originX, const float originZ, const float yaw, const float length);
+
+
 			/** 範囲の魔法で、パーティクルの指定が無いときの平たい箱(短い時間だけ出す)の作成を遅延コマンドで積む。size は (幅, 厚み, 奥行き) */
 			void RequestAreaBox(const aq::math::Vector3& position, const aq::math::Vector3& size, const float yaw, const aq::math::Vector4& color);
 

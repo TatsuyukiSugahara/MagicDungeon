@@ -43,6 +43,87 @@ namespace app
 				}
 
 
+				/** 散らす場所: 唱えた人からの最短 [m]、壁から離す距離 [m]、光線の通り道に出す割合と、その左右の幅 [m]、選び直す回数 */
+				static constexpr float   SCATTER_MIN_DISTANCE = 1.8f;
+				static constexpr float   SCATTER_WALL_GAP     = 0.7f;
+				static constexpr float   SCATTER_PATH_RATE    = 0.45f;
+				static constexpr float   SCATTER_PATH_WIDTH   = 2.2f;
+				static constexpr float   SCATTER_CENTER_RATE  = 0.35f;   // 範囲の中心を、向いている方へずらす割合
+				static constexpr int32_t SCATTER_TRY_COUNT    = 10;
+				static constexpr float   SCATTER_BEHIND_MAX   = -2.5f;   // 後ろはここまで [m](カメラのすぐ前に出して画面をふさがない)
+
+
+				/** 0〜1 の乱数(xorshift。敵の抽選と同じ) */
+				float NextRandom(uint32_t& state)
+				{
+					state ^= state << 13;
+					state ^= state >> 17;
+					state ^= state << 5;
+					return static_cast<float>(state >> 8) / 16777216.0f;
+				}
+
+
+				/** 散らす場所を 1 つ選ぶ。壁の近くと、唱えた人から見て壁の向こうは選ばない。見つからなければ false */
+				bool PickScatterPoint(MagicScatterComponent& scatter, const rules::GridMap& grid, float& outX, float& outZ)
+				{
+					for (int32_t i = 0; i < SCATTER_TRY_COUNT; ++i) {
+						float ahead = 0.0f;
+						float side  = 0.0f;
+						if (scatter.length > 0.0f && NextRandom(scatter.random) < SCATTER_PATH_RATE) {
+							ahead = SCATTER_MIN_DISTANCE + (scatter.length - SCATTER_MIN_DISTANCE) * NextRandom(scatter.random);
+							side  = (NextRandom(scatter.random) * 2.0f - 1.0f) * SCATTER_PATH_WIDTH;
+						} else {
+							const float angle  = NextRandom(scatter.random) * 6.28318531f;
+							const float radius = std::sqrt(NextRandom(scatter.random)) * scatter.scatter.reach;
+							ahead = std::cos(angle) * radius + scatter.scatter.reach * SCATTER_CENTER_RATE;
+							side  = std::sin(angle) * radius;
+						}
+						if (ahead * ahead + side * side < SCATTER_MIN_DISTANCE * SCATTER_MIN_DISTANCE || ahead < SCATTER_BEHIND_MAX) { continue; }
+
+						const float x = scatter.originX + scatter.dirX * ahead + scatter.dirZ * side;
+						const float z = scatter.originZ + scatter.dirZ * ahead - scatter.dirX * side;
+						const bool  clear = rules::IsLineClear(grid, scatter.originX, scatter.originZ, x, z)
+						                 && rules::IsLineClear(grid, x, z, x + SCATTER_WALL_GAP, z) && rules::IsLineClear(grid, x, z, x - SCATTER_WALL_GAP, z)
+						                 && rules::IsLineClear(grid, x, z, x, z + SCATTER_WALL_GAP) && rules::IsLineClear(grid, x, z, x, z - SCATTER_WALL_GAP);
+						if (!clear) { continue; }
+
+						outX = x;
+						outZ = z;
+						return true;
+					}
+					return false;
+				}
+
+
+				/** 部屋のあちこちへ散らす演出を進める(14 §5.1) */
+				void UpdateScatter(const DungeonSessionComponent& session, const float dt)
+				{
+					auto&                context = aq::ecs::EntityContext::Get();
+					const rules::GridMap grid    = GetBlockingGridMap(session);
+					aq::ecs::Foreach<MagicScatterComponent>([&](const aq::ecs::Entity& entity, MagicScatterComponent* scatter)
+						{
+							if (scatter->destroyRequested) { return; }
+							scatter->elapsed += dt;
+
+							// この時刻までに出しておく数。1 フレームに何個出てもよい。
+							const float   rate = std::clamp((scatter->elapsed - scatter->scatter.start) / scatter->scatter.duration, 0.0f, 1.0f);
+							const int32_t due  = static_cast<int32_t>(rate * static_cast<float>(scatter->scatter.count));
+							while (scatter->scatter.count - scatter->remaining < due) {
+								--scatter->remaining;
+								float x = 0.0f;
+								float z = 0.0f;
+								if (PickScatterPoint(*scatter, grid, x, z)) {
+									RequestFx(scatter->scatter.fx, FxKind::Area, "Scatter", aq::math::Vector3(x, 0.0f, z), NextRandom(scatter->random) * 6.28318531f);
+								}
+							}
+							if (scatter->remaining > 0) { return; }
+
+							scatter->destroyRequested = true;
+							context.RequestDestroyEntity(entity.GetHandle());
+						});
+				}
+
+
 				/** 壁の痕の片付けと濃さ(07 §11)。寿命を減らすのは、ほかの演出と同じ所。残っている痕の数を返す */
 				int32_t UpdateWallMarks(const DungeonSessionComponent* session, const float dt)
 				{
@@ -134,6 +215,8 @@ namespace app
 							context.RequestDestroyEntity(entity.GetHandle());
 						});
 				}
+
+				if (active && session != nullptr && session->dungeon) { UpdateScatter(*session, dt); }
 
 				// 1b. 持ち主に付いて動く演出(12 §3)。出し終わった粒はワールドに残るので、尾になる。
 				aq::ecs::Foreach<EffectComponent, aq::ecs::TransformComponent>(

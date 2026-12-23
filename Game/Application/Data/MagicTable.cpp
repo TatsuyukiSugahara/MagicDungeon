@@ -60,7 +60,7 @@ namespace app
 				const std::string p = prefix + "fx.";
 				if (!fx.IsObject()) { return Fail(path, prefix + "fx", "オブジェクトではありません", error); }
 
-				static const std::vector<std::string> ALL_KEYS = { "cast", "body", "hit", "area", "charge", "target" };
+				static const std::vector<std::string> ALL_KEYS = { "cast", "body", "hit", "area", "charge", "target", "scatter" };
 				if (!CheckKeys(fx, ALL_KEYS, path, p, error)) { return false; }
 
 				const bool projectile = (shape == MagicShape::Projectile);
@@ -76,6 +76,23 @@ namespace app
 				if (fx.Contains("area") && !ReadFxDef(fx, "area", true,  path, p, out.area, error)) { return false; }
 				if (fx.Contains("charge") && !ReadFxDef(fx, "charge", true, path, p, out.charge, error)) { return false; }
 				if (fx.Contains("target") && !ReadFxDef(fx, "target", true, path, p, out.target, error)) { return false; }
+				if (fx.Contains("scatter"))
+				{
+					const JsonValue&  scatter = fx["scatter"];
+					const std::string sp      = p + "scatter.";
+					if (!scatter.IsObject()) { return Fail(path, p + "scatter", "オブジェクトではありません", error); }
+					if (!CheckKeys(scatter, { "file", "lifetime", "count", "start", "duration", "reach" }, path, sp, error)) { return false; }
+
+					float count = 0.0f;
+					if (!ReadRequiredString(scatter, "file", path, sp, out.scatter.fx.file, error)) { return false; }
+					if (out.scatter.fx.file.empty()) { return Fail(path, sp + "file", "空の文字列です", error); }
+					if (!ReadPositive(scatter, "lifetime", path, sp, out.scatter.fx.lifetime, error)) { return false; }
+					if (!ReadPositive(scatter, "count", path, sp, count, error)) { return false; }
+					if (!ReadRequiredNumber(scatter, "start", path, sp, out.scatter.start, error)) { return false; }
+					if (!ReadPositive(scatter, "duration", path, sp, out.scatter.duration, error)) { return false; }
+					if (!ReadPositive(scatter, "reach", path, sp, out.scatter.reach, error)) { return false; }
+					out.scatter.count = static_cast<int32_t>(count);
+				}
 				return true;
 			}
 

@@ -568,6 +568,11 @@ namespace app
 								break;
 							}
 
+							{
+								const float length = (def.shape == MagicShape::Beam) ? intent->radius : 0.0f;
+								RequestScatter(def.fx.scatter, px, pz, castYaw, length);
+							}
+
 							if (intentUsed) {
 								intent->owner      = AttackOwner::Player;
 								intent->attack     = stats->magic;

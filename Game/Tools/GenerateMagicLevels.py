@@ -184,18 +184,24 @@ def make_textures():
     d = np.abs(X - bend) / wide
     color("lv_tendril.png", ic.ramp(ic.sat(ic.step(0.60, 0.98, d) * (0.6 + 0.6 * ic.noise(375, X * 0.8, v * 1.2))), (0.004, 0.0, 0.012), (0.22, 0.04, 0.48), (0.80, 0.45, 1.0)), ic.step(1.05, 0.90, d) * ic.step(0.0, 0.03, up), (128, 512))
 
-    # 炎 3 種: 高さの違う舌を 3 本重ねる。上は細くちぎれ、根元は丸く溶けて床になじむ。色も絵に持つ
+    # 炎の粒 3 種: 膨らんで、穴が開き、ちぎれて消えるまでの 16 コマ(4 × 4)。白い形だけで、色は粒が付ける。
+    # アニメ調に合わせ、縁をはっきりさせた塊にする(写真のような細かい模様は入れない)
+    cell_y, cell_x = np.mgrid[0:128, 0:128]
+    cx, cy = (cell_x + 0.5) / 64 - 1, (cell_y + 0.5) / 64 - 1
     for k in range(3):
-        n = ic.noise(400 + k, X * 0.45, Y * 0.30 + 0.2 * k) * 0.6 + ic.noise(410 + k, X * 1.0, Y * 0.75, 1.4) * 0.4
-        heat = np.zeros((ic.N, ic.N))
-        for t, (cx, tall, half) in enumerate((((-0.42, 0.66, 0.40), (0.05, 0.97, 0.46), (0.44, 0.54, 0.38)), ((-0.34, 0.92, 0.44), (0.14, 0.60, 0.42), (0.50, 0.76, 0.36)), ((-0.50, 0.52, 0.36), (-0.08, 0.78, 0.44), (0.38, 0.95, 0.42)))[k]):
-            h = up / tall
-            bend = cx + (0.16 * np.sin(h * 3.6 + t * 2.3 + k) + 0.05 * np.sin(h * 9 + t)) * h
-            wide = half * np.sqrt(ic.sat(1 - h ** 1.3)) + 1e-3
-            d = 1 - np.abs(X - bend + (n - 0.5) * 0.80 * (0.25 + h)) / wide
-            heat = np.maximum(heat, ic.sat(ic.sat(d) ** 0.8 * (0.22 + 1.15 * n) * (1.12 - 0.60 * h)))
-        base = ic.step(1.0, 0.45, np.hypot(X / 0.98, np.maximum(0.0, 0.34 - up) / 0.34))
-        color("lv_flame%d.png" % k, ic.ramp(heat, (0.50, 0.04, 0.01), (0.92, 0.18, 0.02), (1.0, 0.46, 0.06), (1.0, 0.76, 0.24), (1.0, 0.94, 0.66)), ic.step(0.05, 0.42, heat) * base, 256)
+        sheet = np.zeros((512, 512))
+        for t in range(16):
+            age = t / 15
+            n = ic.noise(500 + k, cx * 0.16 + 0.3 * k, cy * 0.13 + age * 0.30, 1.9) * 0.70 + ic.noise(510 + k, cx * 0.34, cy * 0.28 + age * 0.55, 1.8) * 0.30
+            rise = (1 - cy) / 2                                       # 下 0、上 1
+            sway = 0.22 * math.sin(k * 2.1 + age * 3.0) * rise
+            wide = 0.62 * (1 - 0.62 * rise ** 1.4)                    # 上へ細るしずく形
+            shape = 1 - np.hypot((cx - sway) / wide, (cy - 0.16) / 0.80)
+            v = shape + (n - 0.5) * (0.75 + 0.9 * age) - 0.05 - 0.55 * age ** 1.5 * (0.6 + 0.8 * (1 - rise))
+            a = ic.step(0.0, 0.42, v) ** 1.3 * ic.step(1.0, 0.86, np.maximum(np.abs(cx), np.abs(cy)))
+            sheet[t // 4 * 128:t // 4 * 128 + 128, t % 4 * 128:t % 4 * 128 + 128] = a
+        out = np.dstack([np.ones((512, 512, 3)), ic.sat(sheet)])
+        Image.fromarray((out * 255 + 0.5).astype("uint8"), "RGBA").save(os.path.join(TEX, "lv_flame%d.png" % k))
 
     # 溶けた床: 黒く焦げた板の割れ目から、溶けた光がのぞく。縁は火の粉で崩れる
     cell = np.minimum(np.abs(ic.noise(421, X * 0.55, Y * 0.55, 1.5) - 0.5), np.abs(ic.noise(422, X * 0.62 + 0.3, Y * 0.62, 1.5) - 0.5))
@@ -236,13 +242,10 @@ def make_textures():
     im = np.dstack([ic.ramp(k, (0.35, 0.62, 0.90), (0.72, 0.90, 1.0), (1.0, 1.0, 1.0)), ic.sat(mask * (0.25 + 0.95 * k))])
     Image.fromarray((im * 255 + 0.5).astype("uint8"), "RGBA").save(os.path.join(UI, "md_veil_frost.png"))
 
-    # 画面の下と横から舐める炎
-    n = ic.noise(451, px * 1.5, py * 0.55, 1.6) * 0.6 + ic.noise(452, px * 3.2, py * 1.3, 1.4) * 0.4
-    low = (1 - py) + 0.0
-    side = np.minimum(px, 1 - px) * W / H
-    reach = np.minimum(low / (0.05 + 0.30 * n), side / (0.03 + 0.18 * n * ic.step(0.05, 0.7, py)))
-    heat = ic.sat((1.15 - reach) * (0.35 + 1.0 * n))
-    im = np.dstack([ic.ramp(heat, (0.5, 0.04, 0.0), (0.90, 0.17, 0.01), (1.0, 0.40, 0.05), (1.0, 0.66, 0.20)), ic.step(0.0, 0.45, heat) * 0.95])
+    # 画面の縁の熱: 形の無い橙のにじみだけ(炎そのものは粒で出す)
+    edge = np.minimum(np.minimum(px, 1 - px) * W / H, np.minimum(py, (1 - py) * 0.75))
+    heat = np.exp(-(edge / 0.17) ** 1.3)
+    im = np.dstack([ic.ramp(heat, (0.75, 0.10, 0.01), (1.0, 0.30, 0.04), (1.0, 0.52, 0.12)), heat])
     Image.fromarray((ic.sat(im) * 255 + 0.5).astype("uint8"), "RGBA").save(os.path.join(UI, "md_veil_fire.png"))
 
     # 画面の縁を走る稲光
@@ -402,23 +405,47 @@ def puffs(name, count, lifetime, speed, size, color, shape, alpha, pos=(0, 0, 0)
     return e
 
 
-def flames(name, count, lifetime, size, shape, pos=(0, 0, 0), delay=0.0, times=(0.0,), rise=0.35, alpha=0.95):
-    """立ちのぼる炎の舌。3 種の絵を混ぜる。色は絵が持つ"""
+def flames(name, count, lifetime, size, shape, pos=(0, 0, 0), delay=0.0, times=(0.0,), rise=0.35, alpha=1.0, speed=None):
+    """立ちのぼる炎。狭い火元(shape)から小さな炎の粒を密に湧かせ、足す光で重ねる。松明の炎と同じ描き方。
+    濃い所は黄から白へ、薄い縁は赤になる。場所・大きさ・向き・速さ・始めのコマは、粒ごとにばらばら。count は時刻 1 つぶんの数の目安"""
+    top = lambda v: v.get("max", v.get("constant"))
+    low = lambda v: v.get("min", v.get("constant"))
+    span = max(times) + 0.20
+    body = ((0.0, (1.0, 1.0, 1.0)), (0.25, (1.0, 0.72, 0.50)), (0.60, (0.85, 0.32, 0.16)), (1.0, (0.45, 0.08, 0.05)))
     out = []
-    for k in range(3):
-        e = soft(burst("%s%d" % (name, k), max(1, round(count / 3)), lifetime, between(0.1, 0.5), size, (1.0, 1.0, 1.0), shape, gravity=-rise, local_pos=list(pos), delay=delay + 0.03 * k, times=times, duration=max(times) + 0.1, blend="Alpha"), "lv_flame%d.png" % k)
-        e["initial"]["color"] = {"mode": "Constant", "color": [1.0, 1.0, 1.0, alpha]}
-        e["initial"]["rotation"] = between(-16, 16)
-        e["sizeOverLifetime"] = sizes([(0.0, 0.35), (0.25, 1.0), (1.0, 0.75)])
-        e["colorOverLifetime"] = fade([(0.0, 0.0), (0.12, 1.0), (0.55, 0.85), (1.0, 0.0)], ((0.0, (1, 1, 1)), (0.5, (1.0, 0.85, 0.75)), (1.0, (0.9, 0.40, 0.30))))
+    for tag, color, scale, many, long, a in (("Body", (1.0, 0.50, 0.13), 1.00, 1.7, 1.00, 0.42), ("Core", (1.25, 0.86, 0.36), 0.52, 0.9, 0.62, 0.45)):
+        e = stream(name + tag, span, count * len(times) * many / span, between(low(lifetime) * 0.70 * long, top(lifetime) * long), speed or between(0.2, 1.0), const(1.0), color, shape, alpha=alpha * a,
+                   pos=pos, delay=delay, gravity=-rise * 0.9, life_size=sizes([(0.0, 0.45), (0.20, 1.0), (1.0, 0.30)]), life_color=fade([(0.0, 0.0), (0.12, 1.0), (0.45, 0.70), (0.80, 0.12), (1.0, 0.0)], body))
+        lo, hi = low(size) * scale * 0.38, top(size) * scale * 0.62
+        e["initial"]["size3D"] = {"x": between(lo, hi), "y": between(lo * 1.5, hi * 1.7), "z": const(1.0)}       # 縦長
+        e["renderer"]["texture"] = TEX_REF + "lv_flame%d.png" % (len(name) % 3)
+        e["textureSheetAnimation"] = {"enabled": True, "tilesX": 4, "tilesY": 4, "frameOverTime": curve([(0.0, 0.0), (1.0, 0.75)]), "startFrame": between(0.0, 3.0), "cycles": 1}
+        e["initial"]["rotation"] = between(-20, 20)
+        e["rotationOverLifetime"] = {"enabled": True, "angularVelocity": between(-40, 40)}
+        e["velocityOverLifetime"] = {"enabled": True, "linearX": between(-0.35, 0.35), "linearY": between(0.4, 1.6), "linearZ": between(-0.35, 0.35), "space": "World"}
         out.append(e)
     return out
+
+
+def fire_spot(m, c):
+    """部屋に散る火元 1 つ。大きさは粒のばらつきに任せ、燃え始めて、揺れて、消える"""
+    base = {"type": "Circle", "radius": 0.34, "radiusThickness": 1.0}
+    return flames("spot", 9, between(0.45, 0.85), between(0.9, 1.7), base, pos=(0, 0.42, 0), times=(0.0, 0.3, 0.6, 0.9, 1.2), rise=0.30) + [
+        picture("glow", "intro_glow.png", 1.7, 3.2, (1.0, 0.36, 0.08), [(0.0, 0.4), (0.15, 1.0), (1.0, 0.8)], [(0.0, 0.0), (0.12, 0.9), (0.30, 0.6), (0.42, 0.95), (0.60, 0.6), (0.75, 0.8), (1.0, 0.0)], pos=(0, 0.05, 0), floor=True, alpha=0.7),
+        stream("ember", 1.3, 16, between(0.7, 1.6), between(0.4, 1.8), between(0.03, 0.08), (1.0, 0.68, 0.24), {"type": "Cone", "angle": 22, "radius": 0.3}, pos=(0, 0.3, 0), gravity=-0.22),
+        puffs("smoke", 2, between(0.9, 1.5), between(0.3, 0.8), between(0.6, 1.1), (0.07, 0.045, 0.04), base, 0.35, pos=(0, 1.3, 0), delay=0.25, times=(0.0, 0.4, 0.8), gravity=-0.10, blend="Alpha")]
+
+
+def storm_spot(m, c):
+    """部屋に散る落雷 1 本"""
+    return strike("fall", 0, 0, 61, 0.0, c, width=3.2, floor=3.4) + strike("again", 0.05, 0, 64, 0.13, c, width=2.6, floor=2.4)
 
 
 def flame_column(name, x, z, height, delay, y=0.0):
     """床を割って噴き上がる火柱"""
     wide = height * 0.42
-    return flames(name, 12, between(0.35, 0.60), between(height * 0.60, height * 0.95), {"type": "Circle", "radius": wide * 0.25}, pos=(x, y + height * 0.36, z), delay=delay, times=(0.0, 0.12, 0.24, 0.36), rise=0.95) + [
+    return flames(name, 17, between(0.45, 0.80), between(height * 0.34, height * 0.62), {"type": "Cone", "angle": 7, "radius": wide * 0.30}, pos=(x, y + 0.60, z), delay=delay, times=(0.0, 0.12, 0.24, 0.36), rise=0.10,
+                  speed=between(height * 0.7, height * 1.9)) + [
         picture(name + "Foot", "intro_glow.png", 0.60, height * 0.95, (1.0, 0.45, 0.10), [(0.0, 0.4), (0.2, 1.0), (1.0, 0.9)], SNAP, pos=(x, y + 0.05, z), delay=delay, floor=True, alpha=0.8),
         shards(name + "Spark", 22, between(0.5, 1.1), between(2.0, 6.0), between(0.05, 0.11), (1.0, 0.72, 0.28), {"type": "Cone", "angle": 16, "radius": 0.2}, pos=(x, y + 0.2, z), delay=delay, gravity=0.35, stretch=3.0)]
 
@@ -427,7 +454,7 @@ def molten(name, size, x, z, delay, life):
     """溶けて焼ける床"""
     e = picture(name, "lv_lava.png", life, size, (1.0, 1.0, 1.0), [(0.0, 0.25), (0.12, 0.9), (1.0, 1.0)], [(0.0, 0.0), (0.06, 1.0), (0.55, 0.9), (1.0, 0.0)], pos=(x, 0.03, z), delay=delay, floor=True)
     e["renderer"]["blendMode"] = "Alpha"
-    e["initial"]["rotation"] = const((x * 97 + z * 41) % 360)
+    e["initial"]["rotation"] = between(0, 360)
     return e
 
 
@@ -556,21 +583,22 @@ def inferno_area(m, c):
         z = 1.2 + (length - 1.7) * (i / 11) ** 1.3
         out.append(picture("node%02d" % i, "intro_glow.png", 0.78, wide * (0.40 + 0.045 * i), c[0] if i % 2 else c[1], [(0.0, 0.6), (0.1, 1.0), (0.6, 0.9), (1.0, 0.3)], HOLD, pos=(0, 1.25, z), delay=0.008 * i, alpha=0.26))
     out += [
-        puffs("fire", 26, between(0.30, 0.50), between(length * 1.2, length * 2.4), between(0.9, 1.7), c[1], {"type": "Cone", "angle": 4.0, "radius": wide * 0.26}, 0.40, pos=(0, 1.25, 1.6), rot=[90, 0, 0], times=(0.0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.49), cool=FIRE_COOL),
+        *flames("jet", 44, between(0.35, 0.60), between(1.2, 2.6), {"type": "Cone", "angle": 5.0, "radius": wide * 0.30}, pos=(0, 1.25, 0.9), times=(0.0, 0.55), rise=0.05, speed=between(length * 0.9, length * 2.2)),
         shards("rush", 60, between(0.25, 0.42), between(length * 2.2, length * 3.6), between(0.08, 0.16), c[3], {"type": "Cone", "angle": 3.5, "radius": wide * 0.5}, pos=(0, 1.25, 0.5), rot=[90, 0, 0], times=(0.0, 0.1, 0.2, 0.3, 0.4), gravity=0.0, stretch=14.0),
         flash("flash", 3.6, c[1], 0.14, pos=(0, 1.2, 1.4)), glint(7.0, c[3], pos=(0, 1.2, 1.4)), wave("ground", 11.0, c[1], 0.50), wave("ground2", 14.0, c[0], 0.75, delay=0.12),
     ]
+    for e in out:                                # 噴き出す炎は、撃つ向きへ
+        if e["name"].startswith("jet"):
+            e["localRotationEuler"] = [90, 0, 0]
     for i in range(5):                           # 光線を軸に飛ぶ輪
         e = picture("ring%d" % i, "just_wave.png", 0.40, wide * 1.05, c[2], [(0.0, 0.4), (0.3, 0.95), (1.0, 1.5)], [(0.0, 0.0), (0.08, 0.9), (0.6, 0.6), (1.0, 0.0)], pos=(0, 1.25, 3.2), delay=0.03 + 0.08 * i, stand=True, space="World")
         e["velocityOverLifetime"] = {"enabled": True, "linearX": const(0), "linearY": const(0), "linearZ": const(length * 2.0), "space": "Local"}
         out.append(e)
-    for i in range(6):                           # 両側の火柱。手前から奥へ
-        z = 2.2 + (length - 3.4) * i / 5
+    for i in range(4):                           # 両側の火柱。手前から奥へ
+        z = 2.4 + (length - 4.0) * i / 3
         for sg in (-1, 1):
-            out += flame_column("col%d%s" % (i, "L" if sg < 0 else "R"), sg * wide * rnd.uniform(0.80, 1.05), z + rnd.uniform(-0.4, 0.4), rnd.uniform(3.2, 4.4), 0.12 + 0.09 * i + (0.04 if sg > 0 else 0.0))
-    # 部屋じゅうの床に燃え広がる火
-    out += flames("burn", 60, between(0.60, 1.05), between(1.3, 2.4), {"type": "Box", "boxSize": [13.0, 0.05, length]}, pos=(0, 0.72, length * 0.45), delay=0.30, times=(0.0, 0.30, 0.60, 0.90, 1.20), rise=0.25)
-    out += flames("path", 33, between(0.55, 0.95), between(1.8, 3.0), {"type": "Box", "boxSize": [wide, 0.05, length * 0.9]}, pos=(0, 0.95, length * 0.5), delay=0.35, times=(0.0, 0.25, 0.50, 0.75, 1.0), rise=0.35)
+            out += flame_column("col%d%s" % (i, "L" if sg < 0 else "R"), sg * wide * rnd.uniform(0.80, 1.05), z + rnd.uniform(-0.4, 0.4), rnd.uniform(3.2, 4.4), 0.12 + 0.13 * i + (0.04 if sg > 0 else 0.0))
+    out += flames("path", 40, between(0.60, 1.10), between(1.3, 2.6), {"type": "Box", "boxSize": [wide, 0.10, length * 0.95]}, pos=(0, 0.60, length * 0.5), delay=0.35, times=(0.0, 0.25, 0.50, 0.75, 1.0), rise=0.30)
     return out + [
         shards("ember", 130, between(0.9, 1.8), between(0.5, 2.6), between(0.05, 0.13), c[2], {"type": "Box", "boxSize": [13.0, 1.6, length * 1.2]}, pos=(0, 0.9, length * 0.35), delay=0.10, times=(0.0, 0.35, 0.70, 1.05), gravity=-0.30),
         puffs("smoke", 16, between(0.9, 1.5), between(0.3, 1.0), between(1.0, 1.9), (0.09, 0.055, 0.045), {"type": "Box", "boxSize": [9.0, 0.6, length * 0.8]}, 0.45, pos=(0, 2.6, length * 0.5), delay=0.45, times=(0.0, 0.3, 0.6), gravity=-0.05, blend="Alpha")]
@@ -586,7 +614,7 @@ def inferno_end(m, c):
     for i in range(7):
         t = math.tau * i / 7
         out += flame_column("tower%d" % i, math.sin(t) * 2.4, math.cos(t) * 2.4, 3.8, 0.24 + 0.05 * i, y=-0.98)
-    return out + flames("bloom", 36, between(0.45, 0.80), between(1.8, 3.2), {"type": "Sphere", "radius": 1.3}, pos=(0, 0.6, 0), delay=0.12, times=(0.0, 0.14, 0.28), rise=0.5)
+    return out + flames("bloom", 34, between(0.45, 0.85), between(1.8, 3.6), {"type": "Sphere", "radius": 1.2}, pos=(0, 0.6, 0), delay=0.12, times=(0.0, 0.14, 0.28), rise=0.4, speed=between(1.0, 5.0))
 
 
 def flare_body(m, c):
@@ -619,7 +647,7 @@ def explosion(b, c, cool, smoke, core=0.90):
         shards("streak", 60, between(0.22, 0.42), between(b * 2.6, b * 5.0), between(0.07, 0.14), c[2], {"type": "Sphere", "radius": 0.2}, stretch=9.0, gravity=0.3),
         shards("ember", 60, between(0.5, 0.95), between(b * 0.8, b * 2.6), between(0.05, 0.11), c[2], {"type": "Sphere", "radius": 0.3}, gravity=0.6),
         wave("ring", wide * 2.3, c[2], 0.36, y=-0.94), wave("ring2", wide * 2.0, c[0], 0.55, y=-0.93, delay=0.05),
-        *(flames("tongue", 18, between(0.30, 0.55), between(b * 0.45, b * 0.80), {"type": "Sphere", "radius": b * 0.35}, pos=(0, 0.1, 0), delay=0.04, times=(0.0, 0.10), rise=0.5) if cool else []),
+        *(flames("tongue", 26, between(0.35, 0.70), between(b * 0.40, b * 0.85), {"type": "Sphere", "radius": b * 0.20}, pos=(0, 0.1, 0), delay=0.02, times=(0.0, 0.08), rise=0.4, speed=between(b * 0.5, b * 2.0)) if cool else []),
         picture("scorch", "intro_glow.png", 0.9, b * 2.4, c[0], [(0.0, 0.7), (0.2, 1.0), (1.0, 0.9)], SNAP, pos=(0, -0.95, 0), floor=True, alpha=0.7),
     ]
 
@@ -789,12 +817,6 @@ def keraunos_area(m, c):
     for i in range(12):
         z = 1.2 + (length - 1.6) * (i / 11) ** 1.2
         out.append(picture("node%02d" % i, "intro_glow.png", 0.75, wide * 1.15, c[1], [(0.0, 1.0), (0.6, 0.8), (1.0, 0.2)], HOLD, pos=(0, 1.3, z), delay=0.006 * i, alpha=0.18))
-    # 部屋じゅうへの落雷。光線の両脇を奥へ進みながら、ときどき離れた所へ
-    for i in range(16):
-        near = i % 4 != 3
-        x = (1 if i % 2 else -1) * (rnd.uniform(0.7, 1.4) * wide if near else rnd.uniform(4.2, 6.5))
-        z = 1.5 + (length * 0.75) * ((i * 5) % 16) / 15
-        out += strike("fall%02d_" % i, x, z, 60 + i, 0.10 + 0.085 * i, c, width=rnd.uniform(2.6, 3.8), floor=rnd.uniform(2.8, 4.2))
     for i in range(6):                           # 床一面を走る電気
         out.append(picture("web%d" % i, "lv_elec%d.png" % (i % 2), 0.26, 13.0, c[3] if i % 2 else c[2], [(0.0, 0.75), (0.3, 1.0), (1.0, 1.05)], [(0.0, 1.0), (0.3, 0.4), (0.5, 0.9), (1.0, 0.0)], pos=(0, 0.045, 3.5), delay=0.04 + 0.24 * i, floor=True, tilt=67 * i, alpha=0.75))
     return out + [
@@ -1030,10 +1052,10 @@ RECIPES = {
     "LightningLance": {"Area": lance_area},
     "HolyCircle":     {"Area": holy_area},
     "ShadowFlare":    {"Body": shadow_body, "Hit": shadow_hit, "Target": dark_target},
-    "Inferno":        {"Area": inferno_area, "Hit": inferno_end, "Target": fire_target},
+    "Inferno":        {"Area": inferno_area, "Hit": inferno_end, "Scatter": fire_spot, "Target": fire_target},
     "Tempest":        {"Area": tempest_area, "Target": wind_target},
     "AbsoluteZero":   {"Area": zero_area, "Target": ice_target},
-    "Keraunos":       {"Area": keraunos_area, "Hit": keraunos_end, "Target": thunder_target},
+    "Keraunos":       {"Area": keraunos_area, "Hit": keraunos_end, "Scatter": storm_spot, "Target": thunder_target},
     "Celestia":       {"Area": celestia_area, "Target": light_target},
     "BlackHole":      {"Body": hole_body, "Hit": hole_hit, "Target": dark_target},
 }

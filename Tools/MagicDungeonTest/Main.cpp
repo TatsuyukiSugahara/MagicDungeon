@@ -1460,6 +1460,12 @@ static void TestMagicFx()
 	CHECK(LoadsOk(MagicJson(MagicEntry("Fire", "Beam", "\"range\": 8, \"width\": 2" + Fx(area + ", " + hit)))));   // 光線の先
 	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Beam", "\"range\": 8, \"width\": 2" + Fx(body))), "fx.body"));
 
+	// 部屋へ散らす演出
+	const std::string scatter = "\"scatter\": { \"file\": \"a\", \"lifetime\": 1, \"count\": 8, \"start\": 0, \"duration\": 1, \"reach\": 5 }";
+	CHECK(LoadsOk(MagicJson(MagicEntry("Light", "Nova", nova + Fx(scatter)))));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", nova + Fx("\"scatter\": { \"file\": \"a\", \"lifetime\": 1, \"count\": 8, \"start\": 0, \"duration\": 1 }"))), "fx.scatter.reach"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", nova + Fx("\"scatter\": { \"file\": \"a\", \"lifetime\": 1, \"count\": 0, \"start\": 0, \"duration\": 1, \"reach\": 5 }"))), "fx.scatter.count"));
+
 	// 知らない項目名・型違い
 	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("\"cats\": {}"))), "fx.cats"));
 	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + ", \"fx\": 1")), "fx"));

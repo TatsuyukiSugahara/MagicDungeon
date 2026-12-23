@@ -1,5 +1,6 @@
 #pragma once
 #include "Data/AttributeTable.h"
+#include "Data/MagicTable.h"
 #include "Rules/Magic.h"
 #include "Types.h"
 #include <cstdint>
@@ -174,6 +175,45 @@ namespace app
 
 				/** 粒子が初めて 1 以上になったときのログを出したか */
 				bool aliveLogged = false;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/**
+			 * 部屋のあちこちへ演出を散らす係(14 §5.1)。RequestScatter が作り、EffectSystem だけが進めて、出し終わったら消す。
+			 * 見た目は持たない
+			 */
+			class MagicScatterComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::MagicScatterComponent);
+
+			public:
+				/** 出す演出と、残りの数 */
+				MagicScatter scatter;
+				int32_t      remaining = 0;
+
+				/** 放ってからの時間 [秒] */
+				float elapsed = 0.0f;
+
+				/** 中心(唱えた人の位置)と向き、光線の長さ [m](0 なら光線ではない) */
+				float originX = 0.0f;
+				float originZ = 0.0f;
+				float dirX    = 0.0f;
+				float dirZ    = 1.0f;
+				float length  = 0.0f;
+
+				/** 乱数の状態(0 以外) */
+				uint32_t random = 1;
+
+				/** 破棄の遅延コマンドを積んだか */
+				bool destroyRequested = false;
 
 
 			public:

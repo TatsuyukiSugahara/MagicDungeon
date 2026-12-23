@@ -763,7 +763,7 @@ namespace app
 				fxResources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::ParticleSystemData>(fx.file.c_str()));
 			};
 			for (const MagicDef& magic : magicTable->magics) {
-				for (const FxDef* fx : { &magic.fx.cast, &magic.fx.body, &magic.fx.hit, &magic.fx.area, &magic.fx.charge, &magic.fx.target }) { preloadFx(*fx); }
+				for (const FxDef* fx : { &magic.fx.cast, &magic.fx.body, &magic.fx.hit, &magic.fx.area, &magic.fx.charge, &magic.fx.target, &magic.fx.scatter.fx }) { preloadFx(*fx); }
 			}
 			// 敵(被弾・ガード・撃破・予備動作・攻撃。08 §4)と主人公の物理攻撃(振り)
 			for (const EnemyDef& enemy : enemyTable->enemies) {
@@ -928,7 +928,7 @@ namespace app
 					const float fade    = smooth((time - 1.3f) / (STORM_VIEW_TIME - 1.3f));
 					const float flicker = 1.0f + 0.10f * std::sin(time * 23.0f) + 0.07f * std::sin(time * 41.0f);
 					dark      = 1.0f - fade;
-					blaze     = smooth(time / 0.25f) * (1.0f - smooth((time - 0.9f) / 0.9f));
+					blaze     = smooth(time / 0.25f) * (1.0f - fade) * flicker * 0.85f;
 					intensity = std::max(RELEASE_LIGHT_GRAND * std::exp(-time * 1.6f), BURN_LIGHT) * flicker * (1.0f - fade);
 				}
 
