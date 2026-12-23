@@ -358,6 +358,8 @@ namespace app
 			cameraTime_ = 0.0f;
 			mapError_.clear();
 			dungeon_.reset();
+			intro_ = TitleIntro();
+			SetScreenCover(0.0f);
 
 			// 背景の 3D の場面: マップを読み、読めたら絵のアセットの読み込みを始める(11 §16.4.4)
 			auto dungeon = std::make_shared<DungeonData>();
@@ -407,6 +409,7 @@ namespace app
 				}
 				if (ready_) {
 					aq::StartupMarkf("[md] title: ready has3d=%d", has3D_ ? 1 : 0);
+					if (has3D_) { intro_.Preload(); }
 
 					// 見出しのフォント(ロード画面・魔法メニュー・結果の画面)を、使う前に読んでおく。
 					// 起動直後に読むと、ロゴや場面の読み込みを待たせる。
@@ -418,11 +421,20 @@ namespace app
 			// SetReady / BeginStart は 2 回目以降何もしない)
 			if (ready_ && title != nullptr) {
 				title->SetReady(has3D_);
-				if (starting_) { title->BeginStart(); }
+				if (starting_) {
+					if (intro_.IsStarted()) { title->BeginIntro(); }
+					else                    { title->BeginStart(); }
+				}
+			}
+
+			// 3D の開始の演出中は、カメラも影の中心も演出が決める(13)
+			if (intro_.IsStarted()) {
+				UpdateIntro(flow, title, dt);
+				return;
 			}
 
 			if (has3D_) {
-				WriteCamera(cameraTime_);
+				WriteCamera(CalcIdleCamera(cameraTime_));
 				FollowShadowCenter(witchFoot_);
 				if (ready_) { cameraTime_ += dt; }   // ready のフレームを t = 0 にする
 			}
@@ -445,8 +457,14 @@ namespace app
 
 			if (ready_) {
 				starting_ = true;
-				title->BeginStart();
 				aq::StartupMark("[md] title: start");
+				const auto* session = aq::ecs::EntityContext::Get().GetSingletonComponent<const ecs::DungeonSessionComponent>();
+				if (has3D_ && session != nullptr) {
+					intro_.Start(flow, session->playerHandle, witchFoot_, witchForward_, CalcIdleCamera(cameraTime_));
+					title->BeginIntro();
+				} else {
+					title->BeginStart();
+				}
 			} else {
 				// まだ黒い間は、演出を省いてすぐローディングへ
 				aq::ui::UIContext::Get().Screens().Replace(SCREEN_LOADING);
@@ -455,31 +473,60 @@ namespace app
 		}
 
 
-		void TitleState::WriteCamera(const float t)
+		void TitleState::UpdateIntro(DungeonFlow& flow, TitleScreen* title, const float dt)
 		{
-			aq::Camera* const camera = aq::CameraManager::Get().GetCamera(aq::CameraType::Main);
-			if (camera == nullptr) { return; }
+			if (GameInput::Get().IsTriggered(GameAction::Confirm)) { intro_.Skip(); }
+
+			intro_.Update(flow, dt);
+			WriteCamera(intro_.GetCamera());
+			FollowShadowCenter(intro_.GetFoot());
+			if (title != nullptr) { title->SetWhite(intro_.GetWhite()); }
+			if (!intro_.IsFinished()) { return; }
+
+			// 地を白にするのは、画面を替える前(替えたフレームから白で描かれる。13 §4)
+			SetScreenCover(1.0f);
+			aq::ui::UIContext::Get().Screens().Replace(SCREEN_LOADING);
+			flow.ChangeState(std::make_unique<LoadingState>());
+		}
+
+
+		TitleCamera TitleState::CalcIdleCamera(const float t)
+		{
+			TitleCamera placement;
+			placement.height       = TITLE_CAMERA_HEIGHT;
+			placement.targetHeight = TITLE_CAMERA_TARGET_HEIGHT;
 
 			// 距離: 4.2 m から 3.4 m へ、減速しながら寄り(1 − (1 − u)^2)、寄りきったら止まる
 			const float u        = std::clamp(t / TITLE_CAMERA_APPROACH_TIME, 0.0f, 1.0f);
 			const float approach = 1.0f - (1.0f - u) * (1.0f - u);
-			const float distance = TITLE_CAMERA_DISTANCE_START + (TITLE_CAMERA_DISTANCE_END - TITLE_CAMERA_DISTANCE_START) * approach;
+			placement.distance = TITLE_CAMERA_DISTANCE_START + (TITLE_CAMERA_DISTANCE_END - TITLE_CAMERA_DISTANCE_START) * approach;
 
 			// 前向きを Y 軸回りに ±3 度、ゆっくり振る
 			constexpr float TWO_PI = 6.28318531f;
-			const float swing = TITLE_CAMERA_SWING_DEG * (TWO_PI / 360.0f) * std::sin(TWO_PI * t / TITLE_CAMERA_SWING_PERIOD);
-			const float c = std::cos(swing);
-			const float s = std::sin(swing);
+			placement.swing = TITLE_CAMERA_SWING_DEG * (TWO_PI / 360.0f) * std::sin(TWO_PI * t / TITLE_CAMERA_SWING_PERIOD);
+			return placement;
+		}
+
+
+		void TitleState::WriteCamera(const TitleCamera& placement)
+		{
+			aq::Camera* const camera = aq::CameraManager::Get().GetCamera(aq::CameraType::Main);
+			if (camera == nullptr) { return; }
+
+			const float c = std::cos(placement.swing);
+			const float s = std::sin(placement.swing);
 			const float forwardX = witchForward_.x * c + witchForward_.z * s;
 			const float forwardZ = -witchForward_.x * s + witchForward_.z * c;
+			const float baseX    = witchFoot_.x + witchForward_.x * placement.travel;
+			const float baseZ    = witchFoot_.z + witchForward_.z * placement.travel;
 
-			// 位置 = 足元 + 後ろ向き × 距離 + 上 × 高さ。注視点 = 足元 + 前向き × 先 + 上 × 高さ(11 §16.5)
-			const aq::math::Vector3 eye(witchFoot_.x - forwardX * distance,
-			                            witchFoot_.y + TITLE_CAMERA_HEIGHT,
-			                            witchFoot_.z - forwardZ * distance);
-			const aq::math::Vector3 target(witchFoot_.x + forwardX * TITLE_CAMERA_LOOK_AHEAD,
-			                               witchFoot_.y + TITLE_CAMERA_TARGET_HEIGHT,
-			                               witchFoot_.z + forwardZ * TITLE_CAMERA_LOOK_AHEAD);
+			// 位置 = 基準 + 後ろ向き × 距離 + 上 × 高さ。注視点 = 基準 + 前向き × 先 + 上 × 高さ(11 §16.5)
+			const aq::math::Vector3 eye(baseX - forwardX * placement.distance,
+			                            witchFoot_.y + placement.height,
+			                            baseZ - forwardZ * placement.distance);
+			const aq::math::Vector3 target(baseX + forwardX * TITLE_CAMERA_LOOK_AHEAD,
+			                               witchFoot_.y + placement.targetHeight,
+			                               baseZ + forwardZ * TITLE_CAMERA_LOOK_AHEAD);
 
 			camera->SetPosition(eye);
 			camera->SetTarget(target);
@@ -1072,6 +1119,7 @@ namespace app
 
 			if (cursor_ == MENU_RETRY) {
 				// 「もう一度」: ローディングからやり直す(ワールドは作り直す方針。02 §2)。
+				SetScreenCover(0.0f);
 				screens.Replace(SCREEN_LOADING);
 				flow.ChangeState(std::make_unique<LoadingState>());
 			} else {

@@ -78,6 +78,8 @@ namespace app
 					const aq::math::Vector3 playerPosition = playerTransform->position;
 					aq::ecs::Foreach<TorchComponent>([this, &playerPosition](const aq::ecs::Entity& entity, TorchComponent* torch)
 						{
+							if (!torch->lit) { return; }
+
 							// 松明はどれも同じ高さなので、床の上(XZ)の距離で比べる
 							const float dx = torch->lightPosition.x - playerPosition.x;
 							const float dz = torch->lightPosition.z - playerPosition.z;

@@ -40,6 +40,9 @@
     <ClCompile Include="Application\Flow\QuitConfirm.cpp">
       <Filter>Flow</Filter>
     </ClCompile>
+    <ClCompile Include="Application\Flow\TitleIntro.cpp">
+      <Filter>Flow</Filter>
+    </ClCompile>
     <ClCompile Include="Application\UI\ButtonPrompt.cpp">
       <Filter>UI</Filter>
     </ClCompile>
@@ -164,6 +167,9 @@
       <Filter>Flow</Filter>
     </ClInclude>
     <ClInclude Include="Application\Flow\QuitConfirm.h">
+      <Filter>Flow</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Flow\TitleIntro.h">
       <Filter>Flow</Filter>
     </ClInclude>
     <ClInclude Include="Application\UI\ButtonPrompt.h">

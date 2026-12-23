@@ -122,6 +122,7 @@ namespace app
 			/**
 			 * 壁に付けた松明(09 §11.9)。本体のエンティティ(StaticMeshComponent)に載せる。炎のパーティクルは別のエンティティ。
 			 * 作るときに DungeonFlow が書き、TorchLightSystem が読んで、主人公に近いものだけ点光源にする(書かない)。
+			 * 開始の演出(TitleIntro。13)は、火を消すのに lit を下ろし、本体も炎も無い灯りだけのものを置いて強さと位置を書き換える。
 			 */
 			class TorchComponent : public aq::ecs::IComponent
 			{
@@ -138,6 +139,12 @@ namespace app
 
 				/** 通し番号(地図を y → x、壁のマスごとに向き 0〜3 の順に調べた順。距離が同じときの順と揺れの位相に使う) */
 				int32_t serialIndex = 0;
+
+				/** 火が点いているか。false なら点光源の候補から外す */
+				bool lit = true;
+
+				/** 炎のパーティクルのエンティティ(無ければ無効) */
+				aq::ecs::EntityHandle flameHandle;
 
 
 			public:

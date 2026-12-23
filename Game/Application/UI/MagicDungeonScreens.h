@@ -50,6 +50,8 @@ namespace app
 			float readyTime_     = 0.0f;    // SetReady からの秒数(後ろの場面)
 			float dimTarget_     = 0.0f;    // 明けた後の Dim の濃さ
 			float startTime_     = 0.0f;    // BeginStart からの秒数
+			float introTextTime_ = -1.0f;   // BeginIntro からの秒数。負なら始まっていない
+			float white_         = 0.0f;    // 画面を覆う白の濃さ
 
 		public:
 			void OnEnter() override;
@@ -64,9 +66,25 @@ namespace app
 			/** 開始の演出(PRESS START を強め、暗転する)を始める。2 回目以降は何もしない */
 			void BeginStart();
 
+			/** 3D の開始の演出(13)のために、ロゴと文字を消す。2 回目以降は何もしない。BeginStart とは一緒に使わない */
+			void BeginIntro();
+
+			/** 画面を覆う白の濃さ(0〜1) */
+			void SetWhite(const float white) { white_ = white; }
+
 			/** 開始の演出が終わった(暗転しきった)ら true */
 			bool IsStartFinished() const { return startFinished_; }
 		};
+
+
+
+
+		/**
+		 * ローディングと HUD の入りで、画面を覆う地の明るさ(0 が黒、1 が白。13 §3)。
+		 * 白く飛んだまま本編へつなぐため、画面を替える(Replace)前に TitleState が 1 にする。LoadingScreen は長引いたら黒へ変え、
+		 * HudScreen がそのときの明るさを引き継いで明ける。明けたら 0 に戻る
+		 */
+		void SetScreenCover(const float brightness);
 
 
 
@@ -80,6 +98,7 @@ namespace app
 		private:
 			static constexpr int32_t PART_COUNT = 7;
 			aq::ui::UIObject* parts_[PART_COUNT] = {};   // 黒い地以外の要素(少し待ってから、まとめて出す)
+			aq::ui::UIObject* dim_     = nullptr;
 			aq::ui::UIObject* spinner_ = nullptr;
 			aq::ui::UIObject* text_    = nullptr;
 			float             time_    = 0.0f;   // 入ってからの秒数

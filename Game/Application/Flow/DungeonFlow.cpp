@@ -429,6 +429,8 @@ namespace app
 				                                      mountPosition.y + TORCH_FLAME_OFFSET.y,
 				                                      mountPosition.z + outward.z * TORCH_FLAME_OFFSET.z);
 
+				aq::ecs::EntityHandle torchHandle;
+
 				// 本体。PBR で描き、トゥーンにしない(背景の一部。09 §11.9.2)。SetShaderType・材質・法線マップは SetModelPath より前に呼ぶ
 				{
 					auto entity = context.CreateEntity<aq::ecs::StaticMeshComponent, ecs::TorchComponent>();
@@ -456,7 +458,8 @@ namespace app
 #ifdef AQ_DEBUG_IMGUI
 					entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDTorch");
 #endif
-					outEntities.push_back(entity.GetHandle());
+					torchHandle = entity.GetHandle();
+					outEntities.push_back(torchHandle);
 				}
 
 				// 炎(ループするパーティクル。止めるのは EffectSystem)
@@ -470,6 +473,7 @@ namespace app
 #ifdef AQ_DEBUG_IMGUI
 					entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDTorchFlame");
 #endif
+					if (auto* torch = context.GetComponent<ecs::TorchComponent>(torchHandle)) { torch->flameHandle = entity.GetHandle(); }
 					outEntities.push_back(entity.GetHandle());
 				}
 			}
@@ -1377,6 +1381,23 @@ namespace app
 
 			// 絵のアセットの持ち物を放す(破棄が確定してから。メッシュ側の参照が無くなってから消える)
 			artResources_.clear();
+		}
+
+
+		void DungeonFlow::AddWorldEntity(const aq::ecs::EntityHandle handle)
+		{
+			worldEntities_.push_back(handle);
+		}
+
+
+		void DungeonFlow::SetSceneLightScale(const float scale)
+		{
+			auto& lights = aq::graphics::LightManager::Get();
+			lights.SetAmbientIntensity(AMBIENT_INTENSITY * scale);
+
+			aq::math::Vector3 direction = DIRECTIONAL_DIRECTION;
+			direction.Normalize();
+			lights.SetDirectionalLight(0, direction, DIRECTIONAL_COLOR, DIRECTIONAL_INTENSITY * scale);
 		}
 
 

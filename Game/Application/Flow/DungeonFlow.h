@@ -122,6 +122,12 @@ namespace app
 			/** 一時停止を書く(停止マスクの PAUSE_GAMEPLAY。メインスレッドの状態クラスだけが呼ぶ。System には次のフレームから効く) */
 			void SetGameplayPaused(const bool paused);
 
+			/** ワールドと一緒に壊すエンティティを足す(開始の演出の光と粒。13 §4)。System の外でだけ呼ぶこと */
+			void AddWorldEntity(const aq::ecs::EntityHandle handle);
+
+			/** 環境光とディレクショナルを、既定の scale 倍にする(開始の演出の暗転。13 §3)。ワールドを作ると既定へ戻る */
+			static void SetSceneLightScale(const float scale);
+
 
 		private:
 			/** 状態に入る。ログを出してから OnEnter を呼ぶ */

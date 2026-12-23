@@ -227,6 +227,8 @@ namespace app
 
 			/** ロード画面の文字と線を出すまでの秒数と、出る秒数 */
 			static constexpr float LOADING_SHOW_DELAY   = 0.30f;
+			static constexpr float LOADING_DARK_DELAY   = 1.00f;   // 白い地のまま待つ秒数(13 §3)
+			static constexpr float LOADING_DARK_SECONDS = 0.30f;   // それより長引いたとき、黒へ変える秒数
 			static constexpr float LOADING_SHOW_SECONDS = 0.20f;
 
 			/** ロゴの後ろの暗がりの濃さ */
@@ -305,6 +307,7 @@ namespace app
 			/** 開始の演出: 「PRESS START」を大きくする秒数・倍率と、暗転する秒数 */
 			static constexpr float TITLE_START_PULSE_SECONDS = 0.15f;
 			static constexpr float TITLE_START_PULSE_SCALE   = 1.05f;
+			static constexpr float TITLE_INTRO_TEXT_SECONDS  = 0.25f;   // 3D の開始の演出で、ロゴと文字が消える秒数(13 §3)
 			static constexpr float TITLE_START_FADE_SECONDS  = 0.45f;
 
 
@@ -405,6 +408,25 @@ namespace app
 
 				if (auto* image = object->GetComponent<aq::ui::UIImageComponent>()) { image->color.w = alpha; }
 			}
+
+
+			/** 画像を灰色(0 が黒、1 が白)と不透明度で塗る */
+			void SetImageGray(aq::ui::UIObject* object, const float brightness, const float alpha)
+			{
+				if (!object) { return; }
+
+				if (auto* image = object->GetComponent<aq::ui::UIImageComponent>()) { image->color = { brightness, brightness, brightness, alpha }; }
+			}
+
+
+			/** 画面を覆う地の明るさ(SetScreenCover) */
+			float s_screenCover = 0.0f;
+		}
+
+
+		void SetScreenCover(const float brightness)
+		{
+			s_screenCover = brightness;
 		}
 
 
@@ -435,6 +457,8 @@ namespace app
 			introTime_     = 0.0f;
 			readyTime_     = 0.0f;
 			startTime_     = 0.0f;
+			introTextTime_ = -1.0f;
+			white_         = 0.0f;
 			dimTarget_     = TITLE_DIM_WITHOUT_3D;
 
 			// 場面の準備ができるまでは、黒い地(Dim)にロゴだけを出す(11 §16.3)
@@ -463,6 +487,12 @@ namespace app
 
 			starting_  = true;
 			startTime_ = 0.0f;
+		}
+
+
+		void TitleScreen::BeginIntro()
+		{
+			if (introTextTime_ < 0.0f) { introTextTime_ = 0.0f; }
 		}
 
 
@@ -516,15 +546,28 @@ namespace app
 				if (startTime_ >= TITLE_START_FADE_SECONDS) { startFinished_ = true; }
 			}
 
+			// 3D の開始の演出: ロゴと文字と上下の帯を消す(13 §3)
+			float textRate = 1.0f;
+			if (introTextTime_ >= 0.0f) {
+				introTextTime_ += std::min(dt, HUD_ENTER_MAX_DT);
+				textRate = 1.0f - std::clamp(introTextTime_ / TITLE_INTRO_TEXT_SECONDS, 0.0f, 1.0f);
+				pressAlpha   *= textRate;
+				pressBgAlpha *= textRate;
+				SetImageAlpha(logo_, logoRate * textRate);
+				SetImageAlpha(logoShade_, TITLE_LOGO_SHADE_ALPHA * logoRate * textRate);
+				for (const char* const band : { "BandTop", "BandBottom" }) { SetObjectAlpha(Resolve(FindHandle(band)), textRate); }
+			}
+
 			SetImageAlpha(press_, pressAlpha);
 			if (pressAlpha > 0.0f && IsPromptFontReady()) { promptAlpha_ = std::min(1.0f, promptAlpha_ + dt / TITLE_PRESS_APPEAR_SECONDS); }
-			SetPromptsAlpha(promptAlpha_);
+			SetPromptsAlpha(promptAlpha_ * textRate);
 			SetImageAlpha(pressBg_, pressBgAlpha);
 			for (aq::ui::UIObject* object : { press_, pressBg_ }) {
 				if (!object) { continue; }
 				if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) { transform->localScale = { pressScale, pressScale }; }
 			}
-			SetImageAlpha(fade_, fade);
+			if (white_ > 0.0f) { SetImageGray(fade_, 1.0f, white_); }
+			else               { SetImageGray(fade_, 0.0f, fade); }
 		}
 
 
@@ -548,6 +591,9 @@ namespace app
 			spinner_ = Resolve(FindHandle("Spinner"));
 			text_    = Resolve(FindHandle("LoadingText"));
 			time_    = 0.0f;
+			dim_     = Resolve(FindHandle("Dim"));
+			SetImageGray(dim_, s_screenCover, 1.0f);   // 画面を替えたフレームは、この値のまま描かれる
+			aq::StartupMarkf("[md] cover: loading bright=%.2f", static_cast<double>(s_screenCover));   // 自動確認用。書式は固定(13 §5)
 
 			// すぐ読み終わるなら黒いまま通り過ぎる。文字と線は少し待ってから一緒に出す(線だけが先に出ないように)。
 			static const char* const PART_NAMES[PART_COUNT] = { "GameName", "GameNameLine", "Hint", "Spinner", "LoadingText", "LineBrass", "LineRed" };
@@ -568,7 +614,15 @@ namespace app
 		void LoadingScreen::OnUpdate(const float dt)
 		{
 			time_ += dt;
-			const float shown = EaseOut((time_ - LOADING_SHOW_DELAY) / LOADING_SHOW_SECONDS);
+
+			// 白い地のまま長引いたら黒へ変える。文字は黒い地に合わせてあるので、黒くなってから出す(13 §3)
+			if (s_screenCover > 0.0f && time_ > LOADING_DARK_DELAY) {
+				s_screenCover = std::max(0.0f, s_screenCover - dt / LOADING_DARK_SECONDS);
+				if (s_screenCover <= 0.0f) { time_ = LOADING_SHOW_DELAY; }
+			}
+			SetImageGray(dim_, s_screenCover, 1.0f);
+
+			const float shown = (s_screenCover > 0.0f) ? 0.0f : EaseOut((time_ - LOADING_SHOW_DELAY) / LOADING_SHOW_SECONDS);
 			for (aq::ui::UIObject* part : parts_) { SetObjectAlpha(part, shown); }
 
 			// リングは 1 周 1.2 秒で回す(円弧の始まりの角度をずらす)
@@ -597,6 +651,7 @@ namespace app
 		void HudScreen::OnEnter()
 		{
 			dim_         = Resolve(FindHandle("Dim"));
+			aq::StartupMarkf("[md] cover: hud bright=%.2f", static_cast<double>(s_screenCover));   // 自動確認用。書式は固定(13 §5)
 			levelText_   = Resolve(FindHandle("LevelText"));
 			hpBarFill_   = Resolve(FindHandle("HpBarFill"));
 			mpBarFill_   = Resolve(FindHandle("MpBarFill"));
@@ -849,7 +904,10 @@ namespace app
 
 		void HudScreen::LayoutStatus()
 		{
-			SetImageAlpha(dim_, 1.0f - enterTimer_.Rate(HUD_ENTER_FADE_SECONDS));
+			// 地の明るさはロード画面から引き継ぐ(開始の演出のあとは白。13 §3)
+			const float cover = 1.0f - enterTimer_.Rate(HUD_ENTER_FADE_SECONDS);
+			SetImageGray(dim_, s_screenCover, cover);
+			if (cover <= 0.0f) { s_screenCover = 0.0f; }
 			SetImageAlpha(justEdge_, justTimer_.IsPlaying(JUST_EDGE_SECONDS) ? JUST_EDGE_ALPHA * (1.0f - EaseOut(justTimer_.Rate(JUST_EDGE_SECONDS))) : 0.0f);
 
 			const float hpShift = HP_HIT_SHIFT * Shake(hpHitTimer_.Rate(HP_HIT_SECONDS), HP_HIT_CYCLES);

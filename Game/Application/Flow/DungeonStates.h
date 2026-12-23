@@ -2,6 +2,7 @@
 #include "Flow/ArtLoader.h"
 #include "Flow/DungeonFlow.h"
 #include "Flow/QuitConfirm.h"
+#include "Flow/TitleIntro.h"
 #include "Data/AttributeTable.h"
 #include "Data/DungeonData.h"
 #include "Data/EnemyTable.h"
@@ -50,6 +51,9 @@ namespace app
 			/** ready になってからの秒数(カメラの動きの時刻。11 §16.5) */
 			float cameraTime_ = 0.0f;
 
+			/** 決定してからインゲームへ移るまでの演出(13)。3D の場面があるときだけ使う */
+			TitleIntro intro_;
+
 			/** 魔女の足元と前向き(XZ の単位ベクトル。カメラの基準) */
 			aq::math::Vector3 witchFoot_    = aq::math::Vector3(0.0f, 0.0f, 0.0f);
 			aq::math::Vector3 witchForward_ = aq::math::Vector3(0.0f, 0.0f, 1.0f);
@@ -63,8 +67,14 @@ namespace app
 
 
 		private:
-			/** メインカメラへ t 秒目の位置と注視点を書く(11 §16.5。寄りながら左右にゆっくり振る) */
-			void WriteCamera(const float t);
+			/** t 秒目のカメラの置き方(11 §16.5。寄りながら左右にゆっくり振る) */
+			static TitleCamera CalcIdleCamera(const float t);
+
+			/** メインカメラへ位置と注視点を書く */
+			void WriteCamera(const TitleCamera& placement);
+
+			/** 開始の演出を進める(13)。終わったらローディングへ */
+			void UpdateIntro(DungeonFlow& flow, TitleScreen* title, const float dt);
 		};
 
 
