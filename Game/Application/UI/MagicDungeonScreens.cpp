@@ -21,9 +21,12 @@ namespace app
 		int32_t MagicIconIndex(const std::string& magicId)
 		{
 			// 並びは Tools/GenerateMagicIcons.py のアトラス(上段 左から、下段 左から)と同じ
-			static const char* const IDS[] = { "FireBall", "WindCutter", "IceLance", "Thunder", "Holy", "DarkOrb" };
+			static const char* const IDS[] = { "FireBall", "WindCutter", "IceLance", "Thunder", "Holy", "DarkOrb",
+			                                   "FlareBurst", "GaleStorm", "FrostNova", "LightningLance", "HolyCircle", "ShadowFlare",
+			                                   "Inferno", "Tempest", "AbsoluteZero", "Keraunos", "Celestia", "BlackHole" };
+			static constexpr int32_t ATTRIBUTE_ICON_COUNT = 6;   // 2・3 段階目は、専用の絵ができるまで(L2)1 段階目と同じ絵
 			for (int32_t i = 0; i < static_cast<int32_t>(sizeof(IDS) / sizeof(IDS[0])); ++i) {
-				if (magicId == IDS[i]) { return i; }
+				if (magicId == IDS[i]) { return i % ATTRIBUTE_ICON_COUNT; }
 			}
 			return -1;
 		}

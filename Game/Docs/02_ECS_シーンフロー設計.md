@@ -106,6 +106,7 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
 | `PlayerInputComponent`(md 版) | 移動ベクトル、攻撃・魔法・調べるの押下、スロット切り替え | `GameInput` から転写する。AquaDash の同名 Component とは名前空間で分ける |
 | `MoverComponent` | 速度、向き(Y 回転)、当たり半径 | プレイヤーと敵が共有する移動の状態 |
 | `PlayerStatsComponent` | レベル、今のレベルで貯めた経験値、現在 HP / MP、ステータス 6 種([01 §6](01_ゲームルール設計.md))、無敵の残り時間、物理攻撃の再使用待ち | 成長と戦闘 |
+| `MagicCastComponent` | 唱えている魔法・スロット・経過・長さ。書くのは `PlayerControlSystem` だけ([14 §3.1](14_魔法の段階設計.md)) | プレイヤー |
 | `DodgeComponent` | 回避の経過・向き・始めた位置・次までの待ち・終わり際に押した攻撃と魔法・ジャスト回避の印と MP 回復までの待ち([12](12_回避設計.md)) | プレイヤー |
 | `MagicInventoryComponent` | 所持魔法リスト(最大 6)、スロット 3 つ、選択中スロット、魔法ごとの再使用待ち | 魔法の所持と装備([01 §4](01_ゲームルール設計.md)) |
 | `NotificationComponent` | 表示待ちの通知(8 件の固定長リング。1 件は最終の文言を入れる `char[128]` と、種類 `NotificationKind`(文字だけ / 撃てなかった / 新しい魔法 / MP が回復した。11 §18.4)、新しい魔法の番号と入ったスロット。文字列 ID と引数にはしなかった) | 宝箱・レベルアップ・「無効」などの通知を System から UI へ渡す。プレイヤーのエンティティに付く(`ECS/PlayerComponents.h`) |

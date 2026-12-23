@@ -695,7 +695,7 @@ namespace app
 				fxResources_.push_back(aq::res::ResourceManager::Get().Load<aq::res::ParticleSystemData>(fx.file.c_str()));
 			};
 			for (const MagicDef& magic : magicTable->magics) {
-				for (const FxDef* fx : { &magic.fx.cast, &magic.fx.body, &magic.fx.hit, &magic.fx.area }) { preloadFx(*fx); }
+				for (const FxDef* fx : { &magic.fx.cast, &magic.fx.body, &magic.fx.hit, &magic.fx.area, &magic.fx.charge }) { preloadFx(*fx); }
 			}
 			// 敵(被弾・ガード・撃破・予備動作・攻撃。08 §4)と主人公の物理攻撃(振り)
 			for (const EnemyDef& enemy : enemyTable->enemies) {
@@ -911,7 +911,7 @@ namespace app
 					// そのスロットの魔法がある位置から始める(無ければ先頭)。
 					const int32_t current = (inventory.slots[menuSlotCursor_] >= 0)
 					                  ? rules::FindOwned(inventory, inventory.slots[menuSlotCursor_]) : -1;
-					menuOwnedCursor_ = static_cast<uint8_t>((current >= 0) ? current : 0);
+					menuOwnedCursor_ = static_cast<uint8_t>((current >= 0 && current < MAGIC_MENU_OWNED_COUNT) ? current : 0);
 					menuFocus_       = MAGIC_MENU_FOCUS_OWNED;
 				} else if (input.IsTriggered(GameAction::Attack)) {
 					const int32_t magicIndex = inventory.slots[menuSlotCursor_];
@@ -927,7 +927,7 @@ namespace app
 					return;
 				}
 			} else {
-				const int32_t count = inventory.ownedCount;
+				const int32_t count = std::min<int32_t>(inventory.ownedCount, MAGIC_MENU_OWNED_COUNT);   // 18 種ぶんのマスは L2(14)
 				if (moveX != 0 && count > 0) {
 					// 左右: 1 マス(端は、押し直しなら回り込み、長押しの繰り返しなら止まる)
 					const int32_t next = static_cast<int32_t>(menuOwnedCursor_) + moveX;

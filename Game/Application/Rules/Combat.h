@@ -43,6 +43,13 @@ namespace app
 			                   const float px, const float pz, const float targetRadius, const bool hitWhenOverlapped = true);
 
 			/**
+			 * 円が、(cx, cz) から yaw の向きへ伸びる長方形(長さ length・全幅 width)に重なるか(光線の魔法。14 §3.2)。ちょうど接していれば当たる
+			 */
+			bool IsCircleInBeam(const float cx, const float cz, const float yaw, const float length, const float width,
+			                    const float px, const float pz, const float targetRadius);
+
+
+			/**
 			 * 敵の次の攻撃を、重みの抽選で選ぶ(09 §16.3.1)。同じ攻撃は 2 回まで続き、3 回目はほかから選ぶ(1 種類しか無いときを除く)。
 			 * @param weights  攻撃ごとの重み(0 より大きい)
 			 * @param count    攻撃の数(1 以上)

@@ -25,11 +25,16 @@ namespace app
 			 * label はログ用の名前(魔法の ID・敵の ID。23 文字までコピーする)。
 			 * owner / ownerMustWindup: 持ち主が予備動作でなくなったら EffectSystem が破棄する(08 §2.3)。
 			 * followOwner: 毎フレーム、持ち主の足元(XZ)へ動かす(12 §3)
+			 * ownerMustCast: 持ち主が魔法を唱えなくなったら EffectSystem が破棄する(14 §3.1)
 			 * @return 積んだら true
 			 */
 			bool RequestFx(const FxDef& fx, const FxKind kind, const char* label, const aq::math::Vector3& position, const float yaw,
-			           const aq::ecs::EntityHandle owner = {}, const bool ownerMustWindup = false,
-			               const bool followOwner = false);
+			               const aq::ecs::EntityHandle owner = {}, const bool ownerMustWindup = false,
+			               const bool followOwner = false, const bool ownerMustCast = false);
+
+
+			/** 範囲の魔法で、パーティクルの指定が無いときの平たい箱(短い時間だけ出す)の作成を遅延コマンドで積む。size は (幅, 厚み, 奥行き) */
+			void RequestAreaBox(const aq::math::Vector3& position, const aq::math::Vector3& size, const float yaw, const aq::math::Vector4& color);
 
 
 			/**

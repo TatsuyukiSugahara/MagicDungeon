@@ -8,6 +8,9 @@ namespace app
 	namespace md
 	{
 		class DungeonFlow;
+#ifdef AQ_DEBUG_IMGUI
+		class MagicDebugPanel;
+#endif
 
 
 		/**
@@ -20,6 +23,11 @@ namespace app
 		private:
 			/** 状態機械。再生のたびに OnPlayBegin で作り直す */
 			std::unique_ptr<DungeonFlow> flow_;
+
+#ifdef AQ_DEBUG_IMGUI
+			/** アプリ専用のデバッグウィンドウ(14 §5.2)。OnInitialize で登録し、OnFinalize で外す */
+			std::unique_ptr<MagicDebugPanel> magicDebugPanel_;
+#endif
 
 
 		// ── メンバ関数 ──

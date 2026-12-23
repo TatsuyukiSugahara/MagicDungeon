@@ -53,14 +53,14 @@ namespace app
 
 
 			/** fx を読む。形に使えない項目はエラー(綴りの間違いを黙って無視しない。03 §2.1) */
-			bool ReadFx(const JsonValue& v, const MagicShape shape, const std::string& path, const std::string& prefix, MagicFx& out, std::string& error)
+			bool ReadFx(const JsonValue& v, const MagicShape shape, const bool hasCastTime, const std::string& path, const std::string& prefix, MagicFx& out, std::string& error)
 			{
 				if (!v.Contains("fx")) { return true; }
 				const JsonValue& fx = v["fx"];
 				const std::string p = prefix + "fx.";
 				if (!fx.IsObject()) { return Fail(path, prefix + "fx", "オブジェクトではありません", error); }
 
-				static const std::vector<std::string> ALL_KEYS = { "cast", "body", "hit", "area" };
+				static const std::vector<std::string> ALL_KEYS = { "cast", "body", "hit", "area", "charge" };
 				if (!CheckKeys(fx, ALL_KEYS, path, p, error)) { return false; }
 
 				const bool projectile = (shape == MagicShape::Projectile);
@@ -68,12 +68,15 @@ namespace app
 				{
 					return Fail(path, p + (fx.Contains("body") ? "body" : "hit"), "Projectile 以外では使えません", error);
 				}
-				if (projectile && fx.Contains("area")) { return Fail(path, p + "area", "Cone / Nova 以外では使えません", error); }
+				if (projectile && fx.Contains("area")) { return Fail(path, p + "area", "Cone / Nova / Beam 以外では使えません", error); }
+
+				if (fx.Contains("charge") && !hasCastTime) { return Fail(path, p + "charge", "castTime が 0 の魔法では使えません", error); }
 
 				if (fx.Contains("cast") && !ReadFxDef(fx, "cast", true,  path, p, out.cast, error)) { return false; }
 				if (fx.Contains("body") && !ReadFxDef(fx, "body", false, path, p, out.body, error)) { return false; }
 				if (fx.Contains("hit")  && !ReadFxDef(fx, "hit",  true,  path, p, out.hit,  error)) { return false; }
 				if (fx.Contains("area") && !ReadFxDef(fx, "area", true,  path, p, out.area, error)) { return false; }
+				if (fx.Contains("charge") && !ReadFxDef(fx, "charge", true, path, p, out.charge, error)) { return false; }
 				return true;
 			}
 
@@ -113,7 +116,8 @@ namespace app
 			if (!root.Contains("magics") || !root["magics"].IsArray()) { return Fail(path, "magics", "配列ではありません", error); }
 
 			static const std::vector<std::string> ALLOWED = {
-				"id", "name", "attribute", "shape", "power", "mpCost", "cooldown", "speed", "range", "radius", "angle", "fx", "mark" };
+				"id", "name", "attribute", "shape", "power", "mpCost", "cooldown", "speed", "range", "radius", "angle", "fx", "mark",
+				"level", "castTime", "width", "blast" };
 
 			const JsonValue& list = root["magics"];
 			MagicTable table;
@@ -138,7 +142,26 @@ namespace app
 				if (shape == "Projectile")    { m.shape = MagicShape::Projectile; }
 				else if (shape == "Cone")     { m.shape = MagicShape::Cone; }
 				else if (shape == "Nova")     { m.shape = MagicShape::Nova; }
-				else { return Fail(path, prefix + "shape", "Projectile / Cone / Nova ではありません('" + shape + "')", error); }
+				else if (shape == "Beam")     { m.shape = MagicShape::Beam; }
+				else { return Fail(path, prefix + "shape", "Projectile / Cone / Nova / Beam ではありません('" + shape + "')", error); }
+
+				if (v.Contains("level"))
+				{
+					float level = 0.0f;
+					if (!ReadRequiredNumber(v, "level", path, prefix, level, error)) { return false; }
+					m.level = static_cast<int32_t>(level);
+					if (level != 1.0f && level != 2.0f && level != 3.0f) { return Fail(path, prefix + "level", "1 / 2 / 3 ではありません", error); }
+				}
+				for (const MagicDef& other : table.magics)
+				{
+					// メニューは属性と段階で並べるので、同じ組み合わせは 1 つだけ(14 §3.4)
+					if (other.attribute == m.attribute && other.level == m.level) { return Fail(path, prefix + "level", "属性と段階が '" + other.id + "' と重複しています", error); }
+				}
+				if (v.Contains("castTime"))
+				{
+					if (!ReadRequiredNumber(v, "castTime", path, prefix, m.castTime, error)) { return false; }
+					if (m.castTime < 0.0f) { return Fail(path, prefix + "castTime", "0 以上の数値ではありません", error); }
+				}
 
 				if (!ReadPositive(v, "power", path, prefix, m.power, error)) { return false; }
 				if (!ReadRequiredNumber(v, "mpCost", path, prefix, m.mpCost, error)) { return false; }
@@ -152,17 +175,22 @@ namespace app
 					if (!ReadPositive(v, "speed", path, prefix, m.speed, error)) { return false; }
 					if (!ReadPositive(v, "range", path, prefix, m.range, error)) { return false; }
 					if (!ReadPositive(v, "radius", path, prefix, m.radius, error)) { return false; }
+					if (v.Contains("blast") && !ReadPositive(v, "blast", path, prefix, m.blast, error)) { return false; }
 					break;
 				case MagicShape::Cone:
 					if (!ReadPositive(v, "range", path, prefix, m.range, error)) { return false; }
 					if (!ReadPositive(v, "angle", path, prefix, m.angle, error)) { return false; }
+					break;
+				case MagicShape::Beam:
+					if (!ReadPositive(v, "range", path, prefix, m.range, error)) { return false; }
+					if (!ReadPositive(v, "width", path, prefix, m.width, error)) { return false; }
 					break;
 				case MagicShape::Nova:
 					if (!ReadPositive(v, "range", path, prefix, m.range, error)) { return false; }
 					break;
 				}
 
-				if (!ReadFx(v, m.shape, path, prefix, m.fx, error)) { return false; }
+				if (!ReadFx(v, m.shape, m.castTime > 0.0f, path, prefix, m.fx, error)) { return false; }
 				if (!ReadMark(v, m.shape, path, prefix, m.mark, error)) { return false; }
 
 				table.magics.push_back(m);

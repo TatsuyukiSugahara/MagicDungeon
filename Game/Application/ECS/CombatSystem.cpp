@@ -7,6 +7,7 @@
 #include "ECS/PlayerComponents.h"
 #include "Rules/Attribute.h"
 #include "Rules/Combat.h"
+#include "Rules/GridCollision.h"
 #include "Rules/Dodge.h"
 #include "Rules/Growth.h"
 #include <algorithm>
@@ -169,6 +170,13 @@ namespace app
 				}
 
 
+				/** 光線の壁越しの判定で、始点を光線の先端から離す距離 [m](先端は壁の面の上) */
+				static constexpr float BEAM_END_GAP = 0.05f;
+
+				/** 爆発の範囲を示す板の高さと厚み [m] */
+				static constexpr float BLAST_BOX_HEIGHT = 0.06f;
+
+
 				/** ログの by= に出す魔法 ID(表に無ければ "?") */
 				const char* GetMagicId(const MagicTable* magicTable, const int32_t magicIndex)
 				{
@@ -235,6 +243,7 @@ namespace app
 				// 倒れた印を立てた敵は、このあとの処理(弾・同じフレームの別の攻撃)でも当たらないので、撃破と経験値は 1 回だけ。
 				// ダメージが通ったらヒットストップを指示する(06 §5)。byProjectile なら撃ったプレイヤーは遠いので止めない。
 				const aq::ecs::EntityHandle playerHandle = session->playerHandle;
+				const rules::GridMap        grid         = GetBlockingGridMap(*session);   // 魔法を壁越しに当てない(14 §3.2)
 				auto applyHit = [&](EnemyTarget& target, const int32_t damage, const Attribute attackAttribute, const char* by,
 				                    float awayX, float awayZ, const bool byProjectile)
 				{
@@ -318,7 +327,7 @@ namespace app
 				// 1. プレイヤーの AttackIntent(物理の扇・魔法の Cone の扇・Nova の円)× 敵の円。
 				//    同じ 1 回の攻撃(通し番号)は同じ敵に 1 回だけ当たる。
 				//    倒れた敵(印のあるもの)は、このあとの処理でも次のフレーム以降も当たらない(02 §3.3)。
-				if (playerIntent->shape == AttackShape::Fan || playerIntent->shape == AttackShape::Circle) {
+				if (playerIntent->shape != AttackShape::None) {
 					const AttackIntentComponent& intent  = *playerIntent;
 					const bool                   isMagic = intent.magicIndex >= 0;
 					const char*                  by      = isMagic ? GetMagicId(magicTable, intent.magicIndex) : HIT_BY_MELEE;
@@ -331,10 +340,32 @@ namespace app
 						const float x      = target.transform->position.x;
 						const float z      = target.transform->position.z;
 						const float radius = target.mover->radius;
-						const bool  hit    = (intent.shape == AttackShape::Fan)
-						                   ? rules::IsCircleInFan(intent.centerX, intent.centerZ, intent.yaw, intent.radius, intent.angleDeg, x, z, radius)
-						                   : rules::IsCircleOverlap(intent.centerX, intent.centerZ, intent.radius, x, z, radius);
-						if (!hit) { continue; }
+						bool        hit    = false;
+						float       fromX  = intent.centerX;   // 壁越しかどうかを調べる始点
+						float       fromZ  = intent.centerZ;
+						switch (intent.shape) {
+						case AttackShape::Fan:
+							hit = rules::IsCircleInFan(intent.centerX, intent.centerZ, intent.yaw, intent.radius, intent.angleDeg, x, z, radius);
+							break;
+						case AttackShape::Circle:
+							hit = rules::IsCircleOverlap(intent.centerX, intent.centerZ, intent.radius, x, z, radius);
+							break;
+						case AttackShape::Beam:
+							{
+								hit = rules::IsCircleInBeam(intent.centerX, intent.centerZ, intent.yaw, intent.radius, intent.width, x, z, radius);
+
+								// 光線は、軸の上で敵に一番近い点から調べる(壁の面の上に来ないよう、少し手前で止める)
+								const float dirX    = std::sin(intent.yaw);
+								const float dirZ    = std::cos(intent.yaw);
+								const float forward = std::clamp((x - fromX) * dirX + (z - fromZ) * dirZ, 0.0f, std::max(0.0f, intent.radius - BEAM_END_GAP));
+								fromX += dirX * forward;
+								fromZ += dirZ * forward;
+							}
+							break;
+						default:
+							break;
+						}
+						if (!hit || (isMagic && !rules::IsLineClear(grid, fromX, fromZ, x, z))) { continue; }
 
 						enemy.lastHitPlayerSerial = intent.serial;
 
@@ -354,11 +385,49 @@ namespace app
 				}
 				playerIntent->shape = AttackShape::None;
 
+				// 爆発(14 §3.2)。消えた弾の印を下ろし、円の中の敵に 1 回ずつ当てる。
+				auto applyBlast = [&](ProjectileComponent& projectile, const aq::math::Vector3& center)
+				{
+					projectile.blastPending = false;
+
+					int32_t hits = 0;
+					for (EnemyTarget& target : targets) {
+						if (target.enemy->state == EnemyState::Defeated) { continue; }
+
+						const float x = target.transform->position.x;
+						const float z = target.transform->position.z;
+						if (!rules::IsCircleOverlap(center.x, center.z, projectile.blast, x, z, target.mover->radius)) { continue; }
+						if (!rules::IsLineClear(grid, center.x, center.z, x, z)) { continue; }
+
+						// 押される向きは中心から外へ。重なっていれば弾の進む向き。
+						float awayX = x - center.x;
+						float awayZ = z - center.z;
+						if (awayX * awayX + awayZ * awayZ <= 1.0e-8f) {
+							awayX = projectile.velocityX;
+							awayZ = projectile.velocityZ;
+						}
+						++hits;
+						applyHit(target, rules::CalcMagicDamage(projectile.power, projectile.magicStat, target.def->defense), projectile.attribute,
+						         GetMagicId(magicTable, projectile.magicIndex), awayX, awayZ, true);
+					}
+
+					// 範囲が分かるよう、属性色の板を出す(専用の絵は L4)
+					RequestAreaBox(aq::math::Vector3(center.x, BLAST_BOX_HEIGHT, center.z),
+					               aq::math::Vector3(projectile.blast * 2.0f, BLAST_BOX_HEIGHT, projectile.blast * 2.0f), 0.0f,
+					               GetAttributeColor(&attributeTable, projectile.attribute));
+
+					// 自動確認用。書式は固定(14 §6.0)。
+					aq::StartupMarkf("[md] blast: magic=%s cause=%s pos=(%.2f,%.2f) hits=%d", GetMagicId(magicTable, projectile.magicIndex),
+					                 projectile.blastCause, static_cast<double>(center.x), static_cast<double>(center.z), hits);
+				};
+
 				// 2. 消えていない弾 × 敵の円。弾は最初に当たった敵 1 体(重なった中で一番近い敵)で消える。
 				//    消えた印を立てるので、同じ弾が 2 回当たることはない。消えた弾(ProjectileSystem が壁で消したもの)は無視する。
 				aq::ecs::Foreach<ProjectileComponent, aq::ecs::TransformComponent>(
 					[&](const aq::ecs::Entity& entity, ProjectileComponent* projectile, aq::ecs::TransformComponent* transform)
 					{
+						// 壁・射程切れで消えたばかりの、爆発する弾(ProjectileSystem が印を立てる)。
+						if (projectile->blastPending) { applyBlast(*projectile, transform->position); }
 						if (projectile->consumed) { return; }
 
 						const float  px      = transform->position.x;
@@ -384,6 +453,13 @@ namespace app
 						projectile->consumed = true;
 						context.RequestDestroyEntity(entity.GetHandle());
 						RequestProjectileHitFx(magicTable, projectile->magicIndex, transform->position);
+
+						// 爆発する弾は、直撃のダメージを出さず、爆発に置き換える(二重に当てない)。
+						if (projectile->blast > 0.0f) {
+							projectile->blastCause = "Enemy";
+							applyBlast(*projectile, transform->position);
+							return;
+						}
 
 						const int32_t damage = rules::CalcMagicDamage(projectile->power, projectile->magicStat, nearest->def->defense);
 						applyHit(*nearest, damage, projectile->attribute, GetMagicId(magicTable, projectile->magicIndex),

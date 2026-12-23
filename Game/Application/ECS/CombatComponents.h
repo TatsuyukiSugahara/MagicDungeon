@@ -167,6 +167,7 @@ namespace app
 				None,     // 今フレームは攻撃しない
 				Fan,      // 扇(中心・向き・半径・角度)
 				Circle,   // 円(中心・半径)
+				Beam,     // 長方形(中心から向きへ radius の長さ・width の全幅。14)
 			};
 
 
@@ -215,6 +216,9 @@ namespace app
 				 * 魔法(magicIndex が 0 以上)のときは魔力(PlayerStats.magic)
 				 */
 				float attack = 0.0f;
+
+				/** 全幅 [m]。Beam だけ */
+				float width = 0.0f;
 
 				/** 魔法の攻撃なら MagicTable の添字、物理(殴り・敵の攻撃)なら -1 */
 				int32_t magicIndex = -1;

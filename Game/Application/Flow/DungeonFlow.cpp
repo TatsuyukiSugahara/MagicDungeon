@@ -1133,6 +1133,7 @@ namespace app
 					ecs::AttackIntentComponent,
 					ecs::MagicInventoryComponent,
 					ecs::DodgeComponent,
+					ecs::MagicCastComponent,
 					ecs::InteractComponent>();
 
 				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();

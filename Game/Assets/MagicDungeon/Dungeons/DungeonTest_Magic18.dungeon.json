@@ -1,0 +1,31 @@
+{
+    "name": "魔法 18 種の評価用",
+    "tileSize": 2.0,
+    "wallHeight": 5.0,
+    "map": [
+        "######################",
+        "#..............#.....#",
+        "#..............#.....#",
+        "#..............#.....#",
+        "#S.............#.....#",
+        "#..............#.....#",
+        "#....................#",
+        "#.....a.............G#",
+        "######################"
+    ],
+    "rooms": [
+        { "id": "R1", "rect": [1, 1, 20, 7] }
+    ],
+    "doors": [],
+    "chests": [
+        { "id": "a", "magic": "FireBall" }
+    ],
+    "startMagics": ["FlareBurst", "LightningLance", "Inferno", "FireBall", "WindCutter", "IceLance", "Thunder", "Holy", "DarkOrb", "GaleStorm", "FrostNova", "HolyCircle", "ShadowFlare", "Tempest", "AbsoluteZero", "Keraunos", "Celestia", "BlackHole"],
+    "enemies": [
+        { "type": "Slime", "pos": [6, 4], "room": "R1" },
+        { "type": "Slime", "pos": [7, 4], "room": "R1" },
+        { "type": "Slime", "pos": [7, 3], "room": "R1" },
+        { "type": "Slime", "pos": [13, 4], "room": "R1" },
+        { "type": "Slime", "pos": [16, 4], "room": "R1" }
+    ]
+}

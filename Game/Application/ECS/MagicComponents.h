@@ -37,7 +37,8 @@ namespace app
 				Cast,         // 魔法: 撃った瞬間(手元)
 				Body,         // 魔法: 弾に付いて飛ぶ
 				Hit,          // 魔法: 弾が消えた位置
-				Area,         // 魔法: Cone / Nova の発動
+				Area,         // 魔法: Cone / Nova / Beam の発動
+				Charge,       // 魔法: 唱えている間(ownerMustCast。14)
 				EnemyHit,     // 敵: 被弾
 				EnemyGuard,   // 敵: 無効(防がれた)
 				EnemyDefeat,  // 敵: 撃破
@@ -108,6 +109,15 @@ namespace app
 				/** 残りの射程 [m] */
 				float remainingRange = 0.0f;
 
+				/** 爆発の半径 [m]。0 なら爆発しない(当たった 1 体だけ) */
+				float blast = 0.0f;
+
+				/** 消えて、これから爆発する。ProjectileSystem(壁・射程切れ)か CombatSystem(敵)が立て、同じフレームの CombatSystem が下ろす(14 §3.2) */
+				bool blastPending = false;
+
+				/** 爆発のきっかけ(ログ用) */
+				const char* blastCause = "";
+
 				/** body のパーティクルの粒子が初めて 1 以上になったときのログを出したか(07 §5.1) */
 				bool fxAliveLogged = false;
 
@@ -154,6 +164,9 @@ namespace app
 
 				/** true なら、持ち主が無効になる・予備動作(EnemyState::Windup)でなくなったときに EffectSystem が破棄する(08 §2.3) */
 				bool ownerMustWindup = false;
+
+				/** true なら、持ち主が魔法を唱えなくなったとき(放った・やめた)に EffectSystem が破棄する(14 §3.1) */
+				bool ownerMustCast = false;
 
 				/** true なら、EffectSystem が毎フレーム持ち主の足元(XZ)へ動かす(12 §3) */
 				bool followOwner = false;

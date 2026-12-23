@@ -10,6 +10,9 @@
     <Filter Include="Flow">
       <UniqueIdentifier>{e39ecd30-5990-473a-9b16-1691c0fd1ba2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Debug">
+      <UniqueIdentifier>{5f2a7c14-3d8e-4b6a-9e47-c1b0d2a86f35}</UniqueIdentifier>
+    </Filter>
     <Filter Include="UI">
       <UniqueIdentifier>{f1f5c0a6-a6f6-4b7f-9e0b-50035f3dabdf}</UniqueIdentifier>
     </Filter>
@@ -42,6 +45,9 @@
     </ClCompile>
     <ClCompile Include="Application\Flow\TitleIntro.cpp">
       <Filter>Flow</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\Debug\MagicDebugPanel.cpp">
+      <Filter>Debug</Filter>
     </ClCompile>
     <ClCompile Include="Application\UI\ButtonPrompt.cpp">
       <Filter>UI</Filter>
@@ -171,6 +177,9 @@
     </ClInclude>
     <ClInclude Include="Application\Flow\TitleIntro.h">
       <Filter>Flow</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Debug\MagicDebugPanel.h">
+      <Filter>Debug</Filter>
     </ClInclude>
     <ClInclude Include="Application\UI\ButtonPrompt.h">
       <Filter>UI</Filter>

@@ -17,16 +17,18 @@ namespace app
 			Projectile,   // 向いている方向へ弾が直進し、最初に当たった敵 1 体で消える。壁でも消える
 			Cone,         // 前方の扇形に一瞬だけ判定を出す
 			Nova,         // 自分を中心とした円に一瞬だけ判定を出す
+			Beam,         // 前へ伸びる長方形に一瞬だけ判定を出す。壁で止まり、敵は貫く(14 §3.2)
 		};
 
 
-		/** 魔法のエフェクトの割り当て(03 §2.1)。cast は全形、body / hit は Projectile、area は Cone / Nova */
+		/** 魔法のエフェクトの割り当て(03 §2.1)。cast は全形、body / hit は Projectile、area は Cone / Nova / Beam、charge は詠唱のある魔法 */
 		struct MagicFx
 		{
 			FxDef cast;
 			FxDef body;
 			FxDef hit;
 			FxDef area;
+			FxDef charge;   // 唱えている間、足元に出す(14)
 		};
 
 
@@ -44,7 +46,7 @@ namespace app
 
 		/**
 		 * 魔法 1 種類の定義(03 §2)。ECS・UI・描画に依存しない。
-		 * 使わない項目は 0 のまま(Projectile は speed / range / radius、Cone は range / angle、Nova は range だけ使う)。
+		 * 使わない項目は 0 のまま(Projectile は speed / range / radius、Cone は range / angle、Nova は range、Beam は range / width だけ使う)。
 		 */
 		struct MagicDef
 		{
@@ -52,13 +54,17 @@ namespace app
 			std::string name;
 			std::string attribute;   // Fire / Wind / Ice / Thunder / Light / Dark(None は不可)
 			MagicShape  shape = MagicShape::Projectile;
+			int32_t level = 1;       // 段階(1〜3。3 が極大魔法。14)
+			float castTime = 0.0f;   // 唱え始めてから放つまで [秒]。0 なら押した瞬間に出る(14 §3.1)
 			float power = 0.0f;
 			float mpCost = 0.0f;
 			float cooldown = 0.0f;
 			float speed = 0.0f;      // Projectile: m/秒
-			float range = 0.0f;      // Projectile: 射程 / Cone: 扇の半径 / Nova: 円の半径 [m]
+			float range = 0.0f;      // Projectile: 射程 / Cone: 扇の半径 / Nova: 円の半径 / Beam: 長さ [m]
 			float radius = 0.0f;     // Projectile: 弾の当たり半径 [m]
 			float angle = 0.0f;      // Cone: 扇の全幅 [度]
+			float width = 0.0f;      // Beam: 全幅 [m]
+			float blast = 0.0f;      // Projectile: 爆発の半径 [m]。0 なら爆発せず、当たった 1 体だけ(14 §3.2)
 			MagicFx fx;              // エフェクト(省略可。03 §2.1)
 			MagicMark mark;          // 壁に残す痕(省略可。03 §2.2)
 		};
@@ -71,6 +77,15 @@ namespace app
 		struct MagicTable
 		{
 			std::vector<MagicDef> magics;
+
+			/** 属性と段階で引いて添字を返す(並び順に頼らない。14 §3.4)。無ければ -1 */
+			int32_t FindByAttributeLevel(const std::string& attribute, const int32_t level) const
+			{
+				for (uint32_t i = 0; i < static_cast<uint32_t>(magics.size()); ++i) {
+					if (magics[i].level == level && magics[i].attribute == attribute) { return static_cast<int32_t>(i); }
+				}
+				return -1;
+			}
 
 			/** id で引いて添字を返す。無ければ -1 */
 			int32_t IndexOf(const std::string& id) const

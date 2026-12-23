@@ -62,32 +62,7 @@ namespace app
 					if (magicIndex < 0 || magicIndex >= static_cast<int32_t>(magicTable.magics.size())) { return true; }
 					const MagicDef& def = magicTable.magics[static_cast<uint32_t>(magicIndex)];
 
-					const rules::AcquireOutcome outcome = rules::AcquireMagic(inventory, magicIndex);
-
-					// 新しい魔法は HUD の獲得の演出で出す(文言も HUD が持つ。11 §18.4)。持っていた魔法は通知欄に出す。
-					char             text[NOTIFICATION_TEXT_SIZE];
-					NotificationKind kind = NotificationKind::None;
-					text[0] = '\0';
-					switch (outcome.result) {
-					case rules::AcquireResult::SlotAssigned:
-					case rules::AcquireResult::ListOnly:
-						std::snprintf(text, sizeof(text), "%s", def.name.c_str());
-						kind = NotificationKind::MagicAcquired;
-						break;
-					case rules::AcquireResult::AlreadyOwned:
-						stats.mp           = stats.maxMp;
-						stats.mpRegenCarry = 0.0f;
-						std::snprintf(text, sizeof(text), "%s の力で MP が回復した", def.name.c_str());
-						kind = NotificationKind::MpRestored;
-						break;
-					default:
-						break;
-					}
-					if (notification != nullptr && text[0] != '\0') {
-						if (!notification->Push(text, kind, magicIndex, outcome.slot)) {
-							aq::StartupMark("[md] notification: ring is full");
-						}
-					}
+					const rules::AcquireOutcome outcome = GiveMagic(magicTable, magicIndex, inventory, stats, notification);
 
 					// 自動確認用。書式は固定(05)。slot は人間向けの番号で、スロットに入らなかったときは 0。
 					const int32_t slotNumber = (outcome.result == rules::AcquireResult::SlotAssigned) ? outcome.slot + 1 : 0;
@@ -111,6 +86,41 @@ namespace app
 					input.SetTriggerResistance(aq::hid::PadAxis::LTrigger, TRIGGER_RESIST_START_POS, strength);
 					input.SetTriggerResistance(aq::hid::PadAxis::RTrigger, TRIGGER_RESIST_START_POS, strength);
 				}
+			}
+
+
+			rules::AcquireOutcome GiveMagic(const MagicTable& magicTable, const int32_t magicIndex, rules::MagicInventory& inventory,
+			                                PlayerStatsComponent& stats, NotificationComponent* notification)
+			{
+				const MagicDef& def = magicTable.magics[static_cast<uint32_t>(magicIndex)];
+
+				const rules::AcquireOutcome outcome = rules::AcquireMagic(inventory, magicIndex);
+
+				// 新しい魔法は HUD の獲得の演出で出す(文言も HUD が持つ。11 §18.4)。持っていた魔法は通知欄に出す。
+				char             text[NOTIFICATION_TEXT_SIZE];
+				NotificationKind kind = NotificationKind::None;
+				text[0] = '\0';
+				switch (outcome.result) {
+				case rules::AcquireResult::SlotAssigned:
+				case rules::AcquireResult::ListOnly:
+					std::snprintf(text, sizeof(text), "%s", def.name.c_str());
+					kind = NotificationKind::MagicAcquired;
+					break;
+				case rules::AcquireResult::AlreadyOwned:
+					stats.mp           = stats.maxMp;
+					stats.mpRegenCarry = 0.0f;
+					std::snprintf(text, sizeof(text), "%s の力で MP が回復した", def.name.c_str());
+					kind = NotificationKind::MpRestored;
+					break;
+				default:
+					break;
+				}
+				if (notification != nullptr && text[0] != '\0') {
+					if (!notification->Push(text, kind, magicIndex, outcome.slot)) {
+						aq::StartupMark("[md] notification: ring is full");
+					}
+				}
+				return outcome;
 			}
 
 
@@ -188,6 +198,7 @@ namespace app
 				auto*       magicInventory = context.GetComponent<MagicInventoryComponent>(playerHandle);
 				auto*       interact       = context.GetComponent<InteractComponent>(playerHandle);
 				const auto* dodge          = context.GetComponent<DodgeComponent>(playerHandle);
+				const auto* cast           = context.GetComponent<MagicCastComponent>(playerHandle);
 				if (playerInput == nullptr || transform == nullptr || stats == nullptr || magicInventory == nullptr || interact == nullptr) { return; }
 
 				// 一時停止・結果が出た後(10 §2.2-1): 数えず、離すまで待つ。抵抗も解除する(止まる前に早期 return しない)。
@@ -208,8 +219,8 @@ namespace app
 					interact->waitRelease   = false;
 				}
 
-				// 回避の間は、宝箱も階段も受け付けない(12 §2.2)。押し続けていれば、終わってから数え直す。
-				if (dodge != nullptr && dodge->IsActive()) {
+				// 回避の間と、魔法を唱えている間は、宝箱も階段も受け付けない(12 §2.2・14 §3.1)。押し続けていれば、終わってから数え直す。
+				if ((dodge != nullptr && dodge->IsActive()) || (cast != nullptr && cast->IsCasting())) {
 					interact->chestHoldTime = 0.0f;
 					ApplyTriggerResistance(*interact, false);
 					return;

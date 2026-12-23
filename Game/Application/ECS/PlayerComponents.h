@@ -142,6 +142,37 @@ namespace app
 
 
 			/**
+			 * 唱えている魔法(14 §3.1)。**書くのは PlayerControlSystem だけ**。
+			 * 唱え始めた魔法はここで固定し、途中でスロットを変えても変わらない。MP と再使用待ちは放つときに動く
+			 */
+			class MagicCastComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::MagicCastComponent);
+
+			public:
+				/** 唱えている魔法(MagicTable の添字)。-1 なら唱えていない */
+				int32_t magicIndex = -1;
+
+				/** 唱え始めたときのスロット(ログ用) */
+				int32_t slot = -1;
+
+				/** 唱え始めてからの時間と、放つまでの長さ [秒] */
+				float elapsed  = 0.0f;
+				float duration = 0.0f;
+
+
+			public:
+				bool IsCasting() const { return magicIndex >= 0; }
+
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/**
 			 * プレイヤーの印と、プレイヤーだけが使う前回値(ログとアニメの切り替え用)。
 			 * 敵と共有する MoverComponent にプレイヤー専用の値を入れないために分ける。
 			 */

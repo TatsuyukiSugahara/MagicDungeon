@@ -27,6 +27,9 @@ namespace app
 				/** 壁の中から始まった弾のとき、当たった面を探すために戻る距離 [m](弾を出す位置は主人公の 0.6m 前) */
 				static constexpr float WALL_TRACE_BACK = 0.7f;
 
+				/** 爆発の中心を壁の面から離す距離 [m](面の上だと、壁の中のマスと判定される) */
+				static constexpr float BLAST_WALL_GAP = 0.05f;
+
 
 				/** 弾が当たった壁の面を探す。壁の手前にいればそこから、壁の中にいれば来た方へ戻った所から、進む向きへ線を飛ばす */
 				rules::GridRayHit FindHitWall(const rules::GridMap& grid, const ProjectileComponent& projectile, const float x, const float z)
@@ -92,12 +95,29 @@ namespace app
 						projectile->consumed       = true;
 						context.RequestDestroyEntity(entity.GetHandle());
 						RequestProjectileHitFx(session->magicTable.get(), projectile->magicIndex, transform->position);
+						const rules::GridRayHit wall = hitWall ? FindHitWall(grid, *projectile, transform->position.x, transform->position.z) : rules::GridRayHit();
 
 						// 当たった壁に痕を残す(07 §11)。射程切れでは残さない。
 						const int32_t magicIndex = projectile->magicIndex;
 						if (hitWall && session->magicTable && magicIndex >= 0 && magicIndex < static_cast<int32_t>(session->magicTable->magics.size())) {
 							RequestWallMark(session->magicTable->magics[static_cast<uint32_t>(magicIndex)],
-							                FindHitWall(grid, *projectile, transform->position.x, transform->position.z), transform->position.y, 0.0f);
+							                wall, transform->position.y, 0.0f);
+						}
+
+						// 爆発する弾(14 §3.2)。ダメージは同じフレームの CombatSystem が決める。中心が壁の中なら、壁の手前へ戻す。
+						if (projectile->blast > 0.0f) {
+							projectile->blastPending = true;
+							projectile->blastCause   = hitWall ? "Wall" : "Range";
+							if (IsInBlockedTile(grid, transform->position.x, transform->position.z)) {
+								const auto* player = context.IsValid(session->playerHandle) ? context.GetComponent<aq::ecs::TransformComponent>(session->playerHandle) : nullptr;
+								if (wall.hit) {
+									transform->position.x = wall.x + wall.normalX * BLAST_WALL_GAP;
+									transform->position.z = wall.z + wall.normalZ * BLAST_WALL_GAP;
+								} else if (player != nullptr) {
+									transform->position.x = player->position.x;
+									transform->position.z = player->position.z;
+								}
+							}
 						}
 					});
 			}

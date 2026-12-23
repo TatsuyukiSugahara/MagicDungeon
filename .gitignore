@@ -5,6 +5,7 @@
 # Visual Studio ビルド成果物
 x64/
 Debug/
+!Game/Application/Debug/
 Release/
 *.obj
 # ゲームのアセットの OBJ(Wavefront。GenerateDungeonArt.py の生成物)はビルド成果物ではないので入れる

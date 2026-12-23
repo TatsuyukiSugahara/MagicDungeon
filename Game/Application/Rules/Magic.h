@@ -8,8 +8,8 @@ namespace app
 	{
 		namespace rules
 		{
-			/** 所持できる魔法の最大数(01 §4.3。魔法は 6 種類) */
-			static constexpr int32_t MAGIC_OWNED_MAX = 6;
+			/** 所持できる魔法の最大数(6 属性 × 3 段階。14) */
+			static constexpr int32_t MAGIC_OWNED_MAX = 18;
 
 			/** スロットの数(01 §4.1) */
 			static constexpr int32_t MAGIC_SLOT_COUNT = 3;
@@ -23,7 +23,7 @@ namespace app
 			struct MagicInventory
 			{
 				/** 所持魔法リスト。入手順。先頭 ownedCount 個が有効。同じ魔法は 1 つまで(U-02) */
-				int8_t  owned[MAGIC_OWNED_MAX] = { -1, -1, -1, -1, -1, -1 };
+				int8_t  owned[MAGIC_OWNED_MAX];
 				uint8_t ownedCount = 0;
 
 				/** スロット。所持魔法の添字か、空(-1)。同じ魔法を 2 つのスロットに入れない */
@@ -34,7 +34,13 @@ namespace app
 
 				/** 魔法ごとの再使用待ちの残り [秒]。owned と同じ並び(owned[i] の魔法の残りが cooldown[i])。
 				    スロットを移しても魔法についていく(01 §4.3) */
-				float cooldown[MAGIC_OWNED_MAX] = { 0, 0, 0, 0, 0, 0 };
+				float cooldown[MAGIC_OWNED_MAX] = {};
+
+
+				MagicInventory()
+				{
+					for (int8_t& magic : owned) { magic = -1; }
+				}
 			};
 
 
@@ -61,7 +67,7 @@ namespace app
 			 * - 持っていない → 所持魔法リストの末尾に足す。いちばん番号の小さい空きスロットがあればそこへ入れる(SlotAssigned)。
 			 *   空きが無ければ ListOnly(スロットは変えない)。
 			 * - 選択中スロットは変えない。ただし、**すべてのスロットが空の状態で**最初に入ったときは、入ったスロットを選択中にする。
-			 * - 所持が MAGIC_OWNED_MAX に達していて新しい魔法を足せないときは、何も変えず ListOnly を返す(MagicTable が 6 種なので通常は起きない)。
+			 * - 所持が MAGIC_OWNED_MAX に達していて新しい魔法を足せないときは、何も変えず ListOnly を返す(MagicTable が 18 種なので通常は起きない)。
 			 * @param magicIndex MagicTable の添字(0 以上)
 			 */
 			AcquireOutcome AcquireMagic(MagicInventory& inventory, const int32_t magicIndex);

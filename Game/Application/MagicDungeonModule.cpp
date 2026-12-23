@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "MagicDungeonModule.h"
+#include "Core/DebugUI.h"
+#include "Debug/MagicDebugPanel.h"
 #include "ECS/ChestLidSystem.h"
 #include "ECS/CombatSystem.h"
 #include "ECS/DoorSystem.h"
@@ -82,6 +84,13 @@ namespace app
 			// グループのビットにデバッグ表示用の名前を付ける(06 §1)
 			group::RegisterGroupNames();
 
+#ifdef AQ_DEBUG_IMGUI
+			if (aq::DebugUI::IsAvailable()) {
+				magicDebugPanel_ = std::make_unique<MagicDebugPanel>();
+				aq::DebugUI::Get().Register(magicDebugPanel_.get());
+			}
+#endif
+
 			// 画面のフォントと背景テクスチャの先読み。未ロードの間はテキストが描画されないので、早く始めておく。
 			// 状態機械の生成と開始は OnPlayBegin。
 			aq::res::ResourceManager::Get().Load<aq::res::GPUResource>(WHITE_TEXTURE_PATH);
@@ -147,6 +156,12 @@ namespace app
 
 		void MagicDungeonModule::OnFinalize()
 		{
+#ifdef AQ_DEBUG_IMGUI
+			if (magicDebugPanel_) {
+				if (aq::DebugUI::IsAvailable()) { aq::DebugUI::Get().Unregister(magicDebugPanel_.get()); }
+				magicDebugPanel_.reset();
+			}
+#endif
 			if (flow_) {
 				flow_->Finalize();
 				flow_.reset();

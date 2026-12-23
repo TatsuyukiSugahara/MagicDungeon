@@ -98,6 +98,13 @@ namespace app
 
 
 			/**
+			 * 2 点の間に通れないマスが無いか(魔法を壁越しに当てない。14 §3.2)。始点が通れないマスの中なら false。
+			 * 状態を持たない純粋な関数。
+			 */
+			bool IsLineClear(const GridMap& grid, const float fromX, const float fromZ, const float toX, const float toZ);
+
+
+			/**
 			 * 2 つの円を離す量(押し合い。01 §2.3)
 			 */
 			struct PairSeparation

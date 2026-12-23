@@ -6,6 +6,7 @@
 #include "ECS/DungeonSessionComponent.h"
 #include "ECS/MagicComponents.h"
 #include "ECS/MagicFxHelper.h"
+#include "ECS/PlayerComponents.h"
 #include <algorithm>
 #include <vector>
 
@@ -35,10 +36,10 @@ namespace app
 				}
 
 
-				/** 予備動作の間だけ出す演出で、その持ち主が止まっているか */
+				/** 予備動作・詠唱の間だけ出す演出で、その持ち主が止まっているか */
 				bool IsWaitingOwner(const EffectComponent& effect)
 				{
-					return effect.ownerMustWindup && aq::ecs::EntityContext::Get().IsFrozen(effect.owner);
+					return (effect.ownerMustWindup || effect.ownerMustCast) && aq::ecs::EntityContext::Get().IsFrozen(effect.owner);
 				}
 
 
@@ -106,6 +107,16 @@ namespace app
 							if (effect->ownerMustWindup) {
 								const auto* enemy = context.IsValid(effect->owner) ? context.GetComponent<EnemyComponent>(effect->owner) : nullptr;
 								if (enemy == nullptr || enemy->state != EnemyState::Windup) {
+									effect->destroyRequested = true;
+									context.RequestDestroyEntity(entity.GetHandle());
+									return;
+								}
+							}
+
+							// 詠唱の間だけ出す演出(14 §3.1): 放った・やめたら破棄する。
+							if (effect->ownerMustCast) {
+								const auto* cast = context.IsValid(effect->owner) ? context.GetComponent<MagicCastComponent>(effect->owner) : nullptr;
+								if (cast == nullptr || !cast->IsCasting()) {
 									effect->destroyRequested = true;
 									context.RequestDestroyEntity(entity.GetHandle());
 									return;

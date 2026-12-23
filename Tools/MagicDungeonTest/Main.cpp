@@ -745,32 +745,32 @@ static void TestAcquireMagicSlots()
 		CHECK(inv.cooldown[2] == 0.0f);
 		CHECK(inv.cooldown[0] == 1.5f && inv.cooldown[1] == 1.5f);   // ほかの魔法の分は変わらない
 	}
-	// 6 種を全部取ると ownedCount = 6。7 つ目は足されない
+	// 18 種を全部取ると ownedCount = 18。19 個目は足されない
 	{
 		rules::MagicInventory inv;
-		for (int32_t m = 0; m < 6; ++m)
+		for (int32_t m = 0; m < rules::MAGIC_OWNED_MAX; ++m)
 		{
 			const rules::AcquireOutcome o = rules::AcquireMagic(inv, m);
 			CHECK(o.result == (m < 3 ? AcquireResult::SlotAssigned : AcquireResult::ListOnly));
 		}
-		CHECK(inv.ownedCount == 6);
-		for (int32_t m = 0; m < 6; ++m) { CHECK(inv.owned[m] == m); }
+		CHECK(inv.ownedCount == rules::MAGIC_OWNED_MAX);
+		for (int32_t m = 0; m < rules::MAGIC_OWNED_MAX; ++m) { CHECK(inv.owned[m] == m); }
 		CHECK(inv.slots[0] == 0 && inv.slots[1] == 1 && inv.slots[2] == 2 && inv.selectedSlot == 0);
 
 		const rules::MagicInventory before = inv;
-		const rules::AcquireOutcome o = rules::AcquireMagic(inv, 6);
+		const rules::AcquireOutcome o = rules::AcquireMagic(inv, rules::MAGIC_OWNED_MAX);
 		CHECK(o.result == AcquireResult::ListOnly && o.slot == -1);
 		CHECK(SameInv(inv, before));
-		CHECK(rules::FindOwned(inv, 6) == -1);
+		CHECK(rules::FindOwned(inv, rules::MAGIC_OWNED_MAX) == -1);
 		CHECK(rules::AcquireMagic(inv, 5).result == AcquireResult::AlreadyOwned);
 	}
 	// 所持が上限で空きスロットがあっても足さない(通常は起きないが安全側)
 	{
 		rules::MagicInventory inv;
-		for (int32_t m = 0; m < 6; ++m) { inv.owned[m] = m; }
-		inv.ownedCount = 6;
+		for (int32_t m = 0; m < rules::MAGIC_OWNED_MAX; ++m) { inv.owned[m] = m; }
+		inv.ownedCount = static_cast<uint8_t>(rules::MAGIC_OWNED_MAX);
 		const rules::MagicInventory before = inv;
-		CHECK(rules::AcquireMagic(inv, 7).result == AcquireResult::ListOnly);
+		CHECK(rules::AcquireMagic(inv, rules::MAGIC_OWNED_MAX).result == AcquireResult::ListOnly);
 		CHECK(SameInv(inv, before) && inv.slots[0] == -1);
 	}
 }
@@ -989,6 +989,31 @@ namespace
 	}
 }
 
+static void TestMagicShapes()
+{
+	Section("光線と壁越しの判定(14 §3.2)");
+
+	// +Z へ長さ 10・幅 2 の光線と、半径 0.5 の円
+	const auto beam = [](const float x, const float z) { return rules::IsCircleInBeam(0.0f, 0.0f, 0.0f, 10.0f, 2.0f, x, z, 0.5f); };
+	CHECK(beam(0.0f, 5.0f) && beam(1.5f, 5.0f) && beam(-1.5f, 5.0f) && !beam(1.51f, 5.0f) && !beam(-1.51f, 5.0f));
+	CHECK(beam(0.0f, 10.5f) && !beam(0.0f, 10.51f) && beam(0.0f, -0.5f) && !beam(0.0f, -0.51f));
+	CHECK(!beam(1.4f, 10.4f));   // 角は丸く見る
+	const float yaw = 3.14159265f / 2.0f;   // +X 向き。始点がずれていても相対で判定
+	CHECK(rules::IsCircleInBeam(1.0f, 2.0f, yaw, 10.0f, 2.0f, 9.0f, 2.0f, 0.5f) && !rules::IsCircleInBeam(1.0f, 2.0f, yaw, 10.0f, 2.0f, 1.0f, 9.0f, 0.5f));
+
+	// 5 × 3 マス(1 マス 2 m)。真ん中の列は、z = 0〜2 の行だけ通れる
+	const uint8_t blocked[] = { 0, 0, 0, 0, 0,   0, 0, 1, 0, 0,   0, 0, 1, 0, 0 };
+	rules::GridMap grid;
+	grid.blocked = blocked; grid.width = 5; grid.height = 3; grid.tileSize = 2.0f;
+	CHECK(rules::IsLineClear(grid, 1.0f, 1.0f, 9.0f, 1.0f));      // 通れる行
+	CHECK(!rules::IsLineClear(grid, 1.0f, 3.0f, 9.0f, 3.0f));     // 壁の向こう
+	CHECK(rules::IsLineClear(grid, 1.0f, 3.0f, 3.9f, 3.0f));      // 壁の手前
+	CHECK(rules::IsLineClear(grid, 3.0f, 3.0f, 3.0f, 3.0f));      // 同じ点
+	CHECK(!rules::IsLineClear(grid, 5.0f, 3.0f, 9.0f, 3.0f));     // 始点が壁の中
+	CHECK(!rules::IsLineClear(grid, 4.0f, 3.0f, 1.0f, 3.0f));     // 始点が壁の面の上(壁のマスになる)
+	CHECK(rules::IsLineClear(grid, 3.95f, 3.0f, 1.0f, 3.0f));     // 面から少し離せばよい
+}
+
 static void TestMagicTable()
 {
 	Section("Magic.json");
@@ -997,7 +1022,7 @@ static void TestMagicTable()
 	const bool ok = LoadMagicTable(DataPath("Magic.json"), t, error);
 	if (!ok) { std::printf("  エラー: %s\n", error.c_str()); }
 	CHECK(ok);
-	CHECK(t.magics.size() == 6);
+	CHECK(t.magics.size() == 18);
 
 	struct Row { const char* id; const char* attr; MagicShape shape; float power, mp, cd, speed, range, radius, angle; };
 	static const Row ROWS[] = {
@@ -1018,6 +1043,36 @@ static void TestMagicTable()
 		CHECK(Near(m.power, r.power) && Near(m.mpCost, r.mp) && Near(m.cooldown, r.cd));
 		CHECK(Near(m.speed, r.speed) && Near(m.range, r.range) && Near(m.radius, r.radius) && Near(m.angle, r.angle));
 	}
+	// 段階(14 §3.3): 6 属性 × 3 段階が 1 つずつ。上の段階ほど強く、詠唱が長い。極大魔法は Lv1 の MP(20)で撃てる
+	for (const char* attribute : { "Fire", "Wind", "Ice", "Thunder", "Light", "Dark" })
+	{
+		const int32_t i1 = t.FindByAttributeLevel(attribute, 1), i2 = t.FindByAttributeLevel(attribute, 2), i3 = t.FindByAttributeLevel(attribute, 3);
+		CHECK(i1 >= 0 && i2 >= 0 && i3 >= 0);
+		if (i1 < 0 || i2 < 0 || i3 < 0) { continue; }
+		const MagicDef& m1 = t.magics[static_cast<uint32_t>(i1)];
+		const MagicDef& m2 = t.magics[static_cast<uint32_t>(i2)];
+		const MagicDef& m3 = t.magics[static_cast<uint32_t>(i3)];
+		CHECK(m1.castTime == 0.0f && m1.castTime < m2.castTime && m2.castTime < m3.castTime);
+		CHECK(m1.power < m2.power && m2.power < m3.power && m1.mpCost < m2.mpCost && m2.mpCost < m3.mpCost && m3.mpCost <= 20.0f);
+	}
+	CHECK(t.FindByAttributeLevel("Fire", 4) == -1 && t.FindByAttributeLevel("None", 1) == -1);
+
+	// 段階・詠唱・光線・爆発の項目
+	CHECK(LoadsOk(MagicJson(MagicEntry("Fire", "Beam", "\"range\": 8, \"width\": 2, \"level\": 3, \"castTime\": 1.5"))));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Beam", "\"range\": 8")), "width"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Beam", "\"width\": 2")), "range"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"level\": 4")), "level"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"level\": 1.5")), "level"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"castTime\": -1")), "castTime"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", "\"speed\": 8, \"range\": 8, \"radius\": 0.4, \"blast\": 0")), "blast"));
+	{
+		std::string other = MagicEntry("Light", "Nova", "\"range\": 3");
+		other.replace(other.find("\"A\""), 3, "\"B\"");
+		CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3") + ", " + other), "重複"));
+	}
+	CHECK(LoadsOk(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"castTime\": 1, \"fx\": { \"charge\": { \"file\": \"a\", \"lifetime\": 1 } }"))));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"fx\": { \"charge\": { \"file\": \"a\", \"lifetime\": 1 } }")), "fx.charge"));
+
 	CHECK(t.IndexOf("Nothing") == -1);
 	CHECK(t.IndexOf("FireBall") == 0 && t.IndexOf("DarkOrb") == 5);
 
@@ -1047,7 +1102,7 @@ static void TestMagicTable()
 	CHECK(MagicFails(MagicJson(MagicEntry("None", "Nova", "\"range\": 3")), "attribute"));
 	CHECK(MagicFails(MagicJson(MagicEntry("Water", "Nova", "\"range\": 3")), "Water"));
 	// shape
-	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Beam", "\"range\": 3")), "Beam"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Laser", "\"range\": 3")), "Laser"));
 	// 形ごとの必須項目
 	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", "\"range\": 8, \"radius\": 0.4")), "speed"));
 	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", "\"speed\": 8, \"radius\": 0.4")), "range"));
@@ -1869,6 +1924,7 @@ int32_t main(int32_t argc, char** argv)
 	TestAssignSlot();
 	TestSlotInvariants();
 	TestSlotCooldown();
+	TestMagicShapes();
 	TestMagicTable();
 	TestMagicDungeons();
 	TestCanDamage();

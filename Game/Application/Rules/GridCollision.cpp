@@ -183,6 +183,16 @@ namespace app
 			}
 
 
+			bool IsLineClear(const GridMap& grid, const float fromX, const float fromZ, const float toX, const float toZ)
+			{
+				if (grid.tileSize <= 0.0f || grid.IsBlocked(ToCell(fromX, grid.tileSize), ToCell(fromZ, grid.tileSize))) { return false; }
+
+				const float dx = toX - fromX;
+				const float dz = toZ - fromZ;
+				return !RaycastGrid(grid, fromX, fromZ, dx, dz, std::sqrt(dx * dx + dz * dz)).hit;
+			}
+
+
 			PairSeparation SeparatePair(const float ax, const float az, const float aRadius, const bool aFrozen,
 			                            const float bx, const float bz, const float bRadius, const bool bFrozen)
 			{

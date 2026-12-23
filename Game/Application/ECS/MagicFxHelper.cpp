@@ -29,6 +29,9 @@ namespace app
 				static constexpr float MARK_DEPTH          = 0.2f;
 				static constexpr float MARK_ANGLE_FADE_MIN = 0.0f;
 
+				/** 範囲の魔法の演出(平たい箱)の寿命 [秒] */
+				static constexpr float MAGIC_EFFECT_LIFETIME = 0.25f;
+
 				/** 同じ絵に見えないように変える、痕の傾き [rad](弾は一周、扇は向きのある絵なので少しだけ)と大きさの割合 */
 				static constexpr float PI                = 3.14159265f;
 				static constexpr float MARK_CONE_ROLL    = 0.30f;
@@ -43,6 +46,7 @@ namespace app
 				case FxKind::Body:         return "body";
 				case FxKind::Hit:          return "hit";
 				case FxKind::Area:         return "area";
+				case FxKind::Charge:       return "charge";
 				case FxKind::EnemyHit:     return "enemyHit";
 				case FxKind::EnemyGuard:   return "enemyGuard";
 				case FxKind::EnemyDefeat:  return "enemyDefeat";
@@ -57,7 +61,7 @@ namespace app
 
 
 			bool RequestFx(const FxDef& fx, const FxKind kind, const char* label, const aq::math::Vector3& position, const float yaw,
-			               const aq::ecs::EntityHandle owner, const bool ownerMustWindup, const bool followOwner)
+			               const aq::ecs::EntityHandle owner, const bool ownerMustWindup, const bool followOwner, const bool ownerMustCast)
 			{
 				if (!fx.IsSet()) { return false; }
 
@@ -87,6 +91,7 @@ namespace app
 						effect->owner           = owner;
 						effect->ownerMustWindup = ownerMustWindup;
 						effect->followOwner     = followOwner;
+						effect->ownerMustCast   = ownerMustCast;
 						for (uint32_t i = 0; i < sizeof(effect->label); ++i) { effect->label[i] = labelCopy[i]; }
 						effect->label[sizeof(effect->label) - 1] = '\0';
 					});
@@ -94,6 +99,26 @@ namespace app
 				// 自動確認用。書式は固定(07 §5.1)。
 				aq::StartupMarkf("[md] fx: spawn kind=%s src=%s", GetFxKindName(kind), labelCopy);
 				return true;
+			}
+
+
+			void RequestAreaBox(const aq::math::Vector3& position, const aq::math::Vector3& size, const float yaw, const aq::math::Vector4& color)
+			{
+				aq::ecs::EntityContext::Get().RequestCreateEntity<aq::ecs::BoxStaticMeshComponent, EffectComponent>(
+					[=](aq::ecs::Entity entity)
+					{
+						auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+						auto* mesh      = entity.GetComponent<aq::ecs::BoxStaticMeshComponent>();
+						auto* effect    = entity.GetComponent<EffectComponent>();
+						if (transform == nullptr || mesh == nullptr || effect == nullptr) { return; }
+
+						transform->position = position;
+						transform->scale    = size;
+						transform->rotation.SetRotation(aq::math::Vector3::Up, yaw);
+						mesh->SetColor(color);
+
+						effect->remaining = MAGIC_EFFECT_LIFETIME;
+					});
 			}
 
 

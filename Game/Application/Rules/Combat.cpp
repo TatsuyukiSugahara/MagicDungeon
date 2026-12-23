@@ -78,6 +78,24 @@ namespace app
 			}
 
 
+			bool IsCircleInBeam(const float cx, const float cz, const float yaw, const float length, const float width,
+			                    const float px, const float pz, const float targetRadius)
+			{
+				const float dx      = px - cx;
+				const float dz      = pz - cz;
+				const float dirX    = std::sin(yaw);
+				const float dirZ    = std::cos(yaw);
+				const float forward = dx * dirX + dz * dirZ;
+				const float side    = std::fabs(dx * dirZ - dz * dirX);
+
+				// 長方形の中で円の中心に一番近い点との距離
+				const float overForward = forward - std::clamp(forward, 0.0f, length);
+				const float overSide    = std::fmax(0.0f, side - width * 0.5f);
+				const float reach       = targetRadius + BOUNDARY_EPSILON;
+				return overForward * overForward + overSide * overSide <= reach * reach;
+			}
+
+
 			int32_t PickAttack(const float* weights, const int32_t count, const int32_t last, const int32_t repeat, const float random01)
 			{
 				static constexpr int32_t REPEAT_MAX = 2;
