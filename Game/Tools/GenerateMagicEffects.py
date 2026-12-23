@@ -785,6 +785,22 @@ def chest_glow(level):
     return particle("Chest_Glow%d" % level, out)
 
 
+# 1 段階目の魔法も、放った後に粒を舞わせる(2 段階目からは GenerateMagicLevels.py の drift)。(魔法, 種類) → (昇り降りの重力, 中心の高さ)
+AMBIENT = {("FireBall", "Hit"): (-0.08, 0.6), ("IceLance", "Hit"): (0.05, 0.8), ("DarkOrb", "Hit"): (-0.06, 0.6),
+           ("WindCutter", "Area"): (-0.02, 1.6), ("Thunder", "Area"): (-0.04, 1.6), ("Holy", "Area"): (0.04, 1.8)}
+
+
+def ambient(color, gravity, height):
+    """まわり 5 m に、明滅しながら漂う粒"""
+    out = []
+    for name, count, size, k, alpha in (("mote", 110, between(0.030, 0.070), 0.75, 1.0), ("glow", 45, between(0.08, 0.17), 0.45, 0.7)):
+        e = burst("ambient_" + name, count, between(1.0, 1.9), between(0.1, 0.7), size, glow(color, k), {"type": "Box", "boxSize": [10.0, 3.2, 10.0]}, gravity=gravity, local_pos=[0, height, 0], times=(0.0, 0.15), duration=0.25)
+        e["initial"]["color"] = color_value(glow(color, k), alpha)
+        e["colorOverLifetime"] = {"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 0.0), (0.12, 1.0), (0.35, 0.45), (0.55, 1.0), (0.78, 0.4), (1.0, 0.0)])}
+        out.append(e)
+    return out
+
+
 # ---- 入出力 -----------------------------------------------------------------
 
 def load_json(path):
@@ -856,6 +872,8 @@ def render_all():
     for (magic_id, kind), recipe in RECIPES.items():
         magic = magics[magic_id]
         data = recipe(magic, attribute_color(attributes, magic["attribute"]))
+        if (magic_id, kind) in AMBIENT:
+            data["emitters"] += ambient(attribute_color(attributes, magic["attribute"]), *AMBIENT[(magic_id, kind)])
         text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
         files["%s_%s.particle" % (magic_id, kind)] = text
     global PLAYER_RADIUS

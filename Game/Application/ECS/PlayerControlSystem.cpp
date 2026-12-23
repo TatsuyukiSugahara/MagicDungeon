@@ -46,6 +46,9 @@ namespace app
 				/** 扇の極大魔法が壁に残す痕の数(真正面の 1 つとは別に、扇の中へ等間隔。14 §5.1) */
 				static constexpr int32_t GRAND_MARK_COUNT = 8;
 
+				/** 光線の先の演出を、壁から離す距離 [m] */
+				static constexpr float BEAM_HIT_GAP = 0.8f;
+
 				/** 詠唱の終わりの時刻を、フレームの端数で 1 コマ遅らせないための余裕 [秒] */
 				static constexpr float CAST_TIME_EPSILON = 1.0e-4f;
 
@@ -527,6 +530,11 @@ namespace app
 									intent->width    = def.width;
 									intentUsed       = true;
 									RequestWallMark(def, wall, transform->position.y + PROJECTILE_SPAWN_HEIGHT, 0.0f);
+
+									// 光線の先(壁なら、その手前)の演出(14 §5.1)。
+									const float end = std::fmax(0.0f, length - BEAM_HIT_GAP);
+									RequestFx(def.fx.hit, FxKind::Hit, def.id.c_str(),
+									          aq::math::Vector3(px + castDirX * end, transform->position.y + PROJECTILE_SPAWN_HEIGHT, pz + castDirZ * end), castYaw);
 
 									if (RequestFx(def.fx.area, FxKind::Area, def.id.c_str(),
 									              aq::math::Vector3(px, transform->position.y + MAGIC_EFFECT_HEIGHT, pz), castYaw)) {

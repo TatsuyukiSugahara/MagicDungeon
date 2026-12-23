@@ -21,7 +21,7 @@ namespace app
 		};
 
 
-		/** 魔法のエフェクトの割り当て(03 §2.1)。cast は全形、body / hit は Projectile、area は Cone / Nova / Beam、charge は詠唱のある魔法 */
+		/** 魔法のエフェクトの割り当て(03 §2.1)。cast は全形、body は Projectile、hit は Projectile / Beam(光線の先)、area は Cone / Nova / Beam、charge は詠唱のある魔法 */
 		struct MagicFx
 		{
 			FxDef cast;

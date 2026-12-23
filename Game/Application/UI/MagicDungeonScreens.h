@@ -183,6 +183,17 @@ namespace app
 		};
 
 
+		/** 極大魔法で画面の縁に出す絵(14 §5.1) */
+		enum class HudVeil : uint8_t
+		{
+			Frost,   // 霜
+			Dark,    // 包む闇
+			Fire,    // 下と横から舐める炎
+			Volt,    // 縁を走る稲光
+		};
+		static constexpr int32_t HUD_VEIL_COUNT = 4;
+
+
 		/**
 		 * HUD に渡す、新しく手に入れた魔法(11 §18.4)
 		 */
@@ -341,9 +352,8 @@ namespace app
 			/** ジャスト回避の、画面の縁の光 */
 			aq::ui::UIObject* justEdge_ = nullptr;
 
-			/** 極大魔法で画面の縁に張る霜と、包む闇(14 §5.1) */
-			aq::ui::UIObject* veilFrost_ = nullptr;
-			aq::ui::UIObject* veilDark_  = nullptr;
+			/** 極大魔法で画面の縁に出す霜・闇・炎・稲光(HudVeil の並び。14 §5.1) */
+			aq::ui::UIObject* veils_[HUD_VEIL_COUNT] = {};
 			UiTimer           justTimer_;
 			aq::math::Vector4 mpGlow_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 
@@ -475,8 +485,8 @@ namespace app
 			 */
 			void PlayAcquire(const HudAcquire& acquire);
 
-			/** 画面の縁の霜と闇の濃さ(0〜1)を書く(14 §5.1)。0 なら描かない */
-			void SetVeil(const float frost, const float dark);
+			/** 画面の縁の絵の濃さ(0〜1。HudVeil の並び)を書く(14 §5.1)。0 なら描かない */
+			void SetVeils(const float (&rates)[HUD_VEIL_COUNT]);
 
 			/** MP が全回復した。MP ゲージの筋を一瞬明るくする */
 			void FlashMp();

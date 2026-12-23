@@ -3675,7 +3675,7 @@
    "name": "drift_mote",
    "duration": 0.5,
    "looping": false,
-   "maxParticles": 312,
+   "maxParticles": 519,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
@@ -3714,7 +3714,7 @@
       "time": 0.0,
       "count": {
        "mode": "Constant",
-       "constant": 104.0
+       "constant": 173.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -3724,7 +3724,7 @@
       "time": 0.18,
       "count": {
        "mode": "Constant",
-       "constant": 104.0
+       "constant": 173.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -3734,7 +3734,7 @@
       "time": 0.36,
       "count": {
        "mode": "Constant",
-       "constant": 104.0
+       "constant": 173.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -3748,9 +3748,9 @@
     "radius": 0.1,
     "radiusThickness": 1.0,
     "boxSize": [
-     10.0,
+     14.0,
      3.8,
-     10.0
+     14.0
     ]
    },
    "renderer": {
@@ -3766,7 +3766,7 @@
    "localPosition": [
     0.0,
     1.9,
-    2.5
+    1.0
    ],
    "startDelay": 0.15,
    "colorOverLifetime": {
@@ -3854,7 +3854,7 @@
    "name": "drift_glow",
    "duration": 0.5,
    "looping": false,
-   "maxParticles": 132,
+   "maxParticles": 219,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
@@ -3893,7 +3893,7 @@
       "time": 0.0,
       "count": {
        "mode": "Constant",
-       "constant": 44.0
+       "constant": 73.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -3903,7 +3903,7 @@
       "time": 0.18,
       "count": {
        "mode": "Constant",
-       "constant": 44.0
+       "constant": 73.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -3913,7 +3913,7 @@
       "time": 0.36,
       "count": {
        "mode": "Constant",
-       "constant": 44.0
+       "constant": 73.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -3927,9 +3927,9 @@
     "radius": 0.1,
     "radiusThickness": 1.0,
     "boxSize": [
-     10.0,
+     14.0,
      3.8,
-     10.0
+     14.0
     ]
    },
    "renderer": {
@@ -3945,7 +3945,7 @@
    "localPosition": [
     0.0,
     1.9,
-    2.5
+    1.0
    ],
    "startDelay": 0.15,
    "colorOverLifetime": {
@@ -4033,7 +4033,7 @@
    "name": "drift_haze",
    "duration": 0.5,
    "looping": false,
-   "maxParticles": 54,
+   "maxParticles": 90,
    "simulationSpace": "World",
    "initial": {
     "lifetime": {
@@ -4072,7 +4072,7 @@
       "time": 0.0,
       "count": {
        "mode": "Constant",
-       "constant": 18.0
+       "constant": 30.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -4082,7 +4082,7 @@
       "time": 0.18,
       "count": {
        "mode": "Constant",
-       "constant": 18.0
+       "constant": 30.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -4092,7 +4092,7 @@
       "time": 0.36,
       "count": {
        "mode": "Constant",
-       "constant": 18.0
+       "constant": 30.0
       },
       "cycles": 1,
       "interval": 0.01,
@@ -4106,9 +4106,9 @@
     "radius": 0.1,
     "radiusThickness": 1.0,
     "boxSize": [
-     10.0,
+     14.0,
      3.8,
-     10.0
+     14.0
     ]
    },
    "renderer": {
@@ -4124,7 +4124,7 @@
    "localPosition": [
     0.0,
     1.9,
-    2.5
+    1.0
    ],
    "startDelay": 0.15,
    "colorOverLifetime": {

@@ -244,9 +244,9 @@ namespace app
 			static constexpr float PROMPT_POP_SCALE   = 0.85f;
 
 			/** 魔法のアイコンのアトラス(Tools/GenerateMagicIcons.py の md_icons.png)の列数と行数 */
-			/** 画面の縁の霜の濃さと、出入りで外へ広げる割合(14 §5.1) */
-			static constexpr float VEIL_FROST_ALPHA = 0.60f;
-			static constexpr float VEIL_SPREAD      = 0.30f;
+			/** 画面の縁の絵(霜・闇・炎・稲光)の濃さと、出入りで外へ広げる割合(14 §5.1) */
+			static constexpr float VEIL_ALPHAS[HUD_VEIL_COUNT]  = { 0.60f, 1.00f, 0.55f, 0.90f };
+			static constexpr float VEIL_SPREADS[HUD_VEIL_COUNT] = { 0.30f, 0.30f, 0.35f, 0.04f };
 
 			static constexpr int32_t ICON_ATLAS_COLS = 6;
 			static constexpr int32_t ICON_ATLAS_ROWS = 3;
@@ -715,9 +715,9 @@ namespace app
 				arriveTimer_.Stop();
 				mpFlashTimer_.Stop();
 				justEdge_ = Resolve(FindHandle("JustEdge"));
-				veilFrost_ = Resolve(FindHandle("VeilFrost"));
-				veilDark_  = Resolve(FindHandle("VeilDark"));
-				SetVeil(0.0f, 0.0f);
+				static const char* const VEIL_NAMES[HUD_VEIL_COUNT] = { "VeilFrost", "VeilDark", "VeilFire", "VeilVolt" };
+				for (int32_t i = 0; i < HUD_VEIL_COUNT; ++i) { veils_[i] = Resolve(FindHandle(VEIL_NAMES[i])); }
+				SetVeils({ 0.0f, 0.0f, 0.0f, 0.0f });
 				justTimer_.Stop();
 				SetImageAlpha(justEdge_, 0.0f);
 				acquireFresh_ = false;
@@ -1013,24 +1013,20 @@ namespace app
 		}
 
 
-		void HudScreen::SetVeil(const float frost, const float dark)
+		void HudScreen::SetVeils(const float (&rates)[HUD_VEIL_COUNT])
 		{
-			SetObjectActive(veilFrost_, frost > 0.0f);
-			SetObjectActive(veilDark_, dark > 0.0f);
-			SetImageAlpha(veilFrost_, frost * VEIL_FROST_ALPHA);
-			SetImageAlpha(veilDark_, dark);
+			for (int32_t i = 0; i < HUD_VEIL_COUNT; ++i) {
+				const float rate = rates[i];
+				SetObjectActive(veils_[i], rate > 0.0f);
+				SetImageAlpha(veils_[i], rate * VEIL_ALPHAS[i]);
+				if (!veils_[i]) { continue; }
 
-			// 縁から内へ寄せる: 薄いうちは大きく広げて、画面の外に置く。
-			const auto place = [](aq::ui::UIObject* object, const float rate)
-				{
-					if (!object) { return; }
-					if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) {
-						const float scale     = 1.0f + VEIL_SPREAD * (1.0f - rate);
-						transform->localScale = { scale, scale };
-					}
-				};
-			place(veilFrost_, frost);
-			place(veilDark_, dark);
+				// 縁から内へ寄せる: 薄いうちは大きく広げて、画面の外に置く。
+				if (auto* transform = veils_[i]->GetComponent<aq::ui::UITransformComponent>()) {
+					const float scale     = 1.0f + VEIL_SPREADS[i] * (1.0f - rate);
+					transform->localScale = { scale, scale };
+				}
+			}
 		}
 
 

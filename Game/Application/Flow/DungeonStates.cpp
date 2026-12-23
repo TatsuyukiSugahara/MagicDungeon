@@ -49,6 +49,20 @@
 			static constexpr float FREEZE_VIEW_TIME    = 2.70f;
 			static constexpr float FREEZE_LIGHT        = 2.6f;
 
+			/** 炎・雷の極大魔法: 見せ方が終わるまで、燃えている間・嵐の間の光の強さ */
+			static constexpr float STORM_VIEW_TIME     = 2.20f;
+			static constexpr float BURN_LIGHT          = 5.0f;
+			static constexpr float STORM_LIGHT         = 2.0f;
+			static constexpr float STORM_FLASH_LIGHT   = 11.0f;
+
+			/** 雷の極大魔法で強く光る時刻 [秒] と強さ。最後は keraunos_end の at(GenerateMagicLevels.py)に合わせる */
+			struct StormFlash
+			{
+				float time;
+				float power;
+			};
+			static constexpr StormFlash STORM_FLASHES[] = { { 0.0f, 0.75f }, { 0.45f, 0.45f }, { 0.92f, 1.0f } };
+
 			/** 闇の極大魔法: 飲み込んでから弾けるまで(GenerateMagicLevels.py の ENGULF)と、唱えている間・飲み込む間の部屋の明るさ */
 			static constexpr float ENGULF_TIME         = 0.82f;
 			static constexpr float NIGHT_SCENE_DARK    = 0.12f;
@@ -149,7 +163,9 @@ namespace app
 			/** 放った後の見せ方が続く時間 [秒] */
 			float CalcReleaseViewTime(const MagicDef& def)
 			{
-				return (def.level >= MAGIC_LEVEL_COUNT && def.attribute == "Ice") ? FREEZE_VIEW_TIME : RELEASE_VIEW_TIME;
+				if (def.level < MAGIC_LEVEL_COUNT) { return RELEASE_VIEW_TIME; }
+				if (def.attribute == "Ice") { return FREEZE_VIEW_TIME; }
+				return (def.attribute == "Fire" || def.attribute == "Thunder") ? STORM_VIEW_TIME : RELEASE_VIEW_TIME;
 			}
 
 
@@ -839,8 +855,7 @@ namespace app
 			if (castViewActive_) { aq::StartupMarkf("[md] scene: light=1.00 dt max=%.1f", static_cast<double>(castViewMaxDt_ * 1000.0f)); }
 			castViewActive_ = false;
 			castViewMaxDt_  = 0.0f;
-			veilFrost_      = 0.0f;
-			veilDark_       = 0.0f;
+			for (float& veil : veils_) { veil = 0.0f; }
 			boltMagic_      = -1;
 			blastTime_      = -1.0f;
 			DungeonFlow::SetSceneLightScale(1.0f);
@@ -872,6 +887,8 @@ namespace app
 			float             night     = CAST_SCENE_DARK;   // 一番暗いときの部屋の明るさ
 			float             frost     = 0.0f;   // 画面の縁に張る霜と、包む闇の濃さ
 			float             gloom     = 0.0f;
+			float             blaze     = 0.0f;   // 炎と稲光
+			float             volt      = 0.0f;
 			float             widen     = 0.0f;   // 画角を広げる量 [度]
 			float             intensity = 0.0f;   // 魔法の光
 			int32_t           magic     = -1;
@@ -905,6 +922,28 @@ namespace app
 				position.x += std::sin(mover->yaw) * ahead;
 				position.y += 2.0f;
 				position.z += std::cos(mover->yaw) * ahead;
+
+				// 炎の極大魔法: 部屋が燃えている間は、揺れる炎の光で照らし続け、画面の下から炎が舐める。
+				if (grand && def.attribute == "Fire") {
+					const float fade    = smooth((time - 1.3f) / (STORM_VIEW_TIME - 1.3f));
+					const float flicker = 1.0f + 0.10f * std::sin(time * 23.0f) + 0.07f * std::sin(time * 41.0f);
+					dark      = 1.0f - fade;
+					blaze     = smooth(time / 0.25f) * (1.0f - smooth((time - 0.9f) / 0.9f));
+					intensity = std::max(RELEASE_LIGHT_GRAND * std::exp(-time * 1.6f), BURN_LIGHT) * flicker * (1.0f - fade);
+				}
+
+				// 雷の極大魔法: 3 回だけ強く光る(放った瞬間・途中・最後の特大の雷)。続けて点滅させない。
+				if (grand && def.attribute == "Thunder") {
+					const float fade = smooth((time - 1.4f) / (STORM_VIEW_TIME - 1.4f));
+					float       peak = 0.0f;
+					for (const StormFlash& flash : STORM_FLASHES) {
+						if (time >= flash.time) { peak = std::max(peak, flash.power * std::exp(-(time - flash.time) * 4.5f)); }
+					}
+					dark      = 1.0f - fade;
+					volt      = std::min(1.0f, peak * 1.4f) * (1.0f - fade);
+					intensity = (STORM_LIGHT + STORM_FLASH_LIGHT * peak) * (1.0f - fade);
+					widen     = RELEASE_WIDEN_DEG * peak;
+				}
 
 				// 氷の極大魔法: 凍っている間は青い光に沈め、画面の縁に霜を張る。砕けたら引く。
 				if (grand && def.attribute == "Ice") {
@@ -976,8 +1015,10 @@ namespace app
 			DungeonFlow::SetSceneLightScale(1.0f + (night - 1.0f) * dark);
 			ecs::DungeonCameraSystem::WidenMainCamera(widen);
 			torches->SetTorchScale(1.0f + (night - 1.0f) * dark);
-			veilFrost_ = frost;
-			veilDark_  = gloom;
+			veils_[static_cast<int32_t>(HudVeil::Frost)] = frost;
+			veils_[static_cast<int32_t>(HudVeil::Dark)]  = gloom;
+			veils_[static_cast<int32_t>(HudVeil::Fire)]  = blaze;
+			veils_[static_cast<int32_t>(HudVeil::Volt)]  = volt;
 			torches->SetMagicLight(position, aq::math::Vector3(color.x, color.y, color.z), intensity, MAGIC_LIGHT_RANGE);
 		}
 
@@ -1235,7 +1276,7 @@ namespace app
 						hud->PlayAcquire(acquire);
 						acquiredMagic_ = -1;
 					}
-					hud->SetVeil(veilFrost_, veilDark_);
+					hud->SetVeils(veils_);
 					UpdateHud(*hud, *session, paused, paused ? 0.0f : dt);
 					hud->SetNotifications(notices_, noticeCount_);
 				}

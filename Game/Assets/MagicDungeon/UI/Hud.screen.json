@@ -27,6 +27,20 @@
             }
         },
         {
+            "name": "VeilFire",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [1920, 1080] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_veil_fire.png", "color": [1.0, 1.0, 1.0, 0.0] }
+            }
+        },
+        {
+            "name": "VeilVolt",
+            "components": {
+                "transform": { "active": false, "position": [0, 0, 0], "sizeDelta": [1920, 1080] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_veil_volt.png", "color": [1.0, 1.0, 1.0, 0.0] }
+            }
+        },
+        {
             "name": "JustEdge",
             "components": {
                 "transform": { "position": [0, 0, 0], "sizeDelta": [1920, 1080] },

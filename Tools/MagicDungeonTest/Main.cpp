@@ -1457,6 +1457,8 @@ static void TestMagicFx()
 	CHECK(MagicFails(MagicJson(MagicEntry("Wind", "Cone", cone + Fx(body))), "fx.body"));
 	CHECK(MagicFails(MagicJson(MagicEntry("Wind", "Cone", cone + Fx(hit))), "fx.hit"));
 	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", nova + Fx(body))), "fx.body"));
+	CHECK(LoadsOk(MagicJson(MagicEntry("Fire", "Beam", "\"range\": 8, \"width\": 2" + Fx(area + ", " + hit)))));   // 光線の先
+	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Beam", "\"range\": 8, \"width\": 2" + Fx(body))), "fx.body"));
 
 	// 知らない項目名・型違い
 	CHECK(MagicFails(MagicJson(MagicEntry("Fire", "Projectile", proj + Fx("\"cats\": {}"))), "fx.cats"));

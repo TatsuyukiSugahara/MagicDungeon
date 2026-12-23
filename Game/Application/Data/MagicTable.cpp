@@ -64,10 +64,8 @@ namespace app
 				if (!CheckKeys(fx, ALL_KEYS, path, p, error)) { return false; }
 
 				const bool projectile = (shape == MagicShape::Projectile);
-				if (!projectile && (fx.Contains("body") || fx.Contains("hit")))
-				{
-					return Fail(path, p + (fx.Contains("body") ? "body" : "hit"), "Projectile 以外では使えません", error);
-				}
+				if (!projectile && fx.Contains("body")) { return Fail(path, p + "body", "Projectile 以外では使えません", error); }
+				if (!projectile && shape != MagicShape::Beam && fx.Contains("hit")) { return Fail(path, p + "hit", "Projectile / Beam 以外では使えません", error); }
 				if (projectile && fx.Contains("area")) { return Fail(path, p + "area", "Cone / Nova / Beam 以外では使えません", error); }
 
 				if (fx.Contains("charge") && !hasCastTime) { return Fail(path, p + "charge", "castTime が 0 の魔法では使えません", error); }
