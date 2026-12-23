@@ -23,7 +23,7 @@ namespace app
 				if (session == nullptr || result == nullptr) { return; }
 				if (!context.IsValid(session->playerHandle)) { return; }
 
-				// 「階段のマスの上で調べた」は InteractSystem(#8)が立てる印を読む(02 §6)。
+				// 「階段の縁で調べた」は InteractSystem(#8)が立てる印を読む(02 §6)。
 				const auto* interact = context.GetComponent<InteractComponent>(session->playerHandle);
 				const auto* stats    = context.GetComponent<PlayerStatsComponent>(session->playerHandle);
 				if (interact == nullptr || stats == nullptr) { return; }

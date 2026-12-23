@@ -131,8 +131,9 @@ namespace app
 			 * 床・壁・天井 → 壁の松明 → 部屋の隅のがれきを作る(11 §16.4.3)。作ったエンティティは worldEntities_ に積む。
 			 * 絵のアセットは ArtLoader で読み終えてから呼ぶこと。
 			 * logPrefix は自動確認用ログの接頭辞(`[md] <logPrefix>: floor=…`。ワールドは "world"、タイトルは "title")。
+			 * hasStairs が true なら、階段のマスの床と奥の壁を空ける(階段のモデルが入る。09 §17)。
 			 */
-			void BuildStage(const DungeonData& data, const char* logPrefix);
+			void BuildStage(const DungeonData& data, const char* logPrefix, const bool hasStairs);
 
 			/**
 			 * 魔女のモデル・材質・影・トゥーン・アニメの登録と待機の再生・揺れものを設定する(11 §16.4.3)。

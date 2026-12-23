@@ -147,21 +147,20 @@ namespace app
 					return query;
 				}
 
-				// 階段: 階段のマスの上にいる(マスはワールドの X / Z を tileSize で割って数える)。
-				const int32_t playerCellX = static_cast<int32_t>(std::floor(playerX / tileSize));
-				const int32_t playerCellZ = static_cast<int32_t>(std::floor(playerZ / tileSize));
-				bool          onStairs    = false;
+				// 階段: 階段のマスの縁にいる。マスの四角までの距離で見る(角では斜めの距離)。
+				const float stairsReach = tileSize * STAIRS_REACH_RATE;
+				bool        nearStairs  = false;
 				aq::ecs::Foreach<StairsComponent, aq::ecs::TransformComponent>(
 					[&](const aq::ecs::Entity&, StairsComponent*, aq::ecs::TransformComponent* transform)
 					{
-						const int32_t cellX = static_cast<int32_t>(std::floor(transform->position.x / tileSize));
-						const int32_t cellZ = static_cast<int32_t>(std::floor(transform->position.z / tileSize));
-						if (cellX == playerCellX && cellZ == playerCellZ) {
-							onStairs       = true;
+						const float gapX = std::fmax(0.0f, std::fabs(playerX - transform->position.x) - tileSize * 0.5f);
+						const float gapZ = std::fmax(0.0f, std::fabs(playerZ - transform->position.z) - tileSize * 0.5f);
+						if (gapX * gapX + gapZ * gapZ <= stairsReach * stairsReach) {
+							nearStairs     = true;
 							query.position = transform->position;
 						}
 					});
-				if (onStairs) {
+				if (nearStairs) {
 					query.target = InteractTarget::Stairs;
 				}
 				return query;

@@ -27,6 +27,7 @@
 #include "Core/AppHost.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 
 namespace app
@@ -108,8 +109,18 @@ namespace app
 			 */
 			static const aq::math::Vector3 CHEST_SIZE       = { 1.0f, 0.5f, 0.7f };
 			static const aq::math::Vector3 CHEST_MODEL_SCALE = { 1.0f, 1.0f, 1.0f };   // OBJ が実寸なので伸ばさない
-			static constexpr float         STAIRS_SIZE_RATE = 0.8f;    // マスに対する大きさ
-			static constexpr float         STAIRS_HEIGHT    = 0.2f;
+
+			/**
+			 * 階段(壁のアーチの入口へ、床から下りていく段。09 §17)。md_stairs.obj はメートルの実寸で、マスの大きさ 2 m・壁の高さ 5 m に合わせてある
+			 * (原点は階段のマスの中心の床の上面。+Z が手前)。階段のマスの床と、奥の壁のマスを、このモデルが受け持つ。
+			 * 松明は、入口の左右の壁に付ける(中心から STAIRS_TORCH_X、高さ STAIRS_TORCH_Y)
+			 */
+			static const aq::math::Vector3 STAIRS_MODEL_SCALE = { 1.0f, 1.0f, 1.0f };
+			static constexpr float         STAIRS_TORCH_X     = 1.17f;
+			static constexpr float         STAIRS_TORCH_Y     = 1.55f;
+
+			/** 階段の松明の通し番号の始まり(壁の松明と重ならない番号。揺れをずらすのに使う) */
+			static constexpr int32_t STAIRS_TORCH_SERIAL = 1000;
 
 			/** 宝箱・階段・扉の絵のアセット(ArtLoader で先に読んでおく。09 §11.3)。扉の形は床・壁と同じ md_box_uv.obj */
 			static constexpr const char* CHEST_BODY_OBJ_PATH = "Assets/MagicDungeon/Art/md_chest_body.obj";
@@ -505,6 +516,33 @@ namespace app
 			}
 
 
+			/**
+			 * 階段の手前(人が来る側)の向きの番号 d。隣が床で、反対側が壁の側から、スタートに近い側を選ぶ(09 §17)。
+			 * 少なくとも 1 つあることは、LoadDungeonData が確かめている。奥の壁のマスは、反対の向きの隣
+			 */
+			int32_t FindStairsFront(const DungeonData& dungeon)
+			{
+				const int32_t x = dungeon.stairsX;
+				const int32_t y = dungeon.stairsY;
+
+				int32_t bestScore = INT32_MAX;
+				int32_t best      = 0;
+				for (int32_t d = 0; d < DIRECTION_COUNT; ++d) {
+					const int32_t nx = x + DIRECTION_DX[d];
+					const int32_t ny = y + DIRECTION_DY[d];
+					if (IsWallTile(dungeon.TileAt(nx, ny))) { continue; }
+					if (!IsWallTile(dungeon.TileAt(x - DIRECTION_DX[d], y - DIRECTION_DY[d]))) { continue; }
+
+					const int32_t score = std::abs(nx - dungeon.startX) + std::abs(ny - dungeon.startY);
+					if (score < bestScore) {
+						bestScore = score;
+						best      = d;
+					}
+				}
+				return best;
+			}
+
+
 			/** マス (x, y) が扉のマスに 4 近傍で接するか(がれきを置かないマス。09 §11.9.3) */
 			bool IsNextToDoor(const DungeonData& dungeon, const int32_t x, const int32_t y)
 			{
@@ -661,7 +699,7 @@ namespace app
 		}
 
 
-		void DungeonFlow::BuildStage(const DungeonData& data, const char* logPrefix)
+		void DungeonFlow::BuildStage(const DungeonData& data, const char* logPrefix, const bool hasStairs)
 		{
 			const float tileSize = data.tileSize;
 
@@ -691,6 +729,11 @@ namespace app
 				std::vector<aq::ecs::InstancePoint> wallPoints [WALL_KIND_COUNT];
 				std::vector<aq::ecs::InstancePoint> ceilingPoints;
 				uint32_t                            floorCount = 0;
+
+				// 階段の奥の壁のマス(09 §17)。階段を置かないとき(タイトル)は無し
+				const int32_t stairsFront = hasStairs ? FindStairsFront(data) : 0;
+				const int32_t stairsBackX = hasStairs ? data.stairsX - DIRECTION_DX[stairsFront] : -1;
+				const int32_t stairsBackY = hasStairs ? data.stairsY - DIRECTION_DY[stairsFront] : -1;
 				for (int32_t y = 0; y < data.height; ++y) {
 					for (int32_t x = 0; x < data.width; ++x) {
 						const int32_t variant = TileVariant(x, y);
@@ -698,14 +741,18 @@ namespace app
 						aq::ecs::InstancePoint point;
 						point.color = aq::math::Vector4(bright, bright, bright, 1.0f);
 						if (IsWallTile(data.TileAt(x, y))) {
+							if (x == stairsBackX && y == stairsBackY) { continue; }   // 階段の入口のある壁は、階段のモデルが持つ
 							point.position.Set(data.TileCenterX(x), data.wallHeight * 0.5f, data.TileCenterZ(y));
 							point.scale.Set(tileSize, data.wallHeight, tileSize);
 							wallPoints[WallKind(x, y)].push_back(point);
 						} else {
-							point.position.Set(data.TileCenterX(x), -FLOOR_THICKNESS * 0.5f, data.TileCenterZ(y));
-							point.scale.Set(tileSize, FLOOR_THICKNESS, tileSize);
-							floorPoints[variant].push_back(point);
-							++floorCount;
+							// 階段のマスは床を張らない(穴と段のモデルが入る。09 §17)
+							if (!hasStairs || data.TileAt(x, y) != 'G') {
+								point.position.Set(data.TileCenterX(x), -FLOOR_THICKNESS * 0.5f, data.TileCenterZ(y));
+								point.scale.Set(tileSize, FLOOR_THICKNESS, tileSize);
+								floorPoints[variant].push_back(point);
+								++floorCount;
+							}
 
 							// 天井: 床のマス(扉のマスを含む)の真上に板を置く。下面が wallHeight
 							aq::ecs::InstancePoint ceiling;
@@ -846,7 +893,7 @@ namespace app
 			const float        tileSize = data.tileSize;
 
 			// 床と壁と天井 → 壁の松明 → 部屋の隅のがれき(02 §3.3。09 §11.9.3)
-			BuildStage(data, "world");
+			BuildStage(data, "world", true);
 
 			// 宝箱と階段の印と扉。宝箱の中身は chests 配列の魔法 ID を魔法表の添字にして持たせる(開けるのは InteractSystem)。
 			// 扉はマスごとに 1 体(同じ扉 ID が複数マスにまたがる)。開く条件の部屋は rooms の添字にして持たせる(開けるのは DoorSystem)。
@@ -904,11 +951,32 @@ namespace app
 						chest->lidHandle  = lid.GetHandle();
 						worldEntities_.push_back(entity.GetHandle());
 					} else if (tile == 'G') {
-						const aq::math::Vector3 position(data.TileCenterX(x), STAIRS_HEIGHT * 0.5f, data.TileCenterZ(y));
-						const aq::math::Vector3 size(tileSize * STAIRS_SIZE_RATE, STAIRS_HEIGHT, tileSize * STAIRS_SIZE_RATE);
-						auto entity = CreateMarkerModel<ecs::StairsComponent>("MDStairs", "stairs", position, size,
+						const aq::math::Vector3 position(data.TileCenterX(x), 0.0f, data.TileCenterZ(y));
+						const int32_t           d = FindStairsFront(data);
+						aq::math::Vector3       front(data.TileCenterX(x + DIRECTION_DX[d]) - position.x, 0.0f, data.TileCenterZ(y + DIRECTION_DY[d]) - position.z);
+						front.Normalize();
+						auto entity = CreateMarkerModel<ecs::StairsComponent>("MDStairs", "stairs", position, STAIRS_MODEL_SCALE,
 						                                                      STAIRS_OBJ_PATH, STAIRS_TEXTURE_PATH, STAIRS_NORMAL_PATH);
+						auto* stairsMesh = entity.GetComponent<aq::ecs::StaticMeshComponent>()->GetStaticMesh();
+						stairsMesh->SetMaterialFlag(aq::graphics::MatFlag_Toon, false);          // 隣の壁と同じ描き方にそろえる(壁の面を含むため)
+						stairsMesh->SetMaterialFlag(aq::graphics::MatFlag_OccluderFade, true);   // 壁と同じく透かす(09 §3)
+						entity.GetComponent<aq::ecs::TransformComponent>()->rotation.SetRotation(aq::math::Vector3::Up, std::atan2(front.x, front.z));
 						worldEntities_.push_back(entity.GetHandle());
+
+						// 入口の左右の松明。その側の壁が続いていて、前が床のときだけ付ける(部屋の隅では付けない)
+						for (int32_t side = 0; side < DIRECTION_COUNT; ++side) {
+							if (DIRECTION_DX[side] * DIRECTION_DX[d] + DIRECTION_DY[side] * DIRECTION_DY[d] != 0) { continue; }
+							const int32_t sx = x + DIRECTION_DX[side];
+							const int32_t sy = y + DIRECTION_DY[side];
+							if (IsWallTile(data.TileAt(sx, sy)) || !IsWallTile(data.TileAt(sx - DIRECTION_DX[d], sy - DIRECTION_DY[d]))) { continue; }
+
+							aq::math::Vector3 across(data.TileCenterX(sx) - position.x, 0.0f, data.TileCenterZ(sy) - position.z);
+							across.Normalize();
+							const float             back = tileSize * 0.5f - TORCH_WALL_GAP;
+							const aq::math::Vector3 mount(position.x + across.x * STAIRS_TORCH_X - front.x * back, STAIRS_TORCH_Y,
+							                              position.z + across.z * STAIRS_TORCH_X - front.z * back);
+							CreateTorch(mount, front, STAIRS_TORCH_SERIAL + side, worldEntities_);
+						}
 					}
 				}
 			}
@@ -1193,7 +1261,7 @@ namespace app
 			const DungeonData& data = *dungeon;
 
 			// 床と壁と天井 → 壁の松明 → 部屋の隅のがれき(ログの接頭辞はタイトル用)
-			BuildStage(data, "title");
+			BuildStage(data, "title", false);   // タイトルの G は向きの目印だけで、階段は置かない
 
 			// 魔女(S のマスの中心に立ち、G の方を向く。TransformComponent は CreateEntity が既定で付ける)。
 			// 向きの取り決めは松明と同じ(Y 軸回りに +θ 回すと (0, 0, 1) は (sinθ, 0, cosθ) へ向く)

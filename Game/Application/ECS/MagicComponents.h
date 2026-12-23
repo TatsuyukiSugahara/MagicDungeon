@@ -233,7 +233,7 @@ namespace app
 
 			/**
 			 * 調べた結果のうち、ほかの System に渡すもの(02 §6 #8 → #9)。プレイヤーに付ける。
-			 * **InteractSystem だけが書く**(毎フレーム最初に下ろし、階段のマスの上で調べたフレームだけ立てる)。
+			 * **InteractSystem だけが書く**(毎フレーム最初に下ろし、階段の縁で調べたフレームだけ立てる)。
 			 * StairsSystem が読んで結果を Cleared にする。
 			 */
 			class InteractComponent : public aq::ecs::IComponent
@@ -241,7 +241,7 @@ namespace app
 				ecsComponent(app::md::ecs::InteractComponent);
 
 			public:
-				/** このフレームに階段のマスの上で調べたか */
+				/** このフレームに階段の縁で調べたか */
 				bool stairsTriggered = false;
 
 				/**

@@ -21,6 +21,7 @@ chest_lid_front.png・chest_inside.png(各512×512)が必要。
 ふたは後ろの蝶番を原点とする高さ 0.25 m の半楕円アーチ(縁 0.07 m + アーチ 0.18 m)。
 宝箱は素材の金色から metallic/roughness マップも出力する(§11.10)。
 扉は door.png(256×640)、階段は stairs.png(512×512)が必要。扉・階段は粗さマップを出力しない。
+階段の形とアトラスは DungeonStairs.py が作る(stairs.png の段・縁石と wall_0.png の石を貼り、明暗を焼き込む)。
 生成物は TEXTURES / MESHES / CHEST_MESHES / CHEST_MR / TORCH_MESH / RUBBLE_MESHES / PARTICLES に列挙する。
 合計49ファイル(既存39 + 宝箱5 + 扉2 + 階段3)。
 依存は Pillow だけ(Windows では pip install pillow でも導入できる)。
@@ -33,6 +34,8 @@ from pathlib import Path
 import sys
 
 from PIL import Image
+
+from DungeonStairs import stairs_model
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "DungeonArt" / "Source"
@@ -61,10 +64,9 @@ TEXTURES = [
     ("torch.png", "md_torch", (256, 256), False, False),
     ("rubble.png", "md_rubble", (256, 256), False, True),
     ("door.png", "md_door", (256, 640), True, False),
-    ("stairs.png", "md_stairs", (512, 512), False, False),
 ]
 # ファイル名・側面で使う OBJ の v の下限(上限は 1)。
-MESHES = [("md_box_uv.obj", 0.0), ("md_floor.obj", 0.9), ("md_stairs.obj", 0.9)]
+MESHES = [("md_box_uv.obj", 0.0), ("md_floor.obj", 0.9)]
 # 宝箱の実寸と、アトラスの区画順(最後の空き区画にも内側を貼る)。
 CHEST_SIZE = (1.0, 0.5, 0.7)
 LID_SEGMENTS = 10
@@ -116,6 +118,9 @@ OBJ_CONDITIONS["md_chest_lid.obj"] = (
     ((-0.5, 0.5), (0.0, 0.5), (0.0, 1.0)),
     ((-0.5, 0.0, 0.0), (0.5, 0.0, 0.0)))
 PARTICLES = ["md_torch_flame.particle"]
+# 階段(壁のアーチの入口へ下りる段)。形とアトラスは DungeonStairs.py。階段のマスと、その奥の壁のマスを占める。
+STAIRS_MESH = "md_stairs.obj"
+STAIRS_VERTEX_BOUNDS = ((-1.0, 1.0), (-1.8, 5.0), (-3.0, 1.0))
 
 
 def clamp(value):
@@ -606,6 +611,13 @@ def render_all():
         files[name + "_n.png"] = normal
         if use_mr:
             files[name + "_mr.png"] = mr
+    with Image.open(SOURCE / "stairs.png") as stairs, Image.open(SOURCE / "wall_0.png") as wall:
+        text, albedo, normal, counts = stairs_model(stairs.convert("RGB"), wall.convert("RGB"), surface_maps)
+    OBJ_CONDITIONS[STAIRS_MESH] = (counts, STAIRS_VERTEX_BOUNDS)
+    errors = validate_obj(text, *OBJ_CONDITIONS[STAIRS_MESH])
+    if errors:
+        raise ValueError("%s: %s" % (STAIRS_MESH, "、".join(errors)))
+    files.update({STAIRS_MESH: text, "md_stairs.png": albedo, "md_stairs_n.png": normal})
     for name, side_v_min in MESHES:
         text = cube_obj(side_v_min)
         errors = validate_obj(text, *OBJ_CONDITIONS[name])

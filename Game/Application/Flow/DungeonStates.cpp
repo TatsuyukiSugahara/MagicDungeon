@@ -63,7 +63,7 @@ namespace app
 			static constexpr float CHEST_GAUGE_HEIGHT = 1.2f;
 
 			/** 階段の頭上の操作ガイドを置く高さ [m]。階段の上にはプレイヤーが立つので、頭より上に出す(11 §14) */
-			static constexpr float STAIRS_PROMPT_HEIGHT = 1.9f;
+			static constexpr float STAIRS_PROMPT_HEIGHT = 1.7f;
 
 			/** スティック上下をカーソル移動として拾うしきい値 */
 			static constexpr float STICK_EDGE = 0.5f;

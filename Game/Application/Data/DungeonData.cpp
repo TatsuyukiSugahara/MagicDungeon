@@ -128,6 +128,17 @@ namespace app
 			if (sCount != 1) { return Fail(path, "map", "スタート S がちょうど 1 つではありません(" + std::to_string(sCount) + " 個)", error); }
 			if (gCount != 1) { return Fail(path, "map", "階段 G がちょうど 1 つではありません(" + std::to_string(gCount) + " 個)", error); }
 
+			// 階段の入口は壁のアーチなので、壁を背にして、その反対側が床であること(09 §17)
+			{
+				const int32_t x        = d.stairsX;
+				const int32_t y        = d.stairsY;
+				const bool    left     = d.TileAt(x - 1, y) == '#';
+				const bool    right    = d.TileAt(x + 1, y) == '#';
+				const bool    top      = d.TileAt(x, y - 1) == '#';
+				const bool    bottom   = d.TileAt(x, y + 1) == '#';
+				if (left == right && top == bottom) { return Fail(path, "map", "階段 G が壁を背にしていません(向かい合う 2 辺の片方が壁、もう片方が床)", error); }
+			}
+
 			// ---- rooms ----
 			const JsonValue* rooms = nullptr;
 			if (!GetOptionalArray(root, "rooms", path, rooms, error)) { return false; }

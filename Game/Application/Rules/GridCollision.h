@@ -22,12 +22,17 @@ namespace app
 				int32_t        height   = 0;
 				float          tileSize = 1.0f;
 
+				/** 表のほかに、もう 1 マスだけ通れなくするマス(歩けないが、弾とカメラは通す階段の穴。09 §17)。-1 なら無し */
+				int32_t extraX = -1;
+				int32_t extraZ = -1;
+
 
 				/** マスが通れないか。範囲外と表が無いときは通れない */
 				bool IsBlocked(const int32_t cx, const int32_t cz) const
 				{
 					if (blocked == nullptr) { return true; }
 					if (cx < 0 || cz < 0 || cx >= width || cz >= height) { return true; }
+					if (cx == extraX && cz == extraZ) { return true; }
 					return blocked[cz * width + cx] != 0;
 				}
 			};
