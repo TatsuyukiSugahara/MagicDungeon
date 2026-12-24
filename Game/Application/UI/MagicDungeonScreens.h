@@ -397,6 +397,12 @@ namespace app
 			/** 通知欄の行(上から Notice0〜Notice2) */
 			aq::ui::UIObject* notificationTexts_[HUD_NOTIFICATION_COUNT] = {};
 
+			/** 通知欄の各行の後ろの帯と、左の細い線(文字と一緒に動かす)と、それぞれの元の x */
+			aq::ui::UIObject* noticeShades_[HUD_NOTIFICATION_COUNT] = {};
+			aq::ui::UIObject* noticeLines_[HUD_NOTIFICATION_COUNT]  = {};
+			float             noticeShadeX_[HUD_NOTIFICATION_COUNT] = {};
+			float             noticeLineX_[HUD_NOTIFICATION_COUNT]  = {};
+
 			/** 通知欄の各行に出している文字(変わったときだけ書き直す) */
 			std::string shownNotifications_[HUD_NOTIFICATION_COUNT];
 

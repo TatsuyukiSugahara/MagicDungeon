@@ -620,44 +620,86 @@
             }
         },
         {
+            "name": "NoticeShade0",
+            "components": {
+                "transform": { "active": false, "position": [-494, -48, 0], "sizeDelta": [900, 44] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_line_fade.png", "color": [0.0, 0.0, 0.0, 0.85] }
+            }
+        },
+        {
+            "name": "NoticeShade1",
+            "components": {
+                "transform": { "active": false, "position": [-494, -4, 0], "sizeDelta": [900, 44] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_line_fade.png", "color": [0.0, 0.0, 0.0, 0.85] }
+            }
+        },
+        {
+            "name": "NoticeShade2",
+            "components": {
+                "transform": { "active": false, "position": [-494, 40, 0], "sizeDelta": [900, 44] },
+                "image": { "texture": "Assets/MagicDungeon/UI/md_line_fade.png", "color": [0.0, 0.0, 0.0, 0.85] }
+            }
+        },
+        {
+            "name": "NoticeLine0",
+            "components": {
+                "transform": { "active": false, "position": [-928, -48, 0], "sizeDelta": [2, 26] },
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.69, 0.54, 0.29, 1.0] }
+            }
+        },
+        {
+            "name": "NoticeLine1",
+            "components": {
+                "transform": { "active": false, "position": [-928, -4, 0], "sizeDelta": [2, 26] },
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.69, 0.54, 0.29, 1.0] }
+            }
+        },
+        {
+            "name": "NoticeLine2",
+            "components": {
+                "transform": { "active": false, "position": [-928, 40, 0], "sizeDelta": [2, 26] },
+                "image": { "texture": "Assets/UI/Textures/white.png", "color": [0.69, 0.54, 0.29, 1.0] }
+            }
+        },
+        {
             "name": "Notice0",
             "components": {
-                "transform": { "active": false, "position": [-480, -60, 0], "sizeDelta": [900, 50] },
+                "transform": { "active": false, "position": [-462, -48, 0], "sizeDelta": [900, 40] },
                 "text": {
                     "content": "",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 34,
+                    "fontSize": 28,
                     "alignH": "Left",
                     "alignV": "Middle",
-                    "color": [1.0, 1.0, 1.0, 1.0]
+                    "color": [0.93, 0.91, 0.86, 1.0]
                 }
             }
         },
         {
             "name": "Notice1",
             "components": {
-                "transform": { "active": false, "position": [-480, -10, 0], "sizeDelta": [900, 50] },
+                "transform": { "active": false, "position": [-462, -4, 0], "sizeDelta": [900, 40] },
                 "text": {
                     "content": "",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 34,
+                    "fontSize": 28,
                     "alignH": "Left",
                     "alignV": "Middle",
-                    "color": [1.0, 1.0, 1.0, 1.0]
+                    "color": [0.93, 0.91, 0.86, 1.0]
                 }
             }
         },
         {
             "name": "Notice2",
             "components": {
-                "transform": { "active": false, "position": [-480, 40, 0], "sizeDelta": [900, 50] },
+                "transform": { "active": false, "position": [-462, 40, 0], "sizeDelta": [900, 40] },
                 "text": {
                     "content": "",
                     "textStylePath": "Assets/MagicDungeon/UI/MagicDungeon.textstyle.json",
-                    "fontSize": 34,
+                    "fontSize": 28,
                     "alignH": "Left",
                     "alignV": "Middle",
-                    "color": [1.0, 1.0, 1.0, 1.0]
+                    "color": [0.93, 0.91, 0.86, 1.0]
                 }
             }
         },

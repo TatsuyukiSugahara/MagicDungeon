@@ -383,6 +383,18 @@ namespace app
 			}
 
 
+			/** 通知欄の部品(帯・線・文字)を置く。同じ行の 3 つに同じ高さと不透明度を書いて、一緒に動かす */
+			void PlaceNoticePart(aq::ui::UIObject* object, const float x, const float y, const float alpha)
+			{
+				if (!object) { return; }
+				if (auto* transform = object->GetComponent<aq::ui::UITransformComponent>()) {
+					transform->localPosition.x = x;
+					transform->localPosition.y = y;
+					transform->alpha           = alpha;
+				}
+			}
+
+
 			/** 選ばれ具合 weight(0〜1)で、項目の文字の明るさと大きさを書く */
 			void SetItemWeight(aq::ui::UIObject* object, const float weight)
 			{
@@ -757,6 +769,11 @@ namespace app
 						noticeBases_[i] = { transform->localPosition.x, transform->localPosition.y };
 					}
 				}
+
+				noticeShades_[i] = Resolve(FindHandle("NoticeShade" + std::to_string(i)));
+				noticeLines_[i]  = Resolve(FindHandle("NoticeLine" + std::to_string(i)));
+				noticeShadeX_[i] = ReadPosition(noticeShades_[i]).x;
+				noticeLineX_[i]  = ReadPosition(noticeLines_[i]).x;
 			}
 
 			for (int32_t i = 0; i < HUD_FLOATING_TEXT_COUNT; ++i) {
@@ -1465,12 +1482,13 @@ namespace app
 				auto* transform = object->GetComponent<aq::ui::UITransformComponent>();
 				if (!transform) { continue; }
 
-				if (row < firstRow) {
-					transform->active = false;
-					continue;
-				}
+				// 帯と線は、文字と同じ行の分だけ出す。
+				const bool shown = (row >= firstRow);
+				transform->active = shown;
+				SetObjectActive(noticeShades_[row], shown);
+				SetObjectActive(noticeLines_[row], shown);
+				if (!shown) { continue; }
 
-				transform->active = true;
 				const HudNotice& notice = notices[row - firstRow];
 				if (shownNotifications_[row] != notice.text) {
 					if (auto* text = object->GetComponent<aq::ui::UITextComponent>()) {
@@ -1490,10 +1508,12 @@ namespace app
 				noticeIds_[row] = notice.id;
 				noticeY_[row]   = y;
 
-				const float in = EaseOut(notice.age / NOTICE_IN_SECONDS);
-				transform->localPosition.x = noticeBases_[row].x - NOTICE_IN_SLIDE * (1.0f - in);
-				transform->localPosition.y = y;
-				transform->alpha           = std::min(in, std::clamp(notice.remaining / NOTICE_OUT_SECONDS, 0.0f, 1.0f));
+				const float in    = EaseOut(notice.age / NOTICE_IN_SECONDS);
+				const float slide = -NOTICE_IN_SLIDE * (1.0f - in);
+				const float alpha = std::min(in, std::clamp(notice.remaining / NOTICE_OUT_SECONDS, 0.0f, 1.0f));
+				PlaceNoticePart(object, noticeBases_[row].x + slide, y, alpha);
+				PlaceNoticePart(noticeShades_[row], noticeShadeX_[row] + slide, y, alpha);
+				PlaceNoticePart(noticeLines_[row], noticeLineX_[row] + slide, y, alpha);
 			}
 		}
 
