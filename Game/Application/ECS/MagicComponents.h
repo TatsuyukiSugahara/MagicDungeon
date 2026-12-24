@@ -1,5 +1,6 @@
 #pragma once
 #include "Data/AttributeTable.h"
+#include "Data/MagicTable.h"
 #include "Rules/Magic.h"
 #include "Types.h"
 #include <cstdint>
@@ -37,13 +38,17 @@ namespace app
 				Cast,         // 魔法: 撃った瞬間(手元)
 				Body,         // 魔法: 弾に付いて飛ぶ
 				Hit,          // 魔法: 弾が消えた位置
-				Area,         // 魔法: Cone / Nova の発動
+				Area,         // 魔法: Cone / Nova / Beam の発動
+				Charge,       // 魔法: 唱えている間(ownerMustCast。14)
+				Target,       // 魔法: 当たった敵ごと(14 §5.1)
 				EnemyHit,     // 敵: 被弾
 				EnemyGuard,   // 敵: 無効(防がれた)
 				EnemyDefeat,  // 敵: 撃破
 				EnemyWindup,  // 敵: 攻撃の予備動作(ownerMustWindup で持ち主が予備動作の間だけ出す)
 				EnemyAttack,  // 敵: 攻撃の当たり
 				MeleeSwing,   // 近接攻撃の振り
+				Dodge,        // 回避の残像(主人公に付いて動く。12 §3)
+				Mark,         // 魔法が壁に残した痕(デカール。07 §11)
 			};
 
 
@@ -106,6 +111,15 @@ namespace app
 				/** 残りの射程 [m] */
 				float remainingRange = 0.0f;
 
+				/** 爆発の半径 [m]。0 なら爆発しない(当たった 1 体だけ) */
+				float blast = 0.0f;
+
+				/** 消えて、これから爆発する。ProjectileSystem(壁・射程切れ)か CombatSystem(敵)が立て、同じフレームの CombatSystem が下ろす(14 §3.2) */
+				bool blastPending = false;
+
+				/** 爆発のきっかけ(ログ用) */
+				const char* blastCause = "";
+
 				/** body のパーティクルの粒子が初めて 1 以上になったときのログを出したか(07 §5.1) */
 				bool fxAliveLogged = false;
 
@@ -147,14 +161,88 @@ namespace app
 				/** ログ用の名前(魔法の ID・敵の ID。`[md] fx:` の src= に出す)。終端必須 */
 				char label[24] = {};
 
-				/** 持ち主(敵など)。無効なハンドルなら持ち主なし。ownerMustWindup が true のときだけ見る */
+				/** 持ち主(敵など)。無効なハンドルなら持ち主なし。ownerMustWindup か followOwner が true のときだけ見る */
 				aq::ecs::EntityHandle owner;
 
 				/** true なら、持ち主が無効になる・予備動作(EnemyState::Windup)でなくなったときに EffectSystem が破棄する(08 §2.3) */
 				bool ownerMustWindup = false;
 
+				/** true なら、持ち主が魔法を唱えなくなったとき(放った・やめた)に EffectSystem が破棄する(14 §3.1) */
+				bool ownerMustCast = false;
+
+				/** true なら、EffectSystem が毎フレーム持ち主の足元(XZ)へ動かす(12 §3) */
+				bool followOwner = false;
+
 				/** 粒子が初めて 1 以上になったときのログを出したか */
 				bool aliveLogged = false;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/**
+			 * 部屋のあちこちへ演出を散らす係(14 §5.1)。RequestScatter が作り、EffectSystem だけが進めて、出し終わったら消す。
+			 * 見た目は持たない
+			 */
+			class MagicScatterComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::MagicScatterComponent);
+
+			public:
+				/** 出す演出と、残りの数 */
+				MagicScatter scatter;
+				int32_t      remaining = 0;
+
+				/** 放ってからの時間 [秒] */
+				float elapsed = 0.0f;
+
+				/** 中心(唱えた人の位置)と向き、光線の長さ [m](0 なら光線ではない) */
+				float originX = 0.0f;
+				float originZ = 0.0f;
+				float dirX    = 0.0f;
+				float dirZ    = 1.0f;
+				float length  = 0.0f;
+
+				/** 乱数の状態(0 以外) */
+				uint32_t random = 1;
+
+				/** 破棄の遅延コマンドを積んだか */
+				bool destroyRequested = false;
+
+
+			public:
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
+			/**
+			 * 魔法が壁に残した痕(07 §11)。DecalComponent + EffectComponent と同じエンティティに付ける。
+			 * RequestWallMark が作り、EffectSystem だけが濃さ・数の上限・扉が開いたときの片付けを受け持つ(寿命は EffectComponent)。
+			 */
+			class WallMarkComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::WallMarkComponent);
+
+			public:
+				/** 作った順の番号。多すぎるとき、古いものから消す */
+				uint32_t serial = 0;
+
+				/** 付いている壁のマス(rules::GridMap の並び)。通れるようになったら(扉が開いたら)消す */
+				int32_t cellX = 0;
+				int32_t cellZ = 0;
+
+				/** 出てからの時間 [秒](最初は -待ち時間。0 になるまで見せない) */
+				float age = 0.0f;
 
 
 			public:
@@ -181,8 +269,11 @@ namespace app
 				/** 予備動作の長さ [秒] */
 				float duration = 0.0f;
 
-				/** 経過 [秒](ゲームが動いている間だけ進む) */
+				/** 経過 [秒](ゲームが動いていて、持ち主の敵が止まっていない間だけ進む) */
 				float elapsed = 0.0f;
+
+				/** 出てからの時間 [秒](持ち主が止まっていても進む)。出始めの濃さに使う(出たフレームに止まっても見えるように) */
+				float age = 0.0f;
 
 
 			public:
@@ -196,7 +287,7 @@ namespace app
 
 			/**
 			 * 調べた結果のうち、ほかの System に渡すもの(02 §6 #8 → #9)。プレイヤーに付ける。
-			 * **InteractSystem だけが書く**(毎フレーム最初に下ろし、階段のマスの上で調べたフレームだけ立てる)。
+			 * **InteractSystem だけが書く**(毎フレーム最初に下ろし、階段の縁で調べたフレームだけ立てる)。
 			 * StairsSystem が読んで結果を Cleared にする。
 			 */
 			class InteractComponent : public aq::ecs::IComponent
@@ -204,7 +295,7 @@ namespace app
 				ecsComponent(app::md::ecs::InteractComponent);
 
 			public:
-				/** このフレームに階段のマスの上で調べたか */
+				/** このフレームに階段の縁で調べたか */
 				bool stairsTriggered = false;
 
 				/**

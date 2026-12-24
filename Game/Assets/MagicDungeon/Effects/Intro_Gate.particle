@@ -1,0 +1,518 @@
+{
+ "version": 1,
+ "name": "Intro_Gate",
+ "emitters": [
+  {
+   "name": "gate0",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.76
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 2.5
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.8,
+      0.42,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_gate.png",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/floor_quad.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.0,
+    1.35,
+    1.6
+   ],
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.7,
+        "inTangent": -3.3182,
+        "outTangent": -3.3182
+       },
+       {
+        "time": 0.22,
+        "value": 0.97,
+        "inTangent": -2.3333,
+        "outTangent": -2.3333
+       },
+       {
+        "time": 0.3,
+        "value": 1.0,
+        "inTangent": 0.0493,
+        "outTangent": 0.0493
+       },
+       {
+        "time": 0.8289,
+        "value": 1.0,
+        "inTangent": -1.3429,
+        "outTangent": -1.3429
+       },
+       {
+        "time": 1.0,
+        "value": 0.06,
+        "inTangent": -5.4954,
+        "outTangent": -5.4954
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.22,
+       "alpha": 0.8
+      },
+      {
+       "time": 0.8289,
+       "alpha": 0.8
+      },
+      {
+       "time": 0.98,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "rotationOverLifetime": {
+    "enabled": true,
+    "angularVelocity": {
+     "mode": "Constant",
+     "constant": 90.0
+    }
+   }
+  },
+  {
+   "name": "gate1",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.64
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 3.2
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.62,
+      0.22,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_gate.png",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/floor_quad.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.0,
+    1.35,
+    3.4
+   ],
+   "startDelay": 0.12,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.7,
+        "inTangent": -3.3182,
+        "outTangent": -3.3182
+       },
+       {
+        "time": 0.22,
+        "value": 0.97,
+        "inTangent": -2.3333,
+        "outTangent": -2.3333
+       },
+       {
+        "time": 0.3,
+        "value": 1.0,
+        "inTangent": 0.052,
+        "outTangent": 0.052
+       },
+       {
+        "time": 0.7969,
+        "value": 1.0,
+        "inTangent": -1.3429,
+        "outTangent": -1.3429
+       },
+       {
+        "time": 1.0,
+        "value": 0.06,
+        "inTangent": -4.6277,
+        "outTangent": -4.6277
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.22,
+       "alpha": 0.8
+      },
+      {
+       "time": 0.7969,
+       "alpha": 0.8
+      },
+      {
+       "time": 0.98,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "rotationOverLifetime": {
+    "enabled": true,
+    "angularVelocity": {
+     "mode": "Constant",
+     "constant": -70.0
+    }
+   }
+  },
+  {
+   "name": "gate2",
+   "duration": 0.1,
+   "looping": false,
+   "maxParticles": 1,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 0.52
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 4.0
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      1.0,
+      0.8,
+      0.42,
+      1.0
+     ]
+    },
+    "rotation": {
+     "mode": "Constant",
+     "constant": 0.0
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": {
+       "mode": "Constant",
+       "constant": 1.0
+      },
+      "cycles": 1,
+      "interval": 0.01,
+      "probability": 1.0
+     }
+    ]
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Mesh",
+    "texture": "Assets/MagicDungeon/Effects/Textures/intro_gate.png",
+    "blendMode": "Additive",
+    "sortMode": "None",
+    "mesh": "Assets/MagicDungeon/Effects/Textures/floor_quad.obj"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": 0.0
+   },
+   "localPosition": [
+    0.0,
+    1.35,
+    6.0
+   ],
+   "startDelay": 0.24,
+   "sizeOverLifetime": {
+    "enabled": true,
+    "size": {
+     "mode": "Curve",
+     "multiplier": 1.0,
+     "curve": {
+      "keys": [
+       {
+        "time": 0.0,
+        "value": 1.7,
+        "inTangent": -3.3182,
+        "outTangent": -3.3182
+       },
+       {
+        "time": 0.22,
+        "value": 0.97,
+        "inTangent": -2.3333,
+        "outTangent": -2.3333
+       },
+       {
+        "time": 0.3,
+        "value": 1.0,
+        "inTangent": 0.0566,
+        "outTangent": 0.0566
+       },
+       {
+        "time": 0.75,
+        "value": 1.0,
+        "inTangent": -1.3429,
+        "outTangent": -1.3429
+       },
+       {
+        "time": 1.0,
+        "value": 0.06,
+        "inTangent": -3.76,
+        "outTangent": -3.76
+       }
+      ]
+     }
+    }
+   },
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.22,
+       "alpha": 0.8
+      },
+      {
+       "time": 0.75,
+       "alpha": 0.8
+      },
+      {
+       "time": 0.98,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   },
+   "rotationOverLifetime": {
+    "enabled": true,
+    "angularVelocity": {
+     "mode": "Constant",
+     "constant": 55.0
+    }
+   }
+  }
+ ]
+}

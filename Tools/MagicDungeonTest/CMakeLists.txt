@@ -18,6 +18,7 @@ add_executable(MagicDungeonTest
 	"${CMAKE_CURRENT_SOURCE_DIR}/Main.cpp"
 	"${MD_APP_DIR}/Rules/Attribute.cpp"
 	"${MD_APP_DIR}/Rules/Combat.cpp"
+	"${MD_APP_DIR}/Rules/Dodge.cpp"
 	"${MD_APP_DIR}/Rules/GridCollision.cpp"
 	"${MD_APP_DIR}/Rules/Growth.cpp"
 	"${MD_APP_DIR}/Rules/Magic.cpp"

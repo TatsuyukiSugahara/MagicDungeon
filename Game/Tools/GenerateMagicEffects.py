@@ -480,33 +480,140 @@ def enemy_defeat(enemy, color, attribute):
 PLAYER_RADIUS = 0.4   # render_all が Growth.json の radius で上書きする
 
 
-def enemy_reach(enemy):
-    """敵の攻撃が実際に届く距離(攻撃の円 attackRange と、プレイヤーの円 radius が重なる距離)"""
-    return enemy["attackRange"] + PLAYER_RADIUS
+def enemy_attacks(enemy):
+    """敵の攻撃の一覧(09 §16.3.1)。attacks の無い敵は、敵の項目から 1 つ作る(ゲームの EnemyTable と同じ)"""
+    if "attacks" in enemy:
+        return enemy["attacks"]
+    fx = {k: v for k, v in enemy.get("fx", {}).items() if k in ("windup", "attack")}
+    return [{"id": "Attack", "shape": "Circle", "range": enemy.get("attackRange", 1.0), "windup": enemy.get("windup", 0.5), "fx": fx}]
 
 
-def enemy_windup(enemy, color, attribute):
-    r = enemy_reach(enemy)
-    w = enemy["windup"]
-    red = (1.0, 0.25, 0.15)
-    ramp = gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 0.0), (0.25, 1.0), (1.0, 1.0)])
-    return particle("%s_Windup" % enemy["id"], [
-        # 攻撃が届く範囲の縁(地面の輪)。予備動作の間、光って残る
-        burst("edge", 56, const(w), const(0), const(0.18), red, {"type": "Circle", "radius": r, "radiusThickness": 0.0}, fade=False,
-              grad=None),
-        # 縁から中心へ集まる粒(溜め)
-        burst("charge", 40, const(w), const(-r / w), const(0.14), glow(color, 0.5), {"type": "Circle", "radius": r, "radiusThickness": 0.0}),
+def fx_stem(fx):
+    """fx の file から、フォルダと拡張子を除いた名前"""
+    return os.path.splitext(os.path.basename(fx["file"]))[0]
+
+
+def attack_reach(attack):
+    """敵の攻撃が実際に届く距離(攻撃の半径 range と、プレイヤーの円 radius が重なる距離)"""
+    return attack["range"] + PLAYER_RADIUS
+
+
+def enemy_windup(enemy, attack, color, attribute):
+    r = attack_reach(attack)
+    w = attack["windup"]
+    ember = (1.0, 0.42, 0.18)
+    fade = gradient([(0.0, (1, 1, 1)), (1.0, (1.0, 0.45, 0.3))], [(0.0, 0.0), (0.2, 0.9), (1.0, 0.0)])
+    streak = {"type": "StretchedBillboard", "lengthScale": 2.2, "speedScale": 0.05}
+    return particle(fx_stem(attack["fx"]["windup"]), [
+        # 縁から立ち上る細かい火の粉。範囲そのものは床の予測(TelegraphSystem)が見せるので、控えめにする
+        burst("edge", 22, between(w * 0.55, w), const(0), between(0.025, 0.05), ember, {"type": "Circle", "radius": r, "radiusThickness": 0.0},
+              gravity=-0.16, grad=fade),
+        # 縁から中心へ吸い込まれる細い筋(溜め)
+        burst("charge", 18, const(w), const(-r / w), between(0.025, 0.04), glow(color, 0.5), {"type": "Circle", "radius": r, "radiusThickness": 0.0},
+              renderer=streak, grad=fade),
     ])
 
 
-def enemy_attack(enemy, color, attribute):
-    r = enemy_reach(enemy)
-    s = enemy["scale"]
+def ice_golem_attack(enemy, attack, color, attribute):
+    """アイスゴーレムの叩き付け(09 §15)。氷のかけらが跳ね、白い冷気が床を這って広がる。
+    床で切れて四角く見えるので、大きな光の玉は使わない"""
+    r = attack_reach(attack)
+    fist = 0.9      # こぶしの着く所までの距離 [m](make_ice_golem.py)
+    frost = (0.75, 0.93, 1.0)
+    streak = {"type": "StretchedBillboard", "lengthScale": 2.4, "speedScale": 0.03}
     return particle("%s_Attack" % enemy["id"], [
-        flash("flash", s * 2.0, 0.12, (1.0, 0.5, 0.3)),
+        burst("ring", 72, const(0.28), const(r / 0.28), const(0.20), glow(color, 0.45), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
+        burst("shards", 34, between(0.35, 0.7), between(2.0, 5.5), between(0.04, 0.09), frost,
+              {"type": "Sphere", "radius": fist, "radiusThickness": 0.3}, gravity=1.6, renderer=streak),
+        burst("mist", 26, between(0.45, 0.75), between(0.6, 1.5), between(0.35, 0.6), frost,
+              {"type": "Circle", "radius": fist, "radiusThickness": 0.4}, local_pos=(0.0, 0.18, 0.0), gravity=-0.05,
+              grad=gradient([(0.0, (1, 1, 1)), (1.0, (0.6, 0.8, 1.0))], [(0.0, 0.0), (0.12, 0.22), (1.0, 0.0)])),
+    ])
+
+
+def enemy_attack(enemy, attack, color, attribute):
+    r = attack_reach(attack)
+    s = enemy["scale"]
+    hot = (1.0, 0.50, 0.24)
+    streak = {"type": "StretchedBillboard", "lengthScale": 2.6, "speedScale": 0.035}
+    # 大きな光の玉は床で四角く切れるので使わない(09 §15.7)。細い筋の輪・火花・床を這う薄いもやで見せる
+    return particle(fx_stem(attack["fx"]["attack"]), [
         # 攻撃の円いっぱいまで広がる衝撃の輪
-        burst("ring", 64, const(0.25), const(r / 0.25), const(0.22), (1.0, 0.4, 0.2), {"type": "Circle", "radius": 0.1, "radiusThickness": 0.0}),
-        burst("sparks", 16, between(0.15, 0.3), between(1.5, 4.0), const(0.12), (1.0, 0.7, 0.4), {"type": "Sphere", "radius": 0.1}, gravity=0.8),
+        burst("ring", 96, const(0.24), between(r * 0.62 / 0.24, r / 0.24), between(0.025, 0.075), hot, {"type": "Circle", "radius": 0.1, "radiusThickness": 1.0},
+              renderer=streak),
+        burst("sparks", 26, between(0.16, 0.3), between(1.8, 4.6), between(0.025, 0.055), (1.0, 0.72, 0.42),
+              {"type": "Sphere", "radius": s * 0.35, "radiusThickness": 0.3}, gravity=1.4, renderer=streak),
+        burst("dust", 16, between(0.2, 0.3), between(1.2, 2.4), between(0.3, 0.5), (1.0, 0.62, 0.42),
+              {"type": "Circle", "radius": s * 0.45, "radiusThickness": 0.4}, local_pos=(0.0, 0.2, 0.0),
+              grad=gradient([(0.0, (1, 1, 1)), (1.0, (0.8, 0.45, 0.35))], [(0.0, 0.0), (0.15, 0.16), (1.0, 0.0)])),
+    ])
+
+
+def dodge_step(dodge):
+    """回避の残像(設計書 12 §3)。主人公に付いて動き、出した粒はワールドに残って尾になる。+Z が進む向き"""
+    span = dodge["duration"] * 0.62          # 出す長さ [秒]。勢いのある間だけ(止まり際まで出すと、体に溜まってうるさい)
+    blue, violet = (0.42, 0.66, 1.0), (0.66, 0.42, 1.0)
+    fade = gradient([(0.0, (1, 1, 1)), (1.0, (0.6, 0.45, 1.0))], [(0.0, 0.0), (0.12, 0.85), (1.0, 0.0)])
+    shrink = {"enabled": True, "size": curve([(0.0, 1.0), (1.0, 0.25)])}
+    back = {"type": "Cone", "angle": 4.0, "radius": 0.26}
+
+    def trail(name, rate, lifetime, speed, size, color, height, shape, renderer=None, gravity=0.0, rotation=(90, 180, 0)):
+        return emitter(name, duration=span, looping=False, simulationSpace="World", maxParticles=int(rate * span) + 8,
+                       localPosition=[0, height, 0], localRotationEuler=list(rotation), gravityModifier=const(gravity),
+                       initial={"lifetime": lifetime, "speed": speed, "size": size, "color": color_value(color)},
+                       emission={"rateOverTime": const(rate)}, shape=shape,
+                       renderer=renderer or {}, colorOverLifetime={"enabled": True, "gradient": fade}, sizeOverLifetime=shrink)
+
+    streak = {"type": "StretchedBillboard", "lengthScale": 9.0, "speedScale": 0.10}
+    return particle("Dodge_Step", [
+        # 体の高さに残る光の筋(裾・腰・肩の 3 段)
+        trail("hem", 150, between(0.16, 0.28), between(1.2, 2.6), between(0.025, 0.05), violet, 0.35, back, streak),
+        trail("waist", 170, between(0.18, 0.32), between(1.0, 2.4), between(0.03, 0.06), blue, 0.80, back, streak),
+        trail("shoulder", 110, between(0.14, 0.24), between(1.2, 2.6), between(0.02, 0.04), violet, 1.15, back, streak),
+        # 通った所に漂う細かい光
+        trail("mote", 130, between(0.35, 0.60), between(0.05, 0.4), between(0.02, 0.045), blue, 0.75, {"type": "Sphere", "radius": 0.38},
+              gravity=-0.08, rotation=(0, 0, 0)),
+        # 蹴り出した足元で、床を後ろへ走る短い筋
+        burst("kick", 14, between(0.14, 0.24), between(2.0, 5.0), between(0.02, 0.04), (0.72, 0.78, 1.0), {"type": "Cone", "angle": 16.0, "radius": 0.14},
+              rotation=[90, 180, 0], local_pos=[0, 0.08, 0], renderer={"type": "StretchedBillboard", "lengthScale": 4.0, "speedScale": 0.05}),
+    ])
+
+
+def dodge_just(dodge):
+    """ジャスト回避(設計書 12 §3)。光の星(成立の合図)、床を走る衝撃波、足元の時計の魔法陣(敵が止まっている間だけ残る)、昇る光。
+    画像と板は GenerateJustDodge.py が作る"""
+    stop = dodge["justFreeze"]
+    blue, pale = (0.30, 0.62, 1.0), (0.75, 0.92, 1.0)
+    out = gradient([(0.0, (1, 1, 1)), (1.0, (0.45, 0.55, 1.0))], [(0.0, 1.0), (0.5, 0.8), (1.0, 0.0)])
+    tex = "Assets/MagicDungeon/Effects/Textures/"
+
+    def picture(name, image, lifetime, size, color, sizes, alphas, height, space, floor, spin=0.0, tilt=0.0, delay=0.0):
+        """画像 1 枚。floor なら床に寝かせる"""
+        e = burst(name, 1, const(lifetime), const(0), const(size), color, {"enabled": False}, space=space, fade=False,
+                  local_pos=[0, height, 0], delay=delay)
+        e["renderer"]["texture"] = tex + image
+        if floor:
+            e["renderer"].update({"type": "Mesh", "mesh": tex + "floor_quad.obj"})
+            e["localRotationEuler"] = [90, 0, 0]
+        e["initial"]["rotation"] = const(tilt)
+        e["sizeOverLifetime"] = {"enabled": True, "size": curve(sizes)}
+        e["colorOverLifetime"] = {"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], alphas)}
+        if spin:
+            e["rotationOverLifetime"] = {"enabled": True, "angularVelocity": const(spin)}
+        return e
+
+    return particle("Dodge_Just", [
+        picture("glint", "just_glint.png", 0.24, 4.2, pale, [(0.0, 0.25), (0.25, 1.0), (1.0, 0.55)], [(0.0, 1.0), (0.35, 1.0), (1.0, 0.0)], 1.15, "Local", False, tilt=12),
+        picture("wave", "just_wave.png", 0.38, 9.0, pale, [(0.0, 0.12), (0.35, 0.68), (1.0, 1.0)], [(0.0, 1.0), (0.4, 0.8), (1.0, 0.0)], 0.07, "World", True),
+        picture("wave2", "just_wave.png", 0.42, 5.6, blue, [(0.0, 0.12), (0.35, 0.68), (1.0, 1.0)], [(0.0, 0.8), (0.4, 0.6), (1.0, 0.0)], 0.08, "World", True, delay=0.07),
+        picture("clock", "just_clock.png", stop + 0.12, 3.4, blue, [(0.0, 0.55), (0.12, 1.06), (0.2, 1.0), (0.82, 1.0), (1.0, 1.25)],
+                [(0.0, 0.0), (0.08, 1.0), (0.82, 0.85), (1.0, 0.0)], 0.09, "Local", True),
+        picture("hand", "just_hand.png", stop + 0.12, 3.4, pale, [(0.0, 0.55), (0.12, 1.06), (0.2, 1.0), (0.82, 1.0), (1.0, 1.25)],
+                [(0.0, 0.0), (0.08, 1.0), (0.82, 0.9), (1.0, 0.0)], 0.10, "Local", True, spin=-420),
+        burst("pillar", 34, between(0.22, 0.45), between(3.0, 7.0), between(0.025, 0.05), blue, {"type": "Cone", "angle": 1.0, "radius": 0.55},
+              renderer={"type": "StretchedBillboard", "lengthScale": 9.0, "speedScale": 0.08}, grad=out),
+        burst("mote", 30, between(0.4, 0.65), between(0.4, 1.8), between(0.025, 0.05), pale, {"type": "Sphere", "radius": 0.5},
+              local_pos=[0, 0.8, 0], gravity=-0.15, grad=out),
     ])
 
 
@@ -538,8 +645,99 @@ ENEMY_RECIPES = {
     "Hit": enemy_hit,
     "Guard": enemy_guard,
     "Defeat": enemy_defeat,
-    "Windup": enemy_windup,
-    "Attack": enemy_attack,
+}
+
+
+def slash_colors(color):
+    """ダークナイトの斬撃の色。芯は白に近い紫、外は属性の紫"""
+    return (0.74, 0.42, 1.0), (0.46, 0.16, 0.86)
+
+
+def knight_ray(name, yaw, at, count, lifetime, speed, size, color, streak, delay=0.0, spread=2.0, grad=None, gravity=0.0):
+    """水平に yaw [度] へ走る筋。at = 出る位置 (x, y, z)(敵の向きの空間。+Z が前、+X が右)"""
+    return burst(name, count, lifetime, speed, size, color, {"type": "Cone", "angle": spread, "radius": 0.02}, rotation=[90, yaw, 0],
+                 local_pos=at, renderer=streak, delay=delay, grad=grad, gravity=gravity)
+
+
+def dark_knight_thrust(enemy, attack, color, attribute):
+    """突き(09 §16.3.1): 切っ先の高さで、扇の幅いっぱいにまっすぐ走る筋。真ん中が一番明るい"""
+    r = attack_reach(attack)
+    core, rim = slash_colors(color)
+    streak = {"type": "StretchedBillboard", "lengthScale": 5.5, "speedScale": 0.05}
+    life = 0.17
+    out = [knight_ray("streakcore", 0.0, [0, 0.85, 0.35], 14, between(life * 0.75, life), const((r - 0.35) / life), between(0.05, 0.10), core, streak, spread=1.0)]
+    for i, yaw in enumerate((-17.0, -9.0, 9.0, 17.0)):
+        rad = math.radians(yaw)
+        out.append(knight_ray("streak%d" % i, yaw, [math.sin(rad) * 0.45, 0.85, math.cos(rad) * 0.45], 7, between(life * 0.6, life),
+                              const((r - 0.45) / life), between(0.025, 0.05), rim, streak, spread=2.0))
+    out.append(burst("tip", 16, between(0.16, 0.30), between(1.2, 3.6), between(0.02, 0.045), core, {"type": "Sphere", "radius": 0.08},
+                     local_pos=[0, 0.85, r - 0.15], gravity=0.8, renderer={"type": "StretchedBillboard", "lengthScale": 2.2, "speedScale": 0.03}))
+    return particle(fx_stem(attack["fx"]["attack"]), out)
+
+
+def dark_knight_cleave(enemy, attack, color, attribute):
+    """振り下ろし(09 §16.3.1): 刃の刺さった所から扇に走る床の裂け目の光と、跳ねるかけら・低いもや"""
+    r = attack_reach(attack)
+    core, rim = slash_colors(color)
+    streak = {"type": "StretchedBillboard", "lengthScale": 4.2, "speedScale": 0.05}
+    life = 0.26
+    out = []
+    for i in range(9):
+        yaw = -40.0 + 10.0 * i
+        rad = math.radians(yaw)
+        start = 0.55 + 0.12 * (i % 2)
+        out.append(knight_ray("crack%d" % i, yaw, [math.sin(rad) * start, 0.05, math.cos(rad) * start], 8 if i != 4 else 14, between(life * 0.55, life),
+                              const((r - start) / life), between(0.03, 0.065) if i != 4 else between(0.06, 0.11), core if i in (3, 4, 5) else rim, streak, spread=1.5))
+    # 刃の通った跡: 頭の上から床までの縦の三日月。切っ先の側を太くする
+    arc = {"type": "StretchedBillboard", "lengthScale": 7.0, "speedScale": 0.08}
+    fade = gradient([(0.0, (1, 1, 1)), (1.0, (0.7, 0.5, 1.0))], [(0.0, 0.9), (0.4, 0.55), (1.0, 0.0)])
+    steps = 14
+    for i in range(steps):
+        a = math.radians(100.0 - 128.0 * i / (steps - 1))        # 前を 0・真上を 90 とした角度
+        thick = 0.35 + 0.65 * math.sin(math.pi * (i + 1) / (steps + 1))
+        for k, (at, c) in enumerate(((1.24, core), (1.10, rim))):
+            e = burst("trail%d_%d" % (k, i), 4, between(0.10, 0.17), between(1.6, 2.4), between(0.05 * thick, 0.09 * thick), c,
+                      {"type": "Cone", "angle": 2.0, "radius": 0.02}, rotation=[math.degrees(math.atan2(math.sin(a), -math.cos(a))), 0, 0],
+                      local_pos=[0, 1.20 + math.sin(a) * at * 0.94, 0.30 + math.cos(a) * at], renderer=arc, grad=fade)
+            out.append(e)
+    out.append(burst("shards", 34, between(0.32, 0.55), between(2.0, 5.2), between(0.03, 0.07), core, {"type": "Sphere", "radius": 0.16},
+                     local_pos=[0, 0.12, r * 0.82], gravity=1.7, renderer={"type": "StretchedBillboard", "lengthScale": 2.4, "speedScale": 0.03}))
+    out.append(burst("mist", 20, between(0.4, 0.6), between(0.5, 1.3), between(0.18, 0.32), rim, {"type": "Circle", "radius": 0.55, "radiusThickness": 0.6},
+                     local_pos=[0, 0.26, r * 0.6], gravity=-0.05,
+                     grad=gradient([(0.0, (1, 1, 1)), (1.0, (0.6, 0.5, 0.9))], [(0.0, 0.0), (0.15, 0.20), (1.0, 0.0)])))
+    return particle(fx_stem(attack["fx"]["attack"]), out)
+
+
+def dark_knight_spin(enemy, attack, color, attribute):
+    """回転斬り(09 §16.3.1): 刃の高さで、正面から左回りに 1 周ぶん遅れて出る弧と、床を広がる薄い輪"""
+    r = attack_reach(attack)
+    core, rim = slash_colors(color)
+    streak = {"type": "StretchedBillboard", "lengthScale": 7.5, "speedScale": 0.09}
+    fade = gradient([(0.0, (1, 1, 1)), (1.0, (0.7, 0.5, 1.0))], [(0.0, 0.9), (0.4, 0.6), (1.0, 0.0)])
+    steps, out = 30, []
+    for i in range(steps):
+        a = math.radians(-360.0 * i / steps)          # 左回り(+X が右なので、角度は負へ進む)
+        heading = -360.0 * i / steps - 90.0           # 刃の進む向き
+        for k, (at, size, c, n) in enumerate(((r * 0.92, between(0.05, 0.075), core, 4), (r * 0.80, between(0.05, 0.10), rim, 3))):
+            out.append(knight_ray("arc%d_%d" % (k, i), heading, [math.sin(a) * at, 0.95, math.cos(a) * at], n, between(0.12, 0.20),
+                                  between(2.4, 3.2), size, c, streak, delay=0.12 * i / steps, spread=3.0, grad=fade))
+    out.append(burst("ring", 80, const(0.26), between(r * 0.65 / 0.26, r / 0.26), between(0.02, 0.05), rim, {"type": "Circle", "radius": 0.1, "radiusThickness": 1.0},
+                     renderer={"type": "StretchedBillboard", "lengthScale": 2.6, "speedScale": 0.035}))
+    return particle(fx_stem(attack["fx"]["attack"]), out)
+
+
+# 攻撃の瞬間の専用の作り方(粒の名前 → レシピ)。無いものは enemy_attack
+ATTACK_RECIPES = {
+    "IceGolem_Attack": ice_golem_attack,
+    "DarkKnight_Thrust": dark_knight_thrust,
+    "DarkKnight_Cleave": dark_knight_cleave,
+    "DarkKnight_Spin": dark_knight_spin,
+}
+
+# 攻撃の粒で、届く距離を確かめるときに数えるエミッタの名前の頭。無いものは ring
+ATTACK_REACH_PREFIXES = {
+    "DarkKnight_Thrust": ("streak",),
+    "DarkKnight_Cleave": ("crack",),
 }
 
 
@@ -561,6 +759,46 @@ RECIPES = {
     ("Holy", "Cast"): holy_cast,
     ("Holy", "Area"): holy_area,
 }
+
+
+def chest_glow(level):
+    """強い魔法の宝箱に立つ光(14 §4)。2 段階目は淡い銀、3 段階目は金の柱"""
+    soft = {"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 0.0), (0.3, 1.0), (1.0, 0.0)])}
+    color = (0.72, 0.84, 1.0) if level == 2 else (1.0, 0.74, 0.30)
+    out = [
+        # 宝箱を包む、ゆっくり明滅する光
+        emitter("halo", maxParticles=4, initial={"lifetime": const(2.4), "speed": const(0), "size": const(1.5 if level == 2 else 2.0), "color": color_value(color, 0.10 if level == 2 else 0.16)},
+                emission={"rateOverTime": const(1.2)}, shape={"enabled": False}, localPosition=[0, 0.85 if level == 2 else 1.05, 0], colorOverLifetime=soft),
+        # 昇る粒
+        emitter("motes", maxParticles=24 if level == 2 else 64, simulationSpace="World", gravityModifier=const(-0.06),
+                initial={"lifetime": between(1.2, 2.0), "speed": const(0), "size": between(0.04, 0.08) if level == 2 else between(0.05, 0.12), "color": color_value(color, 0.9)},
+                emission={"rateOverTime": const(8 if level == 2 else 24)},
+                shape={"type": "Circle", "radius": 0.6 if level == 2 else 0.75, "radiusThickness": 0.6}, localPosition=[0, 0.1, 0], colorOverLifetime=soft),
+    ]
+    if level == 3:
+        # 細い光の筋が重なって柱に見える
+        out.append(emitter("pillar", maxParticles=40, localRotationEuler=[0, 0, 0],
+                           initial={"lifetime": between(1.0, 1.6), "speed": const(0), "size": between(0.10, 0.22), "color": color_value(color, 0.28)},
+                           gravityModifier=const(-0.35), emission={"rateOverTime": const(22)},
+                           shape={"type": "Circle", "radius": 0.45, "radiusThickness": 1.0}, localPosition=[0, 0.3, 0],
+                           renderer={"type": "StretchedBillboard", "lengthScale": 9.0, "speedScale": 0.25}, colorOverLifetime=soft))
+    return particle("Chest_Glow%d" % level, out)
+
+
+# 1 段階目の魔法も、放った後に粒を舞わせる(2 段階目からは GenerateMagicLevels.py の drift)。(魔法, 種類) → (昇り降りの重力, 中心の高さ)
+AMBIENT = {("FireBall", "Hit"): (-0.08, 0.6), ("IceLance", "Hit"): (0.05, 0.8), ("DarkOrb", "Hit"): (-0.06, 0.6),
+           ("WindCutter", "Area"): (-0.02, 1.6), ("Thunder", "Area"): (-0.04, 1.6), ("Holy", "Area"): (0.04, 1.8)}
+
+
+def ambient(color, gravity, height):
+    """まわり 5 m に、明滅しながら漂う粒"""
+    out = []
+    for name, count, size, k, alpha in (("mote", 110, between(0.030, 0.070), 0.75, 1.0), ("glow", 45, between(0.08, 0.17), 0.45, 0.7)):
+        e = burst("ambient_" + name, count, between(1.0, 1.9), between(0.1, 0.7), size, glow(color, k), {"type": "Box", "boxSize": [10.0, 3.2, 10.0]}, gravity=gravity, local_pos=[0, height, 0], times=(0.0, 0.15), duration=0.25)
+        e["initial"]["color"] = color_value(glow(color, k), alpha)
+        e["colorOverLifetime"] = {"enabled": True, "gradient": gradient([(0.0, (1, 1, 1)), (1.0, (1, 1, 1))], [(0.0, 0.0), (0.12, 1.0), (0.35, 0.45), (0.55, 1.0), (0.78, 0.4), (1.0, 0.0)])}
+        out.append(e)
+    return out
 
 
 # ---- 入出力 -----------------------------------------------------------------
@@ -607,8 +845,12 @@ def max_reach(data, prefixes):
 def reach_targets(magics, enemies=()):
     t = {}
     for e in enemies:
-        t["%s_Windup.particle" % e["id"]] = (enemy_reach(e), ("edge",), 0.20)
-        t["%s_Attack.particle" % e["id"]] = (enemy_reach(e), ("ring",), 0.20)
+        for a in enemy_attacks(e):
+            fx = a.get("fx", {})
+            if "windup" in fx:
+                t[fx_stem(fx["windup"]) + ".particle"] = (attack_reach(a), ("edge",), 0.20)
+            if "attack" in fx:
+                t[fx_stem(fx["attack"]) + ".particle"] = (attack_reach(a), ATTACK_REACH_PREFIXES.get(fx_stem(fx["attack"]), ("ring",)), 0.20)
     for m in magics.values():
         if m["shape"] in ("Cone", "Nova"):
             prefixes = {"WindCutter": ("wind", "dust"), "Thunder": ("bolt",), "Holy": ("ring",)}.get(m["id"])
@@ -630,6 +872,8 @@ def render_all():
     for (magic_id, kind), recipe in RECIPES.items():
         magic = magics[magic_id]
         data = recipe(magic, attribute_color(attributes, magic["attribute"]))
+        if (magic_id, kind) in AMBIENT:
+            data["emitters"] += ambient(attribute_color(attributes, magic["attribute"]), *AMBIENT[(magic_id, kind)])
         text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
         files["%s_%s.particle" % (magic_id, kind)] = text
     global PLAYER_RADIUS
@@ -639,7 +883,19 @@ def render_all():
         for kind, recipe in ENEMY_RECIPES.items():
             data = recipe(enemy, color, enemy["attribute"])
             files["%s_%s.particle" % (enemy["id"], kind)] = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
-    melee = load_json(os.path.join(DATA, "Growth.json"))["melee"]
+        for attack in enemy_attacks(enemy):
+            fx = attack.get("fx", {})
+            for kind, recipe in (("windup", enemy_windup), ("attack", ATTACK_RECIPES.get(fx_stem(fx["attack"]), enemy_attack) if "attack" in fx else None)):
+                if kind not in fx:
+                    continue
+                data = recipe(enemy, attack, color, enemy["attribute"])
+                files[fx_stem(fx[kind]) + ".particle"] = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
+    growth = load_json(os.path.join(DATA, "Growth.json"))
+    files["Dodge_Step.particle"] = json.dumps(dodge_step(growth["dodge"]), ensure_ascii=False, indent=1) + "\n"
+    files["Dodge_Just.particle"] = json.dumps(dodge_just(growth["dodge"]), ensure_ascii=False, indent=1) + "\n"
+    for level in (2, 3):
+        files["Chest_Glow%d.particle" % level] = json.dumps(chest_glow(level), ensure_ascii=False, indent=1) + "\n"
+    melee = growth["melee"]
     files["Melee_Swing.particle"] = json.dumps(melee_swing(melee), ensure_ascii=False, indent=1) + "\n"
     return files
 
@@ -691,6 +947,16 @@ def check():
     width = angle_width(swing, ("arc",))
     if abs(width - melee["angle"]) > 15.0:
         errors.append("Melee_Swing.particle の弧の角度 %.1f 度が melee.angle %.1f 度の ±15 度の外です" % (width, melee["angle"]))
+    # 0c. 扇の攻撃の粒が、判定の扇(attacks の angle)に合うか(±15°)
+    for enemy in enemies:
+        for attack in enemy_attacks(enemy):
+            fx = attack.get("fx", {})
+            if attack["shape"] != "Fan" or "attack" not in fx:
+                continue
+            name = fx_stem(fx["attack"]) + ".particle"
+            width = angle_width(json.loads(files[name]), ATTACK_REACH_PREFIXES.get(fx_stem(fx["attack"]), ("ring",)))
+            if abs(width - attack["angle"]) > 15.0:
+                errors.append("%s の扇の角度 %.1f 度が angle %.1f 度の ±15 度の外です" % (name, width, attack["angle"]))
     # 1. 生成物が最新か
     for name, text in files.items():
         path = os.path.join(OUT, name)
@@ -698,14 +964,17 @@ def check():
             errors.append("生成物がありません: %s(スクリプトを実行してください)" % name)
             continue
         with open(path, "r", encoding="utf-8", newline="") as f:
-            if f.read() != text:
+            # Windows では git が CRLF で取り出すので、改行の違いは見ない
+            if f.read().replace("\r\n", "\n") != text:
                 errors.append("生成物が古い: %s(スクリプトを実行し直してください)" % name)
     # 2. fx.file が存在するか、lifetime が粒子の消えるまでの時間以上か
     magics = load_json(os.path.join(DATA, "Magic.json"))["magics"]
     owners = [(m["id"], m.get("fx")) for m in magics]
-    owners += [(e["id"], e.get("fx")) for e in load_json(os.path.join(DATA, "Enemy.json"))["enemies"]]
+    owners += [(e["id"], e.get("fx")) for e in enemies]
+    owners += [("%s.attacks[%s]" % (e["id"], a["id"]), a.get("fx")) for e in enemies for a in e.get("attacks", [])]
     melee_fx = (load_json(os.path.join(DATA, "Growth.json")).get("melee") or {}).get("fx")
     owners.append(("Melee", melee_fx))
+    owners.append(("Dodge", load_json(os.path.join(DATA, "Growth.json")).get("dodge", {}).get("fx")))
     for owner_id, fxs in owners:
         for kind, fx in (fxs or {}).items():
             path = os.path.join(GAME, fx["file"].replace("/", os.sep))

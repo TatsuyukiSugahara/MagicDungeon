@@ -1,6 +1,6 @@
 # 02. ECS・シーンフロー設計
 
-> 対象コミット: e118fbf / 最終更新: 2026-11-29
+> 対象コミット: e118fbf / 最終更新: 2026-12-22
 > 対応要求: R-14〜R-18([00_企画概要.md](00_企画概要.md))。ルールは [01](01_ゲームルール設計.md)、数値は [03](03_データ仕様.md)
 > ⚠ 鮮度: `gameplayPaused` の記述(§2・§3.1・§6・§7)は、[06 グループ制御設計](06_グループ制御設計.md) の G1 で停止マスク(`PauseGroups`)へ置き換える予定で、まだ反映していない(実装と同時に直す)。
 
@@ -65,7 +65,7 @@ registry.Register("MagicDungeon", [] { return std::make_unique<md::MagicDungeonM
 
 | 状態 | 入るとき | 毎フレーム | 出るとき |
 |---|---|---|---|
-| `TitleState` | 前のワールドが残っていれば壊す(§8.3)。タイトル画面を出す | 決定入力で Loading へ | 画面を閉じる |
+| `TitleState` | 前のワールドが残っていれば壊す(§8.3)。タイトル画面を出す。タイトル用のマップを読み、絵のアセットの読み込みを始める | 読み終えたらタイトルの 3D のワールド(`CreateTitleWorld`)を作る。決定入力で開始の演出をして Loading へ([11 §16.4](11_UI改装設計.md)) | 画面を閉じる |
 | `LoadingState` | **前のワールドが残っていれば壊す(§8.3)**。データ JSON 5 種を読むジョブを出す | ジョブが終わったらワールドを作り(§8)、InGame へ | ロード画面を閉じる |
 | `InGameState` | HUD を出す。一時停止を解く(`SetGameplayPaused(false)`) | `DungeonResultComponent` を読み、結果が出ていれば Clear / GameOver へ。System の結果を読んで HUD を更新。魔法メニューの開閉と操作([04 §3](04_UI設計.md)) | HUD を閉じる |
 | `ClearState` | 一時停止する(`SetGameplayPaused(true)`)。クリア画面を出す | 選択 | 画面を閉じる |
@@ -75,6 +75,7 @@ registry.Register("MagicDungeon", [] { return std::make_unique<md::MagicDungeonM
   AquaDash の `ReactivateAll` のような「状態だけ戻す」方式は採らない。プロトタイプでは作り直す方が
   漏れが無く、ワールドが小さいので遅くもならない。
 - ワールドを壊すのは「Loading に入るとき」と「Title に入るとき」の 2 か所で、どちらも §8.3 の同じ関数を呼ぶ。
+  タイトルの 3D(通路と魔女。2026-12-22〜)も同じ一覧に入り、Loading に入るときに壊れる([11 §16.4.3](11_UI改装設計.md))。
 - **結果が出たフレームの次のフレームから、ゲームの System は止まる**(§6 の実行条件)。
   `ChangeState` は更新の境界で適用され、`ClearState::OnEnter` で一時停止しても System には
   1 フレーム遅れて効く(§0)。そのため一時停止だけには頼らず、System 自身が結果欄を見て止まる。
@@ -105,14 +106,16 @@ AquaDash の `SessionComponent`(`Game/Application/ECS/SessionComponent.h`)と同
 | `PlayerInputComponent`(md 版) | 移動ベクトル、攻撃・魔法・調べるの押下、スロット切り替え | `GameInput` から転写する。AquaDash の同名 Component とは名前空間で分ける |
 | `MoverComponent` | 速度、向き(Y 回転)、当たり半径 | プレイヤーと敵が共有する移動の状態 |
 | `PlayerStatsComponent` | レベル、今のレベルで貯めた経験値、現在 HP / MP、ステータス 6 種([01 §6](01_ゲームルール設計.md))、無敵の残り時間、物理攻撃の再使用待ち | 成長と戦闘 |
+| `MagicCastComponent` | 唱えている魔法・スロット・経過・長さ。書くのは `PlayerControlSystem` だけ([14 §3.1](14_魔法の段階設計.md)) | プレイヤー |
+| `DodgeComponent` | 回避の経過・向き・始めた位置・次までの待ち・終わり際に押した攻撃と魔法・ジャスト回避の印と MP 回復までの待ち([12](12_回避設計.md)) | プレイヤー |
 | `MagicInventoryComponent` | 所持魔法リスト(最大 6)、スロット 3 つ、選択中スロット、魔法ごとの再使用待ち | 魔法の所持と装備([01 §4](01_ゲームルール設計.md)) |
-| `NotificationComponent` | 表示待ちの通知(8 件の固定長リング。1 件は最終の文言を入れる `char[128]`。P3 で実装。文字列 ID と引数にはしなかった) | 宝箱・レベルアップ・「無効」などの通知を System から UI へ渡す。プレイヤーのエンティティに付く(`ECS/PlayerComponents.h`) |
+| `NotificationComponent` | 表示待ちの通知(8 件の固定長リング。1 件は最終の文言を入れる `char[128]` と、種類 `NotificationKind`(文字だけ / 撃てなかった / 新しい魔法 / MP が回復した。11 §18.4)、新しい魔法の番号と入ったスロット。文字列 ID と引数にはしなかった) | 宝箱・レベルアップ・「無効」などの通知を System から UI へ渡す。プレイヤーのエンティティに付く(`ECS/PlayerComponents.h`) |
 
 ### 3.3 敵・攻撃・物
 
 | Component | 主なデータ | 用途 |
 |---|---|---|
-| `EnemyComponent` | 敵の種類 ID、属性、現在 HP、状態(待機 / 追跡 / 予備動作 / 攻撃 / ひるみ / **倒れた**)、状態の残り時間、初期位置、所属する部屋 ID | 敵 1 体 |
+| `EnemyComponent` | 敵の種類 ID、属性、現在 HP、状態(待機 / 追跡 / 予備動作 / 攻撃 / ひるみ / **倒れた**)、状態の残り時間、今と次の攻撃・抽選の状態([09](09_見た目の改装設計.md) §16.3.1)、初期位置、所属する部屋 ID | 敵 1 体 |
 | `AttackIntentComponent` | 今フレームの攻撃(なし / 扇 / 円)、中心、向き、半径、角度、属性、ダメージ、「誰の攻撃か」 | **攻撃する側(プレイヤー・敵)に最初から付けておく**。`PlayerControlSystem` / `EnemyAISystem` が書き、同じフレームの `CombatSystem` が読んで「なし」に戻す。エンティティを作らないので、遅延コマンドを待たずに同じフレームで判定できる |
 | `ProjectileComponent` | 魔法 ID、属性、ダメージ、速度ベクトル、残りの射程、**消えた印** | 飛んでいる魔法の弾。遅延コマンドで作るので、撃った次のフレームから飛ぶ |
 | `ChestComponent` | 宝箱 ID、中身の魔法 ID、開いたかどうか | 宝箱 |
@@ -176,14 +179,16 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 `PlayerInputSystem` と `DungeonCameraSystem` と `FloatingTextSystem` と `EffectSystem` 以外すべて何もしない(`IsGameplayActive`)。
 一時停止はエンジンのグループ制御で行い、止まっている間に仕事の無い System は `Update` も呼ばれない。どの System が止まるかと、
 ヒットストップ(1 体だけを短く止める)は [06](06_グループ制御設計.md) が一次資料。
+タイトルでも、3D のワールドがあるあいだは `IsGameplayActive()` が true になる(松明の炎と灯りの揺れを動かすため。
+主人公の部品・敵・宝箱が無いので、ほかの System は何もしない。[11 §16.4.3](11_UI改装設計.md))。
 
 | # | System | 処理 | 書く Component |
 |---|---|---|---|
 | 1 | `PlayerInputSystem`(md 版) | `GameInput` → `PlayerInputComponent` | PlayerInput |
-| 2 | `PlayerControlSystem` | 移動の目標速度と向き。物理攻撃 → 自分の `AttackIntent` に扇を書く。魔法 → MP と再使用待ちを確かめ、`Cone` / `Nova` は `AttackIntent` に書き、`Projectile` は弾の作成の遅延コマンドを積む。スロット切り替え。MP 回復。無敵時間。物理攻撃を出したフレームに振りの演出(`meleeSwing`。[08](08_戦闘の手応え設計.md))。プレイヤーが止まった・動き出したフレームのログ([06](06_グループ制御設計.md) §5) | Mover(プレイヤー)、AttackIntent(プレイヤー)、PlayerStats、MagicInventory |
-| 3 | `EnemyAISystem` | 敵の状態機械([01 §2.3](01_ゲームルール設計.md))。攻撃のとき自分の `AttackIntent` に書く。予備動作に入るとき予備動作の演出と攻撃予測円を出す。歩き・予備動作・被弾の見た目(潰れ・伸び・色)。倒れた敵を縮めて、撃破の猶予のあとに破棄を積む(**結果が出たあとの一時停止中も進め、魔法メニュー中だけ止める**。[08](08_戦闘の手応え設計.md) §2.3) | Mover(敵)、AttackIntent(敵)、Enemy(状態)、Transform(敵の見た目)、BoxStaticMesh・SkeletalMesh(敵の色。09 §14.3) |
-| 4 | `MovementSystem` | Mover の速度で動かし、マス目で押し戻す(§4)。敵どうしの押し合い | Transform |
-| 5 | `ProjectileSystem` | 弾を動かす。壁 → 消えた印 + 破棄の遅延コマンド | Projectile、Transform(弾) |
+| 2 | `PlayerControlSystem` | 移動の目標速度と向き。回避の開始と進行([12](12_回避設計.md)。その間は移動・攻撃・魔法を受けない)。物理攻撃 → 自分の `AttackIntent` に扇を書く。魔法 → MP と再使用待ちを確かめ、`Cone` / `Nova` は `AttackIntent` に書き、`Projectile` は弾の作成の遅延コマンドを積む。スロット切り替え。MP 回復。無敵時間。物理攻撃を出したフレームに振りの演出(`meleeSwing`。[08](08_戦闘の手応え設計.md))。プレイヤーが止まった・動き出したフレームのログ([06](06_グループ制御設計.md) §5) | Mover(プレイヤー)、AttackIntent(プレイヤー)、PlayerStats、MagicInventory |
+| 3 | `EnemyAISystem` | 敵の状態機械([01 §2.3](01_ゲームルール設計.md))。攻撃のとき自分の `AttackIntent` に書く。予備動作に入るとき、次の攻撃を選び直し、予備動作の演出と攻撃の予測(円か扇)を出す。歩き・予備動作・被弾の見た目(潰れ・伸び・色)。倒れた敵を縮めて、撃破の猶予のあとに破棄を積む(**結果が出たあとの一時停止中も進め、魔法メニュー中だけ止める**。[08](08_戦闘の手応え設計.md) §2.3) | Mover(敵)、AttackIntent(敵)、Enemy(状態)、Transform(敵の見た目)、BoxStaticMesh・SkeletalMesh(敵の色。09 §14.3) |
+| 4 | `MovementSystem` | Mover の速度で動かし、マス目で押し戻す(§4)。階段のマスにも入れない(弾とカメラは通す。[09](09_見た目の改装設計.md) §17)。敵どうしの押し合い | Transform |
+| 5 | `ProjectileSystem` | 弾を動かす。壁 → 消えた印 + 破棄の遅延コマンド。当たった壁に痕を残す([07](07_魔法エフェクト設計.md) §11) | Projectile、Transform(弾) |
 | 6 | `CombatSystem` | 全員の `AttackIntent` と、消えていない弾の命中を集めてダメージを決める(相性 → 0 / 通る)。HP を減らし、ひるみ・無敵を付け、文字を出す(作成の遅延コマンド)。命中した弾 → 消えた印 + 破棄。撃破 → 倒れた印 + 撃破の猶予(破棄は `EnemyAISystem` が猶予のあとに積む)、経験値を足す(`rules::AddExp`)→ レベルアップの通知。読んだ `AttackIntent` を「なし」に戻す。被弾・無効・撃破・敵の攻撃の演出を出す([08](08_戦闘の手応え設計.md))。ダメージが通った命中でヒットストップを指示する([06](06_グループ制御設計.md) §5) | Enemy(HP・ひるみ・倒れた)、PlayerStats、AttackIntent、Projectile(消えた印)、Notification、DungeonResult(撃破数) |
 | 7 | `PlayerHealthSystem` | プレイヤーの HP が 0 → 結果を `Dead` に | DungeonResult(結果) |
 | 8 | `InteractSystem` | プレイヤーの近くの宝箱 / 階段に調べる入力があれば処理。宝箱 → `rules::AcquireMagic` → 通知。階段 → `StairsComponent` の近くにいる印を立てる | Chest、MagicInventory、PlayerStats(MP 回復)、Notification |
@@ -193,8 +198,8 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 | 12 | `PlayerAnimationSystem` | 速さに応じて待機 / 歩き / 走りを切り替える(`AnimationComponent::Play`) | Animation |
 | 12b | `EnemyAnimationSystem` | モデルのある敵([03 §5.2](03_データ仕様.md))のアニメを、速さと状態で待機 / 移動 / 攻撃に切り替える([09](09_見た目の改装設計.md) §14.3) | Animation(敵)、Enemy(アニメの状態) |
 | 13 | `FloatingTextSystem` | 頭上の文字の残り時間を減らし、少し上へ動かす。0 になったら破棄の遅延コマンドを積む。**一時停止中と結果が出たあとも動かす**(残った文字が消えるように) | FloatingText |
-| 14 | `EffectSystem` | 演出(`EffectComponent`。魔法・敵・物理攻撃)の残り時間を減らし、0 になったら破棄の遅延コマンドを積む(魔法メニュー中だけ寿命を止める)。持ち主のある演出(予備動作・予測円)は、持ち主が予備動作でなくなったら破棄を積む([08](08_戦闘の手応え設計.md) §2.3)。ゲームが動いていない間はすべてのエミッタを `SetPlaying(false)` にする。自動確認用のログ(`fx: alive` / `fx: count`)を出す([07](07_魔法エフェクト設計.md) D-10) | EffectComponent、ParticleEmitter(再生の状態) |
-| 15 | `TelegraphSystem` | 攻撃予測円の塗りを予備動作の経過に合わせて広げる(ゲームが動いている間だけ進める)。ログ `telegraph: count`([08](08_戦闘の手応え設計.md) §2.5)。描画項目を集める `RenderSystem` より先に動く | BoxStaticMesh(予測円の板) |
+| 14 | `EffectSystem` | 演出(`EffectComponent`。魔法・敵・物理攻撃)の残り時間を減らし、0 になったら破棄の遅延コマンドを積む(魔法メニュー中だけ寿命を止める)。持ち主のある演出(予備動作・予測円)は、持ち主が予備動作でなくなったら破棄を積む([08](08_戦闘の手応え設計.md) §2.3)。ゲームが動いていない間はすべてのエミッタを `SetPlaying(false)` にする。壁の痕の濃さ・数の上限・開いた扉の痕の片付け(07 §11)。自動確認用のログ(`fx: alive` / `fx: count`)を出す([07](07_魔法エフェクト設計.md) D-10) | EffectComponent、ParticleEmitter(再生の状態)、WallMark・Decal(痕) |
+| 15 | `TelegraphSystem` | 攻撃の予測(円か扇)を持ち主の足元に追わせ、塗りを予備動作の経過に合わせて広げる(ゲームが動いている間だけ進める)。ログ `telegraph: count`([08](08_戦闘の手応え設計.md) §2.5)。描画項目を集める `RenderSystem` より先に動く | BoxStaticMesh・Transform(予測の板) |
 | 16 | `TorchLightSystem` | 主人公に近い松明を 8 本まで選び、0.3 秒で点け・消し、揺らして、毎フレーム `LightManager` の点光源を入れ直す(`ClearPointLights` → `AddPointLight`)。揺れの時刻はゲームが動いている間だけ進める。`DungeonCameraSystem` のあと。ワールドを作るたびに `DungeonFlow` が `ResetSlots` で枠を空ける([09](09_見た目の改装設計.md) §11.9) | LightManager の点光源 |
 | 17 | `ChestLidSystem` | 開いた宝箱のふた(別のエンティティ。原点は蝶番)を X 軸まわりに 0 → −110° を 0.4 秒で回す(smoothstep)。ログ `chest: lid mid` / `chest: lid opened`。`InteractSystem` のあと、`HierarcicalTransformSystem` の前。一時停止中は止まる([09](09_見た目の改装設計.md) §11.2) | Chest(ふたの経過)、Transform(ふた) |
 | — | エンジンの `HierarcicalTransformSystem` / `AnimationSystem` / `RenderSystem` | 既存 | — |
@@ -229,6 +234,8 @@ ECS からも UI からも呼ぶ計算を、状態を持たない関数にまと
 ## 8. ワールドの作成と破棄
 
 ### 8.1 読み込み(LoadingState)
+
+絵のアセット(床・壁・松明など)の表と待ち方は `md::ArtLoader`(`Flow/ArtLoader.h/.cpp`)。`LoadingState` と `TitleState` が使う([11 §16.4.2](11_UI改装設計.md))。
 
 1. データ JSON 5 種([03](03_データ仕様.md))を ThreadPool のジョブで読む。完了を待つ間もロード画面は描き続ける
    (AquaDash の `LoadingState` と同じ)。読み込みに失敗したら、ログを出してタイトルへ戻す。

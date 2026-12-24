@@ -41,6 +41,15 @@ namespace app
 			if (pad) { pad->SetTriggerResistance(trigger, startPos, strength); }
 		}
 
+		/**
+		 * 最後に操作した入力がパッドかを調べて覚える(操作ガイドの絵をパッドとキーボードで切り替えるため。11 §13)。
+		 * 毎フレーム 1 回、メインスレッドで呼ぶ(DungeonFlow::Update)。キーボード・マウスのボタン、パッド 0 のボタン・スティックを見る
+		 */
+		void UpdateLastDevice();
+
+		/** 最後に操作した入力がパッドか(まだ何も操作していなければ、UWP はパッド、それ以外はキーボード) */
+		bool IsPadLastUsed() const { return padLastUsed_; }
+
 		void UseKeyboardMap() { vpad_.SetActionMap(&keyboardMap_); }
 		void UseGamepadMap () { vpad_.SetActionMap(&gamepadMap_);  }
 
@@ -52,6 +61,7 @@ namespace app
 		aq::hid::ActionMap              keyboardMap_;
 		aq::hid::ActionMap              gamepadMap_;
 		aq::hid::ActionInput<GameAction> vpad_;
+		bool                             padLastUsed_ = false;
 		static GameInput*                   sInstance_;
 	};
 }

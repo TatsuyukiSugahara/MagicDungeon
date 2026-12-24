@@ -22,8 +22,11 @@ namespace app
 				if (session == nullptr || !session->dungeon) { return; }
 
 				// 閉じている扉も壁として扱う。扉の表は DoorSystem(移動より後)が書くので、前フレームの扉の状態になる(02 §4)。
-				const rules::GridMap grid = GetBlockingGridMap(*session);
-				const float          dt   = aq::Engine::GetDeltaTime();
+				// 階段は床に開いた穴なので、歩いて入れない(弾とカメラは通す。09 §17)。
+				rules::GridMap grid = GetBlockingGridMap(*session);
+				grid.extraX = session->dungeon->stairsX;
+				grid.extraZ = session->dungeon->height - 1 - session->dungeon->stairsY;
+				const float dt = aq::Engine::GetDeltaTime();
 
 				// 速度で動かし、マス目で押し戻す(02 §4)。プレイヤーと敵で共通。向きは Mover の yaw をそのまま姿勢にする。
 				// 止まっている(ヒットストップの)体は動かさない(06 §4)。

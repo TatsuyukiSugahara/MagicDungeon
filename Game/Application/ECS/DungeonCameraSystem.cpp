@@ -23,12 +23,28 @@ namespace app
 				/** 壁の判定で線を進める刻み [m](09 §3。カメラが壁のマスに入らないよう細かく調べる) */
 				static constexpr float CAMERA_PROBE_STEP = 0.05f;
 
+				/**
+				 * 壁で寄ったときにカメラを上へ逃がす(09 §3 の (4))。距離がこれより縮むと上がり始め、距離 0 で LIFT だけ上がる [m]。
+				 * 向きは、注視点より先(AHEAD)・足元からの高さ(HEIGHT)の点へ寄せる [m]
+				 */
+				static constexpr float CAMERA_NEAR_DISTANCE = 3.2f;
+				static constexpr float CAMERA_NEAR_LIFT     = 1.55f;
+				static constexpr float CAMERA_NEAR_AHEAD    = 2.5f;
+				static constexpr float CAMERA_NEAR_HEIGHT   = 0.8f;
+
 				/** 天井(壁の高さ)とカメラの間に空ける余白 [m](09 §3) */
 				static constexpr float CAMERA_CEILING_MARGIN = 0.4f;
 
 				/** 遮る物の透過の注目点の高さ(主人公の足元から)[m] と半径 [m](09 §3) */
 				static constexpr float OCCLUDER_FOCUS_HEIGHT = 1.0f;
 				static constexpr float OCCLUDER_RADIUS       = 1.2f;
+
+				/**
+				 * カメラが近いときは、透かす半径を縮める [m](カメラと主人公の水平の距離。MIN 以下で透かさず、MAX 以上で元の半径)。
+				 * 近いときは間に壁が入らず、上から見ると、主人公の横の壁まで透けてダンジョンの外が見えるため(09 §3 の (4))
+				 */
+				static constexpr float OCCLUDER_FADE_MIN_DISTANCE = 1.2f;
+				static constexpr float OCCLUDER_FADE_MAX_DISTANCE = 2.6f;
 
 				/** 評価用のカメラのログの最短の間隔 [秒] */
 				static constexpr float CAMERA_LOG_INTERVAL = 0.5f;
@@ -53,6 +69,26 @@ namespace app
 
 				/** 追従の速さ(指数平滑の係数 [1/秒])。大きいほど遅れが小さい */
 				static constexpr float CAMERA_FOLLOW_RATE = 14.0f;
+
+				/**
+				 * 光線の魔法の間、カメラを右へずらす距離 [m](14 §5.1)。真後ろからだと、光線が点に潰れて見えないため。
+				 * 唱え始めから寄せ、放って HOLD 秒たったら戻す。RATE は寄せる速さ(指数平滑の係数 [1/秒])
+				 */
+				static constexpr float CAMERA_BEAM_SHIFT = 2.4f;
+				static constexpr float CAMERA_BEAM_HOLD  = 0.8f;
+				static constexpr float CAMERA_BEAM_RATE  = 4.5f;
+
+
+				/** 光線の魔法を唱えているか、放った直後か */
+				bool IsBeamView(const DungeonSessionComponent& session)
+				{
+					const auto* cast = aq::ecs::EntityContext::Get().GetComponent<MagicCastComponent>(session.playerHandle);
+					if (cast == nullptr || !session.magicTable) { return false; }
+
+					const int32_t magic = cast->IsCasting() ? cast->magicIndex : (cast->releasedTime < CAMERA_BEAM_HOLD) ? cast->releasedIndex : -1;
+					return magic >= 0 && magic < static_cast<int32_t>(session.magicTable->magics.size())
+					    && session.magicTable->magics[static_cast<uint32_t>(magic)].shape == MagicShape::Beam;
+				}
 
 
 				/**
@@ -106,6 +142,10 @@ namespace app
 						look = playerInput->look;
 					});
 
+				const bool beamView = IsBeamView(*session);
+
+				float eyeDistance = CAMERA_DISTANCE;   // カメラと主人公の水平の距離
+
 				// 閉じている扉も壁として寄せる(扉の表は同じフレームの DoorSystem が書いたあと)。
 				const rules::GridMap grid = GetBlockingGridMap(*session);
 
@@ -123,8 +163,24 @@ namespace app
 							camera->focus = target;
 						}
 
+						// 光線の魔法の間は右へずらす。壁があれば、手前で止める。
+						camera->beamShift += ((beamView ? 1.0f : 0.0f) - camera->beamShift) * (1.0f - std::exp(-CAMERA_BEAM_RATE * dt));
+						aq::math::Vector3 focus = camera->focus;
+						for (float d = CAMERA_PROBE_STEP; d <= CAMERA_BEAM_SHIFT * camera->beamShift; d += CAMERA_PROBE_STEP) {
+							const aq::math::Vector3 next(camera->focus.x + std::cos(camera->yaw) * d, camera->focus.y, camera->focus.z - std::sin(camera->yaw) * d);
+							if (grid.blocked != nullptr && !IsCircleClear(grid, next.x, next.z, CAMERA_WALL_MARGIN)) { break; }
+							focus = next;
+						}
+
 						aq::math::Vector3 eye;
-						ApplyToMainCamera(camera->focus, camera->yaw, camera->pitchDeg, &grid, &eye);
+						ApplyToMainCamera(focus, camera->yaw, camera->pitchDeg, &grid,
+						                  session->dungeon->wallHeight - CAMERA_CEILING_MARGIN, &eye);
+
+						{
+							const float dx = eye.x - target.x;
+							const float dz = eye.z - target.z;
+							eyeDistance    = std::sqrt(dx * dx + dz * dz);
+						}
 
 						// 評価用のログ(カメラの位置が変わったときだけ、0.5 秒に 1 回まで)。カメラの位置のマスが壁かどうかも出す
 						logCooldown_ -= dt;
@@ -141,8 +197,13 @@ namespace app
 					});
 
 				// 主人公とカメラの間の壁・扉を透かす(エンジンの遮る物の透過。09 §3)
-				aq::graphics::LightManager::Get().SetOccluderFocus(
-					aq::math::Vector3(target.x, target.y + OCCLUDER_FOCUS_HEIGHT, target.z), OCCLUDER_RADIUS);
+				const float occluderRate = (eyeDistance - OCCLUDER_FADE_MIN_DISTANCE) / (OCCLUDER_FADE_MAX_DISTANCE - OCCLUDER_FADE_MIN_DISTANCE);
+				if (occluderRate <= 0.0f) {
+					aq::graphics::LightManager::Get().ClearOccluderFocus();
+				} else {
+					aq::graphics::LightManager::Get().SetOccluderFocus(
+						aq::math::Vector3(target.x, target.y + OCCLUDER_FOCUS_HEIGHT, target.z), OCCLUDER_RADIUS * std::fmin(1.0f, occluderRate));
+				}
 			}
 
 
@@ -169,8 +230,14 @@ namespace app
 			}
 
 
+			void DungeonCameraSystem::WidenMainCamera(const float addDeg)
+			{
+				if (auto* camera = aq::CameraManager::Get().GetCamera(aq::CameraType::Main)) { camera->SetViewAngle(aq::math::DegToRadian(CAMERA_FOV_DEG + addDeg)); }
+			}
+
+
 			void DungeonCameraSystem::ApplyToMainCamera(const aq::math::Vector3& focus, const float yaw, const float pitchDeg,
-			                                            const rules::GridMap* grid, aq::math::Vector3* outEye)
+			                                            const rules::GridMap* grid, const float ceilingY, aq::math::Vector3* outEye)
 			{
 				aq::Camera* const camera = aq::CameraManager::Get().GetCamera(aq::CameraType::Main);
 				if (camera == nullptr) { return; }
@@ -197,11 +264,23 @@ namespace app
 					}
 				}
 
+				// 縮んだ分だけ上へ逃がす。水平の位置は変えないので、壁の面からの余白はそのまま守られる
+				float raise = std::fmax(0.0f, std::fmin(1.0f, 1.0f - distance / CAMERA_NEAR_DISTANCE));
+				raise       = raise * raise * (3.0f - 2.0f * raise);
+				const float baseY = lookAt.y + backY * distance;
 				const aq::math::Vector3 eye(lookAt.x + backX * distance,
-				                            lookAt.y + backY * distance,
+				                            std::fmax(baseY, std::fmin(baseY + CAMERA_NEAR_LIFT * raise, ceilingY)),
 				                            lookAt.z + backZ * distance);
-				// 向きは注視点ではなく yaw と仰角から作る(距離が 0 でもビュー行列が壊れない。09 §3 の (3))
-				const aq::math::Vector3 target(eye.x - backX, eye.y - backY, eye.z - backZ);
+
+				// 向きは yaw と仰角から作る(距離が 0 でもビュー行列が壊れない。09 §3 の (3))。
+				// 上へ逃げた分だけ、yaw の向きの少し先の足元へ寄せる(yaw の前後の向きは変わらないので、操作の向きとずれない)
+				const aq::math::Vector3 aim(focus.x + std::sin(yaw) * CAMERA_NEAR_AHEAD, focus.y + CAMERA_NEAR_HEIGHT,
+				                            focus.z + std::cos(yaw) * CAMERA_NEAR_AHEAD);
+				aq::math::Vector3 aimDirection = aim - eye;
+				aimDirection.Normalize();   // 水平に AHEAD 以上離れているので 0 にならない
+				const aq::math::Vector3 target(eye.x - backX * (1.0f - raise) + aimDirection.x * raise,
+				                               eye.y - backY * (1.0f - raise) + aimDirection.y * raise,
+				                               eye.z - backZ * (1.0f - raise) + aimDirection.z * raise);
 				camera->SetPosition(eye);
 				camera->SetTarget(target);
 				if (outEye != nullptr) { *outEye = eye; }

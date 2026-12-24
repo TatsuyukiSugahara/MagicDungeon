@@ -26,6 +26,9 @@ namespace app
 				/** 通常攻撃・魔法のアニメへ切り替えるときのクロスフェード [秒](振りが遅れないよう短く) */
 				static constexpr float ACTION_BLEND_SEC = 0.05f;
 
+				/** 回避のアニメへ切り替えるときのクロスフェード [秒] */
+				static constexpr float DODGE_BLEND_SEC = 0.04f;
+
 				/** 上半身だけに攻撃・魔法を重ねるときのマスクとフェード [秒](09 §12.2) */
 				static constexpr const char* ACTION_LAYER_ROOT_BONE = "Spine";
 				static constexpr float ACTION_LAYER_BLEND_SEC = 0.08f;
@@ -40,13 +43,29 @@ namespace app
 				static constexpr uint32_t WALK_HASH   = aqHash32(PLAYER_ANIM_WALK);
 				static constexpr uint32_t RUN_HASH    = aqHash32(PLAYER_ANIM_RUN);
 				static constexpr uint32_t ATTACK_HASH = aqHash32(PLAYER_ANIM_ATTACK);
+				static constexpr uint32_t DODGE_HASH    = aqHash32(PLAYER_ANIM_DODGE);
+				static constexpr uint32_t BACKSTEP_HASH = aqHash32(PLAYER_ANIM_BACKSTEP);
 
 				// 止まっている間はクリップを切り替えない(エンジンの AnimationSystem も止まる。06 §4)
 				const float dt = aq::Engine::GetDeltaTime();
-				aq::ecs::ForeachActive<PlayerComponent, MoverComponent, aq::ecs::AnimationComponent>(
-					[dt](const aq::ecs::Entity&, PlayerComponent* player, MoverComponent* mover,
+				aq::ecs::ForeachActive<PlayerComponent, MoverComponent, DodgeComponent, aq::ecs::AnimationComponent>(
+					[dt](const aq::ecs::Entity&, PlayerComponent* player, MoverComponent* mover, DodgeComponent* dodge,
 					   aq::ecs::AnimationComponent* animation)
 					{
+						// 回避。途中の技は打ち切る(判定は押したフレームに済んでいる)。
+						if (dodge->animRequested) {
+							dodge->animRequested        = false;
+							player->actionAnimHash      = 0;
+							player->actionAnimTime      = 0.0f;
+							player->actionAnimRequested = false;
+
+							const uint32_t dodgeHash = dodge->back ? BACKSTEP_HASH : DODGE_HASH;
+							animation->StopLayer(DODGE_BLEND_SEC);
+							animation->Play(dodgeHash, false, DODGE_BLEND_SEC);
+							player->currentAnimHash = dodgeHash;
+						}
+						if (dodge->IsActive()) { return; }
+
 						const float speed = std::sqrt(mover->velocity.x * mover->velocity.x + mover->velocity.z * mover->velocity.z);
 						const bool moving = speed >= IDLE_SPEED_MAX;
 
@@ -79,6 +98,10 @@ namespace app
 							player->actionAnimHash = 0;
 							player->actionAnimTime = 0.0f;
 						}
+
+						// 回避のあと動かなければ、止まりの姿勢まで流し切る。
+						const bool dodgePlaying = (player->currentAnimHash == DODGE_HASH || player->currentAnimHash == BACKSTEP_HASH) && animation->IsPlaying();
+						if (!moving && dodgePlaying) { return; }
 
 						uint32_t nextHash = RUN_HASH;
 						if (!moving)                    { nextHash = IDLE_HASH; }

@@ -27,9 +27,32 @@ namespace app
 		// Xbox(UWP)はキーボードが無いのでゲームパッドマップを既定にする
 		// (左スティック=移動 / 右スティック=カメラ / D-Pad=移動)。
 		UseGamepadMap();
+		padLastUsed_ = true;
 #else
 		UseKeyboardMap();
 #endif
+	}
+
+
+	void GameInput::UpdateLastDevice()
+	{
+		using namespace aq::hid;
+
+		// パッドを先に見る(同じフレームに両方なら、パッドを優先)
+		const uint32_t buttonCount = PadState::BUTTON_COUNT;
+		for (uint32_t i = 0; i < buttonCount; ++i) {
+			if (IsPadPressed(0, static_cast<PadButton>(i))) { padLastUsed_ = true; return; }
+		}
+		const float STICK_THRESHOLD = 0.5f;
+		if (std::fabs(GetPadAxis(0, PadAxis::LX)) > STICK_THRESHOLD || std::fabs(GetPadAxis(0, PadAxis::LY)) > STICK_THRESHOLD) {
+			padLastUsed_ = true;
+			return;
+		}
+
+		for (uint32_t i = 1; i < KeyboardState::KEY_COUNT; ++i) {
+			if (IsKeyPressed(static_cast<KeyBoardType>(i))) { padLastUsed_ = false; return; }
+		}
+		if (IsMousePressed(MouseButton::Left) || IsMousePressed(MouseButton::Right)) { padLastUsed_ = false; }
 	}
 
 
@@ -78,7 +101,11 @@ namespace app
 		keyboardMap_.Bind(GameAction::Menu,         BindKey(KeyBoardType::Escape));
 		keyboardMap_.Bind(GameAction::MagicMenu,    BindKey(KeyBoardType::Tab));      // 魔法メニュー(11 §5)
 		keyboardMap_.Bind(GameAction::Walk,         BindKey(KeyBoardType::Shift));   // 押している間は歩く(09 §12 段4-4)
-		keyboardMap_.Bind(GameAction::OpenChest,    BindKey(KeyBoardType::Space));   // 宝箱の長押し(パッドは R2 / L2 を GetTriggerMax で読む。10 §2.1)
+		keyboardMap_.Bind(GameAction::OpenChest,    BindKey(KeyBoardType::E));       // 宝箱の長押し(パッドは R2 / L2 を GetTriggerMax で読む。10 §2.1)
+		keyboardMap_.Bind(GameAction::Interact,     BindKey(KeyBoardType::E));       // 階段(パッドは同じく R2 / L2)
+		// 回避。Space と A は画面の決定(Confirm)にも使うが、遊んでいる間は回避だけに効く(12 §2.2)。
+		keyboardMap_.Bind(GameAction::Dodge,        BindKey(KeyBoardType::Space));
+		keyboardMap_.Bind(GameAction::Dodge,        BindPad(PadButton::A));
 		keyboardMap_.Bind(GameAction::Attack,       BindPad(PadButton::X));
 		keyboardMap_.Bind(GameAction::CastMagic,    BindPad(PadButton::B));
 		keyboardMap_.Bind(GameAction::SlotPrev,     BindPad(PadButton::LB));
@@ -101,5 +128,6 @@ namespace app
 		gamepadMap_.Bind(GameAction::SlotNext,     BindPad(PadButton::RB));
 		gamepadMap_.Bind(GameAction::Menu,         BindPad(PadButton::Start));
 		gamepadMap_.Bind(GameAction::MagicMenu,    BindPad(PadButton::Y));
+		gamepadMap_.Bind(GameAction::Dodge,        BindPad(PadButton::A));
 	}
 }

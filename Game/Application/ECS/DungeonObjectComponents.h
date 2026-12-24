@@ -24,6 +24,11 @@ namespace app
 
 
 
+			/** 宝箱に立つ光の粒(中身の段階 2・3。14 §4)。Tools/GenerateMagicEffects.py が作る */
+			static constexpr const char* CHEST_GLOW_LEVEL2_PATH = "Assets/MagicDungeon/Effects/Chest_Glow2.particle";
+			static constexpr const char* CHEST_GLOW_LEVEL3_PATH = "Assets/MagicDungeon/Effects/Chest_Glow3.particle";
+
+
 			/**
 			 * 宝箱(02 §3.3)。InteractSystem が開け、中身の魔法を rules::AcquireMagic で渡す。
 			 * 見た目は同じエンティティの StaticMeshComponent(本体。md_chest_body.obj)と、別のエンティティのふた(ChestLidComponent)。
@@ -45,6 +50,9 @@ namespace app
 
 				/** ふたのエンティティ(作るときに DungeonFlow が書く。ChestLidSystem は IsValid で確かめてから触る) */
 				aq::ecs::EntityHandle lidHandle;
+
+				/** 強い魔法の宝箱に立つ光(粒。14 §4)。1 段階目の宝箱には無い(無効なハンドル)。開けたら InteractSystem が消す */
+				aq::ecs::EntityHandle glowHandle;
 
 				/** ふたが開き始めてからの秒(ChestLidSystem だけが書く) */
 				float lidOpenTime = 0.0f;
@@ -122,6 +130,7 @@ namespace app
 			/**
 			 * 壁に付けた松明(09 §11.9)。本体のエンティティ(StaticMeshComponent)に載せる。炎のパーティクルは別のエンティティ。
 			 * 作るときに DungeonFlow が書き、TorchLightSystem が読んで、主人公に近いものだけ点光源にする(書かない)。
+			 * 開始の演出(TitleIntro。13)は、火を消すのに lit を下ろし、本体も炎も無い灯りだけのものを置いて強さと位置を書き換える。
 			 */
 			class TorchComponent : public aq::ecs::IComponent
 			{
@@ -138,6 +147,12 @@ namespace app
 
 				/** 通し番号(地図を y → x、壁のマスごとに向き 0〜3 の順に調べた順。距離が同じときの順と揺れの位相に使う) */
 				int32_t serialIndex = 0;
+
+				/** 火が点いているか。false なら点光源の候補から外す */
+				bool lit = true;
+
+				/** 炎のパーティクルのエンティティ(無ければ無効) */
+				aq::ecs::EntityHandle flameHandle;
 
 
 			public:
@@ -170,6 +185,9 @@ namespace app
 
 				/** 仰角の上限 [度]。天井の高さから、ワールドを作ったときに決める(DungeonCameraSystem::CalcPitchMaxDeg。09 §3) */
 				float pitchMaxDeg = 55.0f;
+
+				/** 光線の魔法で、カメラを右へずらしている割合(0〜1。14 §5.1) */
+				float beamShift = 0.0f;
 
 
 			public:

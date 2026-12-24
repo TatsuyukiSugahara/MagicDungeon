@@ -15,6 +15,11 @@
 
   "melee": { "range": 1.6, "angle": 100.0, "cooldown": 0.45,
              "fx": { "swing": { "file": "Assets/MagicDungeon/Effects/Melee_Swing.particle", "lifetime": 0.45 } } },
+  "dodge": { "distance": 2.8, "duration": 0.32, "invincible": 0.25, "cooldown": 0.5,
+             "justWindow": 0.2, "justFreeze": 0.6, "justMp": 8, "justMpInterval": 3.0,
+             "justSound": "Assets/MagicDungeon/Sound/Dodge_Just.wav",
+             "fx": { "step": { "file": "Assets/MagicDungeon/Effects/Dodge_Step.particle", "lifetime": 0.9 },
+                     "just": { "file": "Assets/MagicDungeon/Effects/Dodge_Just.particle", "lifetime": 1.0 } } },
   "invincibleTime": 0.8,
   "radius": 0.4
 }

@@ -1,0 +1,22 @@
+{
+    "name": "MagicDungeonHeading",
+    "fontPath": "Assets/Font/ZenAntique/atlas.json",
+    "fontSize": 48.0,
+    "fillColor": [0.93, 0.91, 0.86, 1.0],
+    "outline": {
+        "enabled": true,
+        "color": [0.0, 0.0, 0.0, 0.55],
+        "width": 0.08
+    },
+    "shadow": {
+        "enabled": false,
+        "color": [0.0, 0.0, 0.0, 0.0],
+        "offset": [0.0, 0.0],
+        "softness": 0.05
+    },
+    "gradient": {
+        "enabled": false,
+        "topColor": [1.0, 1.0, 1.0, 1.0],
+        "bottomColor": [1.0, 1.0, 1.0, 1.0]
+    }
+}

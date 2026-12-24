@@ -1,0 +1,196 @@
+{
+ "version": 1,
+ "name": "Chest_Glow2",
+ "emitters": [
+  {
+   "name": "halo",
+   "duration": 1.0,
+   "looping": true,
+   "maxParticles": 4,
+   "simulationSpace": "Local",
+   "initial": {
+    "lifetime": {
+     "mode": "Constant",
+     "constant": 2.4
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "Constant",
+     "constant": 1.5
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.84,
+      1.0,
+      0.1
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 1.2
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": false,
+    "type": "Sphere",
+    "radius": 0.1,
+    "radiusThickness": 1.0
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "localPosition": [
+    0,
+    0.85,
+    0
+   ],
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.3,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "motes",
+   "duration": 1.0,
+   "looping": true,
+   "maxParticles": 24,
+   "simulationSpace": "World",
+   "initial": {
+    "lifetime": {
+     "mode": "TwoConstants",
+     "min": 1.2,
+     "max": 2.0
+    },
+    "speed": {
+     "mode": "Constant",
+     "constant": 0.0
+    },
+    "size": {
+     "mode": "TwoConstants",
+     "min": 0.04,
+     "max": 0.08
+    },
+    "color": {
+     "mode": "Constant",
+     "color": [
+      0.72,
+      0.84,
+      1.0,
+      0.9
+     ]
+    }
+   },
+   "emission": {
+    "enabled": true,
+    "rateOverTime": {
+     "mode": "Constant",
+     "constant": 8.0
+    },
+    "bursts": []
+   },
+   "shape": {
+    "enabled": true,
+    "type": "Circle",
+    "radius": 0.6,
+    "radiusThickness": 0.6
+   },
+   "renderer": {
+    "type": "Billboard",
+    "texture": "",
+    "blendMode": "Additive",
+    "sortMode": "None"
+   },
+   "gravityModifier": {
+    "mode": "Constant",
+    "constant": -0.06
+   },
+   "localPosition": [
+    0,
+    0.1,
+    0
+   ],
+   "colorOverLifetime": {
+    "enabled": true,
+    "gradient": {
+     "colorKeys": [
+      {
+       "time": 0.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      {
+       "time": 1.0,
+       "color": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     ],
+     "alphaKeys": [
+      {
+       "time": 0.0,
+       "alpha": 0.0
+      },
+      {
+       "time": 0.3,
+       "alpha": 1.0
+      },
+      {
+       "time": 1.0,
+       "alpha": 0.0
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

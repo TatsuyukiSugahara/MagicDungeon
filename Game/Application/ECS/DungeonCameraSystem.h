@@ -38,13 +38,17 @@ namespace app
 				/** メインカメラの画角・近遠平面・アスペクト比を設定する(ワールド作成時にメインスレッドで呼ぶ) */
 				static void SetupMainCamera();
 
+				/** メインカメラの画角を、いつもの画角 + addDeg [度] にする(開始の演出の突入。13)。SetupMainCamera で元へ戻る */
+				static void WidenMainCamera(const float addDeg);
+
 				/**
 				 * 注視点 focus を yaw(Y 軸回り [rad])・仰角 pitchDeg [度] から見るカメラの位置と向きを、メインカメラへ書く。
 				 * grid があれば、注視点から途切れずに壁でない点の列の上にカメラを置く(nullptr なら縮めない)。
-				 * 向きは yaw と仰角から作る(距離が 0 でも向きが消えない)。outEye があればカメラの位置を返す
+				 * 壁で距離が縮んだときは、縮んだ分だけカメラを上へ逃がし、少し先の足元へ向ける(主人公の頭が画面をふさがないように。
+				 * ceilingY はカメラの高さの上限)。向きは yaw から作るので、距離が 0 でも消えない。outEye があればカメラの位置を返す
 				 */
 				static void ApplyToMainCamera(const aq::math::Vector3& focus, const float yaw, const float pitchDeg,
-				                              const rules::GridMap* grid, aq::math::Vector3* outEye = nullptr);
+				                              const rules::GridMap* grid, const float ceilingY, aq::math::Vector3* outEye = nullptr);
 			};
 		}
 	}

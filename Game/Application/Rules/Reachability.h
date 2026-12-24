@@ -20,6 +20,10 @@ namespace app
 			 * 敵の種類・魔法・属性が表に無いときは、ダメージが通らないものとして扱う。
 			 */
 			bool CanReachStairs(const DungeonData& dungeon, const EnemyTable& enemies, const MagicTable& magics, const AttributeTable& attributes);
+
+			/** 宝箱 chestId に届くか(CanReachStairs と同じ進み方)。地図に無ければ false */
+			bool CanReachChest(const DungeonData& dungeon, const EnemyTable& enemies, const MagicTable& magics, const AttributeTable& attributes,
+			                   const char chestId);
 		}
 	}
 }

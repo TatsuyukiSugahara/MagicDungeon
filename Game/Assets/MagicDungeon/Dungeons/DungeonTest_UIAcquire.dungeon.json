@@ -1,0 +1,25 @@
+{
+    "name": "UI 確認用(魔法の獲得。東へ歩くと、左に宝箱が 5 つ並ぶ。4 つ目でスロットがいっぱい、5 つ目は持っている魔法)",
+    "tileSize": 2.0,
+    "wallHeight": 5.0,
+    "map": [
+        "###############",
+        "#..a.b.c.d.e..#",
+        "#S...........G#",
+        "#.............#",
+        "###############"
+    ],
+    "rooms": [
+        { "id": "R1", "rect": [1, 1, 13, 3] }
+    ],
+    "doors": [],
+    "chests": [
+        { "id": "a", "magic": "FireBall" },
+        { "id": "b", "magic": "WindCutter" },
+        { "id": "c", "magic": "Thunder" },
+        { "id": "d", "magic": "DarkOrb" },
+        { "id": "e", "magic": "FireBall" }
+    ],
+    "enemies": [],
+    "startMagics": []
+}

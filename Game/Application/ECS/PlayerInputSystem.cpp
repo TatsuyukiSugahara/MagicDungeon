@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "PlayerInputSystem.h"
+#include "ECS/DungeonSessionComponent.h"
 #include "ECS/PlayerComponents.h"
 #include <cmath>
 
@@ -16,6 +17,9 @@ namespace app
 				static constexpr float WALK_INPUT_SCALE = 0.5f;
 				/** R2 / L2 をここまで押し込んだら「押している」とする割合(10 §4) */
 				static constexpr float TRIGGER_HOLD_THRESHOLD = 0.6f;
+
+				/** 回避を押してから覚えておく時間 [秒](12 §2.1) */
+				static constexpr float DODGE_BUFFER_TIME = 0.15f;
 			}
 
 
@@ -52,11 +56,15 @@ namespace app
 				look.x = std::fmax(-1.0f, std::fmin(1.0f, look.x));
 				look.y = std::fmax(-1.0f, std::fmin(1.0f, look.y));
 
-				// 調べる(Space / パッド A。01 §1 の Confirm)。階段だけに使う。
-				const bool interact = input.IsTriggered(GameAction::Confirm);
+				// 宝箱の長押しと階段(E / R2 / L2。10 §2.1・12 §2.2)。トリガーは軸の値で見て、バックエンドごとの押した判定の差をなくす。
+				const bool triggerHeld = input.GetTriggerMax() >= TRIGGER_HOLD_THRESHOLD;
+				const bool chestHeld   = input.IsPressed(GameAction::OpenChest) || triggerHeld;
+				const bool interact    = input.IsTriggered(GameAction::Interact);
 
-				// 宝箱の長押し(Space / R2 / L2。10 §2.1)。トリガーは軸の値で見て、バックエンドごとの押した判定の差をなくす。
-				const bool chestHeld = input.IsPressed(GameAction::OpenChest) || input.GetTriggerMax() >= TRIGGER_HOLD_THRESHOLD;
+				// 回避(Space / パッド A)。止まっている間(メニュー・結果が出たあと)に押した物は、画面の決定なので覚えない。
+				const bool  playing = IsGameplayActive();
+				const bool  dodge   = playing && input.IsTriggered(GameAction::Dodge);
+				const float dt      = aq::Engine::GetDeltaTime();
 
 				// 物理攻撃(Enter / マウス左 / パッド X)と魔法(G / マウス右 / パッド B)。
 				const bool attack = input.IsTriggered(GameAction::Attack);
@@ -76,12 +84,20 @@ namespace app
 					{
 						playerInput->move              = move;
 						playerInput->look              = look;
-						playerInput->interactTriggered = interact;
+						playerInput->interactTriggered = interact || (triggerHeld && !playerInput->triggerHeld);
+						playerInput->triggerHeld       = triggerHeld;
 						playerInput->chestHeld         = chestHeld;
 						playerInput->attackTriggered   = attack;
 						playerInput->castTriggered     = cast;
 						playerInput->slotSelect        = slotSelect;
 						playerInput->slotStep          = slotStep;
+
+						if (dodge) {
+							playerInput->dodgeBuffer = DODGE_BUFFER_TIME;
+							playerInput->dodgeMove   = move;
+						} else {
+							playerInput->dodgeBuffer = playing ? std::fmax(0.0f, playerInput->dodgeBuffer - dt) : 0.0f;
+						}
 					});
 			}
 		}

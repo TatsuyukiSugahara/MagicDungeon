@@ -1,5 +1,6 @@
 #pragma once
 #include "Data/AttributeTable.h"
+#include "Data/EnemyTable.h"
 #include "Types.h"
 #include <cstdint>
 
@@ -16,7 +17,7 @@ namespace app
 				Idle,       // 待機(初期位置へ戻る)
 				Chase,      // 追跡
 				Windup,     // 攻撃の予備動作(点滅する)
-				Attack,     // 攻撃(予備動作の終わりに当たりを出したフレームの次で追跡へ戻る)
+				Attack,     // 攻撃(当たりを出したあと。EnemyAttackDef::recovery の間は動かず、追跡へ戻る。0 なら次のフレームで戻る)
 				Stagger,    // ひるみ
 				Defeated,   // 倒れた印。見た目を縮めて消すまでの猶予(defeatTimer)の間は残り、EnemyAISystem が破棄を積む
 			};
@@ -32,6 +33,7 @@ namespace app
 				Flash,   // 予備動作の点滅の色
 				Hit,     // 被弾の明るい色
 				Guard,   // 無効(相性が合わない)の青灰色
+				Frozen,  // ジャスト回避で止まっている間の青(12 §2.3)
 				Defeat,  // 撃破の縮みの明るい色(被弾の明るい色と同じ)
 			};
 
@@ -43,8 +45,8 @@ namespace app
 			/** モデルのある敵のアニメの登録名(AnimationComponent::AddAnimation と Play に渡す。09 §14.3) */
 			static constexpr const char* ENEMY_ANIM_IDLE   = "idle";
 			static constexpr const char* ENEMY_ANIM_MOVE   = "move";
-			/** 予備動作に入った瞬間に 1 回流すアニメ(Enemy.json の model.anims.attack があるときだけ登録する) */
-			static constexpr const char* ENEMY_ANIM_ATTACK = "attack";
+			/** 予備動作に入った瞬間に 1 回流すアニメ。添字は EnemyDef::attacks と同じ(アニメのある攻撃だけ登録する) */
+			static constexpr const char* ENEMY_ANIM_ATTACKS[MAX_ENEMY_ATTACK_COUNT] = { "attack0", "attack1", "attack2", "attack3" };
 
 
 
@@ -78,12 +80,23 @@ namespace app
 				/** 現在 HP(0 以下にはしない) */
 				int32_t hp = 1;
 
-				/** 状態と、その残り時間 [秒](予備動作・ひるみで使う) */
+				/** 状態と、その残り時間 [秒](予備動作・攻撃のあとの隙・ひるみで使う) */
 				EnemyState state      = EnemyState::Idle;
 				float      stateTimer = 0.0f;
 
 				/** 攻撃の再使用待ちの残り時間 [秒] */
 				float attackCooldown = 0.0f;
+
+				/**
+				 * 今の攻撃と次の攻撃(EnemyDef::attacks の添字。09 §16.3.1)。予備動作に入るたびに 今 = 次 とし、次を選び直す。
+				 * 今の攻撃は次の予備動作まで変わらないので、同じフレームの CombatSystem・EnemyAnimationSystem も同じ攻撃を見る
+				 */
+				uint8_t attackIndex     = 0;
+				uint8_t nextAttackIndex = 0;
+
+				/** nextAttackIndex を続けて選んだ回数と、抽選の乱数の状態(xorshift。0 にしない) */
+				uint8_t  attackRepeat = 0;
+				uint32_t randomState  = 1;
 
 				/** 初期位置(待機に戻ったら帰る先) */
 				float homeX = 0.0f;
@@ -104,6 +117,9 @@ namespace app
 
 				/** 直近の被弾が無効(相性が合わず 0 ダメージ)だったか。見た目を青灰色にして、通ったときと区別する */
 				bool hitGuarded = false;
+
+				/** ジャスト回避で止まっている残り時間 [秒](CombatSystem が立て、EnemyAISystem が減らす。青く見せるためだけに使う。12 §2.3) */
+				float justFreezeTimer = 0.0f;
 
 				/** 今 見た目(箱の色・モデルの色の重ね)に書いている色の種類(色を変えるときだけ書くため) */
 				EnemyColorState colorState = EnemyColorState::Base;
@@ -151,6 +167,7 @@ namespace app
 				None,     // 今フレームは攻撃しない
 				Fan,      // 扇(中心・向き・半径・角度)
 				Circle,   // 円(中心・半径)
+				Beam,     // 長方形(中心から向きへ radius の長さ・width の全幅。14)
 			};
 
 
@@ -199,6 +216,9 @@ namespace app
 				 * 魔法(magicIndex が 0 以上)のときは魔力(PlayerStats.magic)
 				 */
 				float attack = 0.0f;
+
+				/** 全幅 [m]。Beam だけ */
+				float width = 0.0f;
 
 				/** 魔法の攻撃なら MagicTable の添字、物理(殴り・敵の攻撃)なら -1 */
 				int32_t magicIndex = -1;

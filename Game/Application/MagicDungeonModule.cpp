@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "MagicDungeonModule.h"
+#include "Core/DebugUI.h"
+#include "Debug/MagicDebugPanel.h"
 #include "ECS/ChestLidSystem.h"
 #include "ECS/CombatSystem.h"
 #include "ECS/DoorSystem.h"
@@ -24,6 +26,8 @@
 #include "Component/ParticleComponentSystem.h"
 #include "UI/Font/FontAssetCache.h"
 #include "Rendering/Pipeline/Passes/OutlinePass.h"
+#include "Rendering/Pipeline/Passes/SkyPass.h"
+#include "Rendering/Sky/SkyRenderer.h"
 #include "Rendering/Pipeline/Passes/UIPass.h"
 
 namespace app
@@ -32,8 +36,11 @@ namespace app
 	{
 		namespace
 		{
-			/** 仮の画面が使う日本語フォント(全文字版) */
-			static const char* UI_FONT_PATH = "Assets/Font/CorporateLogo/atlas.json";
+			/** 本文のフォント(MagicDungeon.textstyle.json の fontPath と同じ)。見出しのフォントは、タイトルが出てから TitleState が読む */
+			static const char* UI_FONT_PATH = "Assets/Font/BIZUDPGothic/atlas.json";
+
+			/** 最初に見せる絵。フォント(1 つ 1 秒ほどかかる)より先に読み始める */
+			static const char* TITLE_LOGO_PATH = "Assets/MagicDungeon/UI/md_title_logo.png";
 
 			/** 画面の背景の単色塗りに使う白テクスチャ(1x1) */
 			static const char* WHITE_TEXTURE_PATH = "Assets/UI/Textures/white.png";
@@ -77,10 +84,18 @@ namespace app
 			// グループのビットにデバッグ表示用の名前を付ける(06 §1)
 			group::RegisterGroupNames();
 
+#ifdef AQ_DEBUG_IMGUI
+			if (aq::DebugUI::IsAvailable()) {
+				magicDebugPanel_ = std::make_unique<MagicDebugPanel>();
+				aq::DebugUI::Get().Register(magicDebugPanel_.get());
+			}
+#endif
+
 			// 画面のフォントと背景テクスチャの先読み。未ロードの間はテキストが描画されないので、早く始めておく。
 			// 状態機械の生成と開始は OnPlayBegin。
-			aq::ui::FontAssetCache::Get().Load(UI_FONT_PATH);
 			aq::res::ResourceManager::Get().Load<aq::res::GPUResource>(WHITE_TEXTURE_PATH);
+			aq::res::ResourceManager::Get().Load<aq::res::GPUResource>(TITLE_LOGO_PATH);
+			aq::ui::FontAssetCache::Get().Load(UI_FONT_PATH);
 
 			// 標準の描画構成(Shadow + Deferred + PostProcess + Sky)。影の範囲だけ主人公の周りに狭める。IBL などは既定のまま。
 			{
@@ -104,8 +119,16 @@ namespace app
 				}
 
 				// Build 失敗(nullptr)は黙って続けると全描画が消えるので、初期化失敗として返す。
-				if (!host.SetRenderPipeline(builder.Build(aq::Engine::Get().GetRenderWidth(),
-				                                          aq::Engine::Get().GetRenderHeight()))) {
+				auto pipeline = builder.Build(aq::Engine::Get().GetRenderWidth(), aq::Engine::Get().GetRenderHeight());
+
+				// 空は黒くする。ダンジョンは天井で閉じていて、壁が透けた先に見えるだけなので、明るいと穴が開いたように見える(09 §3)。
+				// 空を外すと、画面を塗りつぶす色(白)が見えてしまう
+				if (pipeline) {
+					if (auto* sky = pipeline->Find<aq::rendering::SkyPass>()) {
+						sky->GetSkyRenderer()->SetTint({ 0.0f, 0.0f, 0.0f, 1.0f });
+					}
+				}
+				if (!host.SetRenderPipeline(std::move(pipeline))) {
 					return false;
 				}
 			}
@@ -133,6 +156,12 @@ namespace app
 
 		void MagicDungeonModule::OnFinalize()
 		{
+#ifdef AQ_DEBUG_IMGUI
+			if (magicDebugPanel_) {
+				if (aq::DebugUI::IsAvailable()) { aq::DebugUI::Get().Unregister(magicDebugPanel_.get()); }
+				magicDebugPanel_.reset();
+			}
+#endif
 			if (flow_) {
 				flow_->Finalize();
 				flow_.reset();

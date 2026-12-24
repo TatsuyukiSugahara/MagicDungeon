@@ -55,7 +55,7 @@ namespace app
 
 
 			bool IsCircleInFan(const float cx, const float cz, const float yaw, const float range, const float angleDeg,
-			                   const float px, const float pz, const float targetRadius)
+			                   const float px, const float pz, const float targetRadius, const bool hitWhenOverlapped)
 			{
 				const float dx   = px - cx;
 				const float dz   = pz - cz;
@@ -64,7 +64,7 @@ namespace app
 				if (dist > range + targetRadius + BOUNDARY_EPSILON) { return false; }
 
 				// 重なっているときは向きに関係なく当たる
-				if (dist <= targetRadius + BOUNDARY_EPSILON) { return true; }
+				if (hitWhenOverlapped && dist <= targetRadius + BOUNDARY_EPSILON) { return true; }
 
 				// 扇の向きと、円の中心への向きの角度差(0〜π)
 				const float fanX  = std::sin(yaw);
@@ -75,6 +75,46 @@ namespace app
 
 				const float halfRad = angleDeg * 0.5f * PI / 180.0f;
 				return diff <= halfRad + BOUNDARY_EPSILON;
+			}
+
+
+			bool IsCircleInBeam(const float cx, const float cz, const float yaw, const float length, const float width,
+			                    const float px, const float pz, const float targetRadius)
+			{
+				const float dx      = px - cx;
+				const float dz      = pz - cz;
+				const float dirX    = std::sin(yaw);
+				const float dirZ    = std::cos(yaw);
+				const float forward = dx * dirX + dz * dirZ;
+				const float side    = std::fabs(dx * dirZ - dz * dirX);
+
+				// 長方形の中で円の中心に一番近い点との距離
+				const float overForward = forward - std::clamp(forward, 0.0f, length);
+				const float overSide    = std::fmax(0.0f, side - width * 0.5f);
+				const float reach       = targetRadius + BOUNDARY_EPSILON;
+				return overForward * overForward + overSide * overSide <= reach * reach;
+			}
+
+
+			int32_t PickAttack(const float* weights, const int32_t count, const int32_t last, const int32_t repeat, const float random01)
+			{
+				static constexpr int32_t REPEAT_MAX = 2;
+				const int32_t excluded = (count > 1 && repeat >= REPEAT_MAX) ? last : -1;
+
+				float total = 0.0f;
+				for (int32_t i = 0; i < count; ++i) {
+					if (i != excluded) { total += weights[i]; }
+				}
+
+				float   rest   = random01 * total;
+				int32_t picked = 0;
+				for (int32_t i = 0; i < count; ++i) {
+					if (i == excluded) { continue; }
+					picked = i;   // 誤差で最後まで残ったときは、選べる最後の攻撃にする
+					if (rest < weights[i]) { break; }
+					rest -= weights[i];
+				}
+				return picked;
 			}
 		}
 	}

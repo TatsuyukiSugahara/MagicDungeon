@@ -78,6 +78,8 @@ namespace app
 					const aq::math::Vector3 playerPosition = playerTransform->position;
 					aq::ecs::Foreach<TorchComponent>([this, &playerPosition](const aq::ecs::Entity& entity, TorchComponent* torch)
 						{
+							if (!torch->lit) { return; }
+
 							// 松明はどれも同じ高さなので、床の上(XZ)の距離で比べる
 							const float dx = torch->lightPosition.x - playerPosition.x;
 							const float dz = torch->lightPosition.z - playerPosition.z;
@@ -137,12 +139,31 @@ namespace app
 				auto&   lights    = aq::graphics::LightManager::Get();
 				int32_t slotCount = 0;
 				lights.ClearPointLights();
+				const Slot* skipped = nullptr;
+				if (magicIntensity_ > 0.0f) {
+					// 魔法の光を先に入れる。枠が全部埋まっていれば、一番遠い松明を抜く。
+					lights.AddPointLight(magicPosition_, magicColor_, magicIntensity_, magicRange_);
+					float farthest = -1.0f;
+					bool  full     = true;
+					for (const auto& slot : slots_) {
+						const auto* torch = slot.handle.IsValid() ? context.GetComponent<TorchComponent>(slot.handle) : nullptr;
+						if (torch == nullptr) { full = false; break; }
+						const float dx = torch->lightPosition.x - magicPosition_.x;
+						const float dz = torch->lightPosition.z - magicPosition_.z;
+						if (dx * dx + dz * dz > farthest) {
+							farthest = dx * dx + dz * dz;
+							skipped  = &slot;
+						}
+					}
+					if (!full) { skipped = nullptr; }
+				}
 				for (const auto& slot : slots_) {
+					if (&slot == skipped) { continue; }
 					if (!slot.handle.IsValid()) { continue; }
 					const auto* torch = context.GetComponent<TorchComponent>(slot.handle);
 					if (torch == nullptr) { continue; }
 
-					const float intensity = torch->lightIntensity * slot.fade * CalcFlicker(time_, torch->serialIndex);
+					const float intensity = torch->lightIntensity * slot.fade * torchScale_ * CalcFlicker(time_, torch->serialIndex);
 					lights.AddPointLight(torch->lightPosition, torch->lightColor, intensity, torch->lightRange);
 					++slotCount;
 				}
@@ -160,6 +181,17 @@ namespace app
 				for (auto& slot : slots_) {
 					slot = Slot();
 				}
+				torchScale_     = 1.0f;
+				magicIntensity_ = 0.0f;
+			}
+
+
+			void TorchLightSystem::SetMagicLight(const aq::math::Vector3& position, const aq::math::Vector3& color, const float intensity, const float range)
+			{
+				magicPosition_  = position;
+				magicColor_     = color;
+				magicIntensity_ = intensity;
+				magicRange_     = range;
 			}
 		}
 	}

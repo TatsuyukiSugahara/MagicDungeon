@@ -86,7 +86,7 @@ namespace app
 			 * ダンジョンの敵の種類と宝箱の中身の魔法は、呼ぶ前に敵表・魔法表にあることを確かめておくこと
 			 * (無い敵は作らない。無い魔法の宝箱は中身なしになる)。敵と魔法の属性の文字列も、呼ぶ前に ParseAttribute で
 			 * 解けることを確かめておくこと(解けなければ None として作る)。
-			 * artResources は床・壁・天井・松明の絵のアセット。呼ぶ前に全部読み終えておくこと(読み終えてからメッシュを登録する)。
+			 * artResources は床・壁・天井・松明の絵のアセット。呼ぶ前に ArtLoader で全部読み終えておくこと(読み終えてからメッシュを登録する)。
 			 * 呼び出し側が先に読み、ここでワールドの間だけ持つ(DestroyWorld で放す)。
 			 */
 			void CreateWorld(const std::shared_ptr<const DungeonData>&    dungeon,
@@ -98,6 +98,21 @@ namespace app
 			                 const std::vector<std::shared_ptr<aq::res::ResourceBase>>& artResources);
 
 			/**
+			 * タイトル画面の背景の 3D の場面を作る(11 §16.4.3)。床・壁・松明・がれきと、ゴールの方を向く魔女の後ろ姿だけ。
+			 * 前のワールドは呼ぶ前に DestroyWorld で壊しておくこと。artResources は呼ぶ前に ArtLoader で全部読み終えておくこと。
+			 * カメラの位置は書かない(呼び出し側が同じフレームのうちにメインカメラへ書く)。
+			 * 作れなかったら false(作りかけのエンティティは worldEntities_ にあり、DestroyWorld で壊れる)。
+			 */
+			bool CreateTitleWorld(const std::shared_ptr<const DungeonData>& dungeon,
+			                      const std::vector<std::shared_ptr<aq::res::ResourceBase>>& artResources);
+
+			/**
+			 * 主人公(タイトルでは魔女)のモデルが描ける状態か。モデルの読み込みはワールドを作った後も続くので、
+			 * 暗転を明けるのをこれまで待つ(待たないと、明けた後に突然現れる。11 §18.7)
+			 */
+			bool IsPlayerModelReady() const;
+
+			/**
 			 * ワールドを壊す(02 §8.3)。一覧のエンティティと、System が途中で作った頭上の文字・弾・演出の破棄を積み、
 			 * セッションを空にし、レンダースレッドと GPU を待ってから確定する。
 			 * ワールドが無ければ何もしない。
@@ -107,10 +122,30 @@ namespace app
 			/** 一時停止を書く(停止マスクの PAUSE_GAMEPLAY。メインスレッドの状態クラスだけが呼ぶ。System には次のフレームから効く) */
 			void SetGameplayPaused(const bool paused);
 
+			/** ワールドと一緒に壊すエンティティを足す(開始の演出の光と粒。13 §4)。System の外でだけ呼ぶこと */
+			void AddWorldEntity(const aq::ecs::EntityHandle handle);
+
+			/** 環境光とディレクショナルを、既定の scale 倍にする(開始の演出の暗転。13 §3)。ワールドを作ると既定へ戻る */
+			static void SetSceneLightScale(const float scale);
+
 
 		private:
 			/** 状態に入る。ログを出してから OnEnter を呼ぶ */
 			void EnterState();
+
+			/**
+			 * 床・壁・天井 → 壁の松明 → 部屋の隅のがれきを作る(11 §16.4.3)。作ったエンティティは worldEntities_ に積む。
+			 * 絵のアセットは ArtLoader で読み終えてから呼ぶこと。
+			 * logPrefix は自動確認用ログの接頭辞(`[md] <logPrefix>: floor=…`。ワールドは "world"、タイトルは "title")。
+			 * hasStairs が true なら、階段のマスの床と奥の壁を空ける(階段のモデルが入る。09 §17)。
+			 */
+			void BuildStage(const DungeonData& data, const char* logPrefix, const bool hasStairs);
+
+			/**
+			 * 魔女のモデル・材質・影・トゥーン・アニメの登録と待機の再生・揺れものを設定する(11 §16.4.3)。
+			 * TransformComponent・SkeletalMeshComponent・AnimationComponent・SpringBoneComponent だけを使う(位置は呼ぶ前に決めておく)。
+			 */
+			void SetupWitchModel(aq::ecs::Entity& entity);
 		};
 	}
 }

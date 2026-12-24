@@ -7,6 +7,8 @@
 #include "ECS/PlayerComponents.h"
 #include "Rules/Attribute.h"
 #include "Rules/Combat.h"
+#include "Rules/GridCollision.h"
+#include "Rules/Dodge.h"
 #include "Rules/Growth.h"
 #include <algorithm>
 #include <cmath>
@@ -168,6 +170,13 @@ namespace app
 				}
 
 
+				/** 光線の壁越しの判定で、始点を光線の先端から離す距離 [m](先端は壁の面の上) */
+				static constexpr float BEAM_END_GAP = 0.05f;
+
+				/** 爆発の範囲を示す板の高さと厚み [m] */
+				static constexpr float BLAST_BOX_HEIGHT = 0.06f;
+
+
 				/** ログの by= に出す魔法 ID(表に無ければ "?") */
 				const char* GetMagicId(const MagicTable* magicTable, const int32_t magicIndex)
 				{
@@ -201,6 +210,8 @@ namespace app
 
 				// 無くても戦闘は続ける(通知だけ出さない)。
 				auto* notification = context.GetComponent<NotificationComponent>(session->playerHandle);
+				// 無ければ回避していない扱い。
+				auto* playerDodge = context.GetComponent<DodgeComponent>(session->playerHandle);
 
 				const EnemyTable&     enemyTable     = *session->enemyTable;
 				const GrowthTable&    growth         = *session->growth;
@@ -232,6 +243,7 @@ namespace app
 				// 倒れた印を立てた敵は、このあとの処理(弾・同じフレームの別の攻撃)でも当たらないので、撃破と経験値は 1 回だけ。
 				// ダメージが通ったらヒットストップを指示する(06 §5)。byProjectile なら撃ったプレイヤーは遠いので止めない。
 				const aq::ecs::EntityHandle playerHandle = session->playerHandle;
+				const rules::GridMap        grid         = GetBlockingGridMap(*session);   // 魔法を壁越しに当てない(14 §3.2)
 				auto applyHit = [&](EnemyTarget& target, const int32_t damage, const Attribute attackAttribute, const char* by,
 				                    float awayX, float awayZ, const bool byProjectile)
 				{
@@ -248,7 +260,7 @@ namespace app
 					aq::StartupMarkf("[md] hit: attacker=player target=%s#%d damage=%d hp=%d by=%s",
 					                 def.id.c_str(), enemy.enemyIndex, dealt, enemy.hp, by);
 
-					const aq::math::Vector3 textPosition(x, def.scale + FLOATING_TEXT_HEAD_MARGIN, z);
+					const aq::math::Vector3 textPosition(x, def.GetHeadHeight() + FLOATING_TEXT_HEAD_MARGIN, z);
 					if (effective) {
 						char text[FLOATING_TEXT_SIZE];
 						std::snprintf(text, sizeof(text), "%d", dealt);
@@ -294,6 +306,12 @@ namespace app
 						}
 					}
 
+					enemy.hitTimer   = effective && dealt > 0 ? ENEMY_HIT_REACT_TIME : ENEMY_GUARD_REACT_TIME;
+					enemy.hitGuarded = !(effective && dealt > 0);
+
+					// 効かない攻撃に動じない敵は、光るだけで、予備動作と攻撃のあとの隙を続ける(09 §16.3.1)。
+					if (def.unflinching && enemy.hitGuarded && (enemy.state == EnemyState::Windup || enemy.state == EnemyState::Attack)) { return; }
+
 					// ひるむ(01 §2.4)。押される向きは呼ぶ側が決める(長さ 0 なら押さない向きのまま)。
 					const float awayLength = std::sqrt(awayX * awayX + awayZ * awayZ);
 					if (awayLength > 1.0e-4f) {
@@ -302,16 +320,24 @@ namespace app
 					}
 					enemy.state      = EnemyState::Stagger;
 					enemy.stateTimer = def.staggerTime;
-					enemy.hitTimer   = effective && dealt > 0 ? ENEMY_HIT_REACT_TIME : ENEMY_GUARD_REACT_TIME;
-					enemy.hitGuarded = !(effective && dealt > 0);
 					enemy.knockbackX = awayX;
 					enemy.knockbackZ = awayZ;
+				};
+
+				// 当たった敵ごとの魔法の演出(14 §5.1)。効いたときだけ、足元へ出す。
+				auto requestTargetFx = [&](const EnemyTarget& target, const int32_t magicIndex, const Attribute attribute)
+				{
+					if (magicTable == nullptr || magicIndex < 0 || magicIndex >= static_cast<int32_t>(magicTable->magics.size())) { return; }
+					if (!rules::CanDamage(target.enemy->attribute, attribute, attributeTable)) { return; }
+
+					const MagicDef& def = magicTable->magics[static_cast<uint32_t>(magicIndex)];
+					RequestFx(def.fx.target, FxKind::Target, def.id.c_str(), aq::math::Vector3(target.transform->position.x, 0.0f, target.transform->position.z), 0.0f);
 				};
 
 				// 1. プレイヤーの AttackIntent(物理の扇・魔法の Cone の扇・Nova の円)× 敵の円。
 				//    同じ 1 回の攻撃(通し番号)は同じ敵に 1 回だけ当たる。
 				//    倒れた敵(印のあるもの)は、このあとの処理でも次のフレーム以降も当たらない(02 §3.3)。
-				if (playerIntent->shape == AttackShape::Fan || playerIntent->shape == AttackShape::Circle) {
+				if (playerIntent->shape != AttackShape::None) {
 					const AttackIntentComponent& intent  = *playerIntent;
 					const bool                   isMagic = intent.magicIndex >= 0;
 					const char*                  by      = isMagic ? GetMagicId(magicTable, intent.magicIndex) : HIT_BY_MELEE;
@@ -324,10 +350,32 @@ namespace app
 						const float x      = target.transform->position.x;
 						const float z      = target.transform->position.z;
 						const float radius = target.mover->radius;
-						const bool  hit    = (intent.shape == AttackShape::Fan)
-						                   ? rules::IsCircleInFan(intent.centerX, intent.centerZ, intent.yaw, intent.radius, intent.angleDeg, x, z, radius)
-						                   : rules::IsCircleOverlap(intent.centerX, intent.centerZ, intent.radius, x, z, radius);
-						if (!hit) { continue; }
+						bool        hit    = false;
+						float       fromX  = intent.centerX;   // 壁越しかどうかを調べる始点
+						float       fromZ  = intent.centerZ;
+						switch (intent.shape) {
+						case AttackShape::Fan:
+							hit = rules::IsCircleInFan(intent.centerX, intent.centerZ, intent.yaw, intent.radius, intent.angleDeg, x, z, radius);
+							break;
+						case AttackShape::Circle:
+							hit = rules::IsCircleOverlap(intent.centerX, intent.centerZ, intent.radius, x, z, radius);
+							break;
+						case AttackShape::Beam:
+							{
+								hit = rules::IsCircleInBeam(intent.centerX, intent.centerZ, intent.yaw, intent.radius, intent.width, x, z, radius);
+
+								// 光線は、軸の上で敵に一番近い点から調べる(壁の面の上に来ないよう、少し手前で止める)
+								const float dirX    = std::sin(intent.yaw);
+								const float dirZ    = std::cos(intent.yaw);
+								const float forward = std::clamp((x - fromX) * dirX + (z - fromZ) * dirZ, 0.0f, std::max(0.0f, intent.radius - BEAM_END_GAP));
+								fromX += dirX * forward;
+								fromZ += dirZ * forward;
+							}
+							break;
+						default:
+							break;
+						}
+						if (!hit || (isMagic && !rules::IsLineClear(grid, fromX, fromZ, x, z))) { continue; }
 
 						enemy.lastHitPlayerSerial = intent.serial;
 
@@ -342,16 +390,60 @@ namespace app
 							awayX = std::sin(intent.yaw);
 							awayZ = std::cos(intent.yaw);
 						}
+						if (isMagic) { requestTargetFx(target, intent.magicIndex, intent.attribute); }
 						applyHit(target, damage, intent.attribute, by, awayX, awayZ, false);
 					}
 				}
 				playerIntent->shape = AttackShape::None;
+
+				// 爆発(14 §3.2)。消えた弾の印を下ろし、円の中の敵に 1 回ずつ当てる。
+				auto applyBlast = [&](ProjectileComponent& projectile, const aq::math::Vector3& center)
+				{
+					projectile.blastPending = false;
+
+					int32_t hits = 0;
+					for (EnemyTarget& target : targets) {
+						if (target.enemy->state == EnemyState::Defeated) { continue; }
+
+						const float x = target.transform->position.x;
+						const float z = target.transform->position.z;
+						if (!rules::IsCircleOverlap(center.x, center.z, projectile.blast, x, z, target.mover->radius)) { continue; }
+						if (!rules::IsLineClear(grid, center.x, center.z, x, z)) { continue; }
+
+						// 押される向きは中心から外へ。重なっていれば弾の進む向き。
+						float awayX = x - center.x;
+						float awayZ = z - center.z;
+						if (awayX * awayX + awayZ * awayZ <= 1.0e-8f) {
+							awayX = projectile.velocityX;
+							awayZ = projectile.velocityZ;
+						}
+						++hits;
+						requestTargetFx(target, projectile.magicIndex, projectile.attribute);
+						applyHit(target, rules::CalcMagicDamage(projectile.power, projectile.magicStat, target.def->defense), projectile.attribute,
+						         GetMagicId(magicTable, projectile.magicIndex), awayX, awayZ, true);
+					}
+
+					// 爆発の絵は、弾の hit(消えた所で出している)。指定が無い魔法だけ、範囲が分かる属性色の板を出す。
+					const bool hasHitFx = magicTable != nullptr && projectile.magicIndex >= 0 && projectile.magicIndex < static_cast<int32_t>(magicTable->magics.size())
+					                   && magicTable->magics[static_cast<uint32_t>(projectile.magicIndex)].fx.hit.IsSet();
+					if (!hasHitFx) {
+						RequestAreaBox(aq::math::Vector3(center.x, BLAST_BOX_HEIGHT, center.z),
+						               aq::math::Vector3(projectile.blast * 2.0f, BLAST_BOX_HEIGHT, projectile.blast * 2.0f), 0.0f,
+						               GetAttributeColor(&attributeTable, projectile.attribute));
+					}
+
+					// 自動確認用。書式は固定(14 §6.0)。
+					aq::StartupMarkf("[md] blast: magic=%s cause=%s pos=(%.2f,%.2f) hits=%d", GetMagicId(magicTable, projectile.magicIndex),
+					                 projectile.blastCause, static_cast<double>(center.x), static_cast<double>(center.z), hits);
+				};
 
 				// 2. 消えていない弾 × 敵の円。弾は最初に当たった敵 1 体(重なった中で一番近い敵)で消える。
 				//    消えた印を立てるので、同じ弾が 2 回当たることはない。消えた弾(ProjectileSystem が壁で消したもの)は無視する。
 				aq::ecs::Foreach<ProjectileComponent, aq::ecs::TransformComponent>(
 					[&](const aq::ecs::Entity& entity, ProjectileComponent* projectile, aq::ecs::TransformComponent* transform)
 					{
+						// 壁・射程切れで消えたばかりの、爆発する弾(ProjectileSystem が印を立てる)。
+						if (projectile->blastPending) { applyBlast(*projectile, transform->position); }
 						if (projectile->consumed) { return; }
 
 						const float  px      = transform->position.x;
@@ -378,12 +470,49 @@ namespace app
 						context.RequestDestroyEntity(entity.GetHandle());
 						RequestProjectileHitFx(magicTable, projectile->magicIndex, transform->position);
 
+						// 爆発する弾は、直撃のダメージを出さず、爆発に置き換える(二重に当てない)。
+						if (projectile->blast > 0.0f) {
+							projectile->blastCause = "Enemy";
+							applyBlast(*projectile, transform->position);
+							return;
+						}
+
 						const int32_t damage = rules::CalcMagicDamage(projectile->power, projectile->magicStat, nearest->def->defense);
 						applyHit(*nearest, damage, projectile->attribute, GetMagicId(magicTable, projectile->magicIndex),
 						         projectile->velocityX, projectile->velocityZ, true);
 					});
 
-				// 3. 敵の円 × プレイヤーの円。無敵時間中は当たらない。このフレームに倒れた敵の攻撃は出ない。
+				// ジャスト回避が成立したとき(12 §2.3)。生きている敵を 1 体ずつ止める(グループで止めると IsFrozen で分からない)。止まるのは次のフレームから。
+				auto applyJustDodge = [&](const char* typeId, const int32_t enemyIndex)
+				{
+					playerDodge->justDone = true;
+
+					int32_t frozen = 0;
+					for (const EnemyTarget& target : targets) {
+						if (target.enemy->state == EnemyState::Defeated) { continue; }
+						context.RequestFreezeEntity(target.handle, growth.dodge.justFreeze);
+						target.enemy->justFreezeTimer = growth.dodge.justFreeze;
+						++frozen;
+					}
+
+					// MP は間を空けて回復する。満タンで増えなかったときは、待ちを始めない。
+					int32_t mpGain = 0;
+					if (playerDodge->mpWait <= 0.0f) {
+						mpGain = std::min(static_cast<int32_t>(std::lround(growth.dodge.justMp)), std::max(0, playerStats->maxMp - playerStats->mp));
+						playerStats->mp += mpGain;
+						if (mpGain > 0) { playerDodge->mpWait = growth.dodge.justMpInterval; }
+					}
+
+					// 魔法陣は主人公に付いて動き、衝撃波はその場に残る(粒の simulationSpace で分ける)。
+					RequestFx(growth.dodge.fx.just, FxKind::Dodge, "JustDodge", aq::math::Vector3(playerX, 0.0f, playerZ), 0.0f, playerHandle, false, true);
+					if (notification != nullptr) { notification->Push("", NotificationKind::JustDodge); }
+
+					// 自動確認用。書式は固定(05)。
+					aq::StartupMarkf("[md] dodge: just attacker=%s#%d t=%.3f mp=+%d frozen=%d", typeId, enemyIndex,
+					                 static_cast<double>(playerDodge->elapsed), mpGain, frozen);
+				};
+
+				// 3. 敵の円・扇 × プレイヤーの円。無敵時間中は当たらない。このフレームに倒れた敵の攻撃は出ない。
 				aq::ecs::Foreach<EnemyComponent, AttackIntentComponent>(
 					[&](const aq::ecs::Entity& entity, EnemyComponent* enemy, AttackIntentComponent* intent)
 					{
@@ -393,19 +522,41 @@ namespace app
 						const AttackShape shape = intent->shape;
 						intent->shape = AttackShape::None;
 
-						if (shape != AttackShape::Circle) { return; }
 						if (enemy->state == EnemyState::Defeated) { return; }
 
 						const char* typeId = "?";
 						if (enemy->defIndex >= 0 && enemy->defIndex < static_cast<int32_t>(enemyTable.enemies.size())) {
 							const EnemyDef& def = enemyTable.enemies[static_cast<uint32_t>(enemy->defIndex)];
 							typeId = def.id.c_str();
-							// 攻撃の演出は当たり外れによらず出す(無敵時間中も。08 §2.4)。
-							RequestFx(def.fx.attack, FxKind::EnemyAttack, typeId, aq::math::Vector3(intent->centerX, 0.05f, intent->centerZ), 0.0f);
+							// 攻撃の演出は当たり外れによらず出す(無敵時間中も。08 §2.4)。武器の動きに合わせられるよう、敵の向きで出す。
+							RequestFx(def.attacks[enemy->attackIndex].fxAttack, FxKind::EnemyAttack, typeId,
+							          aq::math::Vector3(intent->centerX, 0.05f, intent->centerZ), intent->yaw);
 						}
 
 						if (playerStats->hp <= 0 || playerStats->invincibleTimer > 0.0f) { return; }
-						if (!rules::IsCircleOverlap(intent->centerX, intent->centerZ, intent->radius, playerX, playerZ, playerMover->radius)) { return; }
+						// 扇は、体が重なっていても向きを見る(予測の扇の外では当てない。09 §16.3.1)。
+						auto isInside = [&](const float px, const float pz)
+						{
+							return (shape == AttackShape::Fan)
+							     ? rules::IsCircleInFan(intent->centerX, intent->centerZ, intent->yaw, intent->radius, intent->angleDeg,
+							                            px, pz, playerMover->radius, false)
+							     : rules::IsCircleOverlap(intent->centerX, intent->centerZ, intent->radius, px, pz, playerMover->radius);
+						};
+						const bool hit = isInside(playerX, playerZ);
+
+						// ジャスト回避(12 §2.3)。範囲の外へ抜けていても、回避を出した位置が範囲の中なら成立する。
+						if (playerDodge != nullptr && playerDodge->IsActive()
+						 && rules::IsJustDodge(growth.dodge, playerDodge->elapsed, playerDodge->justDone, hit, isInside(playerDodge->startX, playerDodge->startZ))) {
+							applyJustDodge(typeId, enemy->enemyIndex);
+							return;
+						}
+						if (!hit) { return; }
+
+						// 回避の無敵(12 §2.1)。
+						if (playerDodge != nullptr && rules::IsDodgeInvincible(growth.dodge, playerDodge->elapsed)) {
+							aq::StartupMarkf("[md] dodge: evaded attacker=%s#%d t=%.3f", typeId, enemy->enemyIndex, static_cast<double>(playerDodge->elapsed));
+							return;
+						}
 						if (IsDebugInvincible()) { return; }   // デバッグ用の無敵(HP を減らさない)
 
 						const int32_t damage = rules::CalcEnemyDamage(intent->attack, playerStats->defense);

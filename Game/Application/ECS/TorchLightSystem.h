@@ -43,6 +43,15 @@ namespace app
 				/** 揺れの時間 [秒] */
 				float time_ = 0.0f;
 
+				/** 松明の明るさの倍率(極大魔法の間だけ下げる) */
+				float torchScale_ = 1.0f;
+
+				/** 魔法の光(14 §5.1)。強さが 0 なら無し */
+				aq::math::Vector3 magicPosition_;
+				aq::math::Vector3 magicColor_;
+				float             magicIntensity_ = 0.0f;
+				float             magicRange_     = 0.0f;
+
 				/** 前回ログに出した、点いている枠の数(変わったときだけ出す)。-1 は未出力 */
 				int32_t lastLoggedCount_ = -1;
 
@@ -58,6 +67,15 @@ namespace app
 				 * メインスレッドの System の外(EntityContext::Update の後)でだけ呼ぶこと
 				 */
 				void ResetSlots();
+
+				/** 松明の明るさの倍率(14 §5.1)。次の Update から効く。メインスレッドの System の外でだけ呼ぶこと */
+				void SetTorchScale(const float scale) { torchScale_ = scale; }
+
+				/**
+				 * 魔法の光を 1 つ置く(14 §5.1)。点光源の枠が足りなければ、一番遠い松明の代わりに入れる。強さ 0 で消す。
+				 * 次の Update から効く。メインスレッドの System の外でだけ呼ぶこと
+				 */
+				void SetMagicLight(const aq::math::Vector3& position, const aq::math::Vector3& color, const float intensity, const float range);
 			};
 		}
 	}

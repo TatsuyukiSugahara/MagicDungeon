@@ -27,6 +27,7 @@
 #include "Core/AppHost.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 
 namespace app
@@ -49,6 +50,12 @@ namespace app
 			static constexpr const char* PLAYER_RUN_PATH     = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Run";
 			static constexpr const char* PLAYER_ATTACK_PATH  = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Attack";
 			static constexpr const char* PLAYER_CAST_PATH    = "Assets/modelData/Witch/witch_rigged.fbx#WitchArmature|Cast";
+			/** 回避(12 §3)。体は使わず、アニメだけを読む(Tools/WitchRig/make_dodge.py) */
+			static constexpr const char* PLAYER_DODGE_PATH    = "Assets/modelData/Witch/witch_dodge.fbx#WitchArmature|Dodge";
+			static constexpr const char* PLAYER_BACKSTEP_PATH = "Assets/modelData/Witch/witch_dodge.fbx#WitchArmature|BackStep";
+			static constexpr const char* PLAYER_GRAND_CAST_PATH = "Assets/modelData/Witch/witch_intro.fbx#WitchArmature|GrandCast";   // Tools/WitchRig/make_intro.py(13)
+			static constexpr const char* PLAYER_CAST_MID_PATH   = "Assets/modelData/Witch/witch_cast.fbx#WitchArmature|CastMid";      // Tools/WitchRig/make_cast.py(14)
+			static constexpr const char* PLAYER_CAST_GRAND_PATH = "Assets/modelData/Witch/witch_cast.fbx#WitchArmature|CastGrand";
 			static constexpr const char* PLAYER_SPRING_PATH  = "Assets/modelData/Witch/witch_spring.json";   // 揺れもの(髪・ローブ・帽子の飾り。09 §13)
 
 			/** 床の厚み [m](上面を Y = 0 に置く) */
@@ -57,7 +64,7 @@ namespace app
 			/** ベイクのセルの 1 辺 [m](視錐台カリングの単位) */
 			static constexpr float BAKE_CELL_SIZE = 16.0f;
 
-			/** 絵のアセットのフォルダ(09 §11。床・壁・天井の OBJ とテクスチャ。LoadingState が先に読んでおく) */
+			/** 絵のアセットのフォルダ(09 §11。床・壁・天井の OBJ とテクスチャ。ArtLoader で先に読んでおく) */
 			static constexpr const char* ART_DIR = "Assets/MagicDungeon/Art/";
 
 			/** 床・壁・天井の見た目の種類の数(マスごとに (x * 7 + y * 13) % 種類数 で選ぶ。09 §11.1) */
@@ -105,10 +112,20 @@ namespace app
 			 */
 			static const aq::math::Vector3 CHEST_SIZE       = { 1.0f, 0.5f, 0.7f };
 			static const aq::math::Vector3 CHEST_MODEL_SCALE = { 1.0f, 1.0f, 1.0f };   // OBJ が実寸なので伸ばさない
-			static constexpr float         STAIRS_SIZE_RATE = 0.8f;    // マスに対する大きさ
-			static constexpr float         STAIRS_HEIGHT    = 0.2f;
 
-			/** 宝箱・階段・扉の絵のアセット(LoadingState が先に読んでおく。09 §11.3)。扉の形は床・壁と同じ md_box_uv.obj */
+			/**
+			 * 階段(壁のアーチの入口へ、床から下りていく段。09 §17)。md_stairs.obj はメートルの実寸で、マスの大きさ 2 m・壁の高さ 5 m に合わせてある
+			 * (原点は階段のマスの中心の床の上面。+Z が手前)。階段のマスの床と、奥の壁のマスを、このモデルが受け持つ。
+			 * 松明は、入口の左右の壁に付ける(中心から STAIRS_TORCH_X、高さ STAIRS_TORCH_Y)
+			 */
+			static const aq::math::Vector3 STAIRS_MODEL_SCALE = { 1.0f, 1.0f, 1.0f };
+			static constexpr float         STAIRS_TORCH_X     = 1.17f;
+			static constexpr float         STAIRS_TORCH_Y     = 1.55f;
+
+			/** 階段の松明の通し番号の始まり(壁の松明と重ならない番号。揺れをずらすのに使う) */
+			static constexpr int32_t STAIRS_TORCH_SERIAL = 1000;
+
+			/** 宝箱・階段・扉の絵のアセット(ArtLoader で先に読んでおく。09 §11.3)。扉の形は床・壁と同じ md_box_uv.obj */
 			static constexpr const char* CHEST_BODY_OBJ_PATH = "Assets/MagicDungeon/Art/md_chest_body.obj";
 			static constexpr const char* CHEST_LID_OBJ_PATH  = "Assets/MagicDungeon/Art/md_chest_lid.obj";
 			static constexpr const char* CHEST_TEXTURE_PATH  = "Assets/MagicDungeon/Art/md_chest.png";
@@ -155,7 +172,7 @@ namespace app
 			static constexpr float TORCH_METALLIC  = 0.0f;
 			static constexpr float TORCH_ROUGHNESS = 0.8f;
 
-			/** 松明の絵のアセット(LoadingState が先に読んでおく。09 §11.9) */
+			/** 松明の絵のアセット(ArtLoader で先に読んでおく。09 §11.9) */
 			static constexpr const char* TORCH_OBJ_PATH      = "Assets/MagicDungeon/Art/md_torch.obj";
 			static constexpr const char* TORCH_TEXTURE_PATH  = "Assets/MagicDungeon/Art/md_torch.png";
 			static constexpr const char* TORCH_NORMAL_PATH   = "Assets/MagicDungeon/Art/md_torch_n.png";
@@ -415,6 +432,8 @@ namespace app
 				                                      mountPosition.y + TORCH_FLAME_OFFSET.y,
 				                                      mountPosition.z + outward.z * TORCH_FLAME_OFFSET.z);
 
+				aq::ecs::EntityHandle torchHandle;
+
 				// 本体。PBR で描き、トゥーンにしない(背景の一部。09 §11.9.2)。SetShaderType・材質・法線マップは SetModelPath より前に呼ぶ
 				{
 					auto entity = context.CreateEntity<aq::ecs::StaticMeshComponent, ecs::TorchComponent>();
@@ -442,7 +461,8 @@ namespace app
 #ifdef AQ_DEBUG_IMGUI
 					entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDTorch");
 #endif
-					outEntities.push_back(entity.GetHandle());
+					torchHandle = entity.GetHandle();
+					outEntities.push_back(torchHandle);
 				}
 
 				// 炎(ループするパーティクル。止めるのは EffectSystem)
@@ -456,6 +476,7 @@ namespace app
 #ifdef AQ_DEBUG_IMGUI
 					entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDTorchFlame");
 #endif
+					if (auto* torch = context.GetComponent<ecs::TorchComponent>(torchHandle)) { torch->flameHandle = entity.GetHandle(); }
 					outEntities.push_back(entity.GetHandle());
 				}
 			}
@@ -499,6 +520,33 @@ namespace app
 					}
 				}
 				return torchCount;
+			}
+
+
+			/**
+			 * 階段の手前(人が来る側)の向きの番号 d。隣が床で、反対側が壁の側から、スタートに近い側を選ぶ(09 §17)。
+			 * 少なくとも 1 つあることは、LoadDungeonData が確かめている。奥の壁のマスは、反対の向きの隣
+			 */
+			int32_t FindStairsFront(const DungeonData& dungeon)
+			{
+				const int32_t x = dungeon.stairsX;
+				const int32_t y = dungeon.stairsY;
+
+				int32_t bestScore = INT32_MAX;
+				int32_t best      = 0;
+				for (int32_t d = 0; d < DIRECTION_COUNT; ++d) {
+					const int32_t nx = x + DIRECTION_DX[d];
+					const int32_t ny = y + DIRECTION_DY[d];
+					if (IsWallTile(dungeon.TileAt(nx, ny))) { continue; }
+					if (!IsWallTile(dungeon.TileAt(x - DIRECTION_DX[d], y - DIRECTION_DY[d]))) { continue; }
+
+					const int32_t score = std::abs(nx - dungeon.startX) + std::abs(ny - dungeon.startY);
+					if (score < bestScore) {
+						bestScore = score;
+						best      = d;
+					}
+				}
+				return best;
 			}
 
 
@@ -638,6 +686,9 @@ namespace app
 
 		void DungeonFlow::Update(const float dt)
 		{
+			// 操作ガイドの絵(パッドかキーボードか)のため、最後に操作した入力を覚える(11 §13)。
+			GameInput::Get().UpdateLastDevice();
+
 			// 保留中の遷移を境界で適用する(状態の OnUpdate 内から ChangeState しても安全)。
 			if (pending_) {
 				if (current_) { current_->OnExit(*this); }
@@ -652,6 +703,166 @@ namespace app
 		void DungeonFlow::ChangeState(std::unique_ptr<IDungeonState> next)
 		{
 			pending_ = std::move(next);
+		}
+
+
+		void DungeonFlow::BuildStage(const DungeonData& data, const char* logPrefix, const bool hasStairs)
+		{
+			const float tileSize = data.tileSize;
+
+			// 床と壁と天井(02 §3.3)。全マスを床か壁のインスタンス点にし、見た目の種類(09 §11.1)ごとに 1 体にまとめる。
+			// 扉のマスは床にし、その上に扉の箱を別に置く(開いたら沈めるので、下に床が要る)。
+			{
+				// 床・壁・天井は別のメッシュにする(材質と影の設定はメッシュ単位。09 §3)。名前レジストリが持つので、2 回目以降は既存を返す。
+				// 絵のアセット(OBJ・PNG)は ArtLoader で読み終えてから呼ぶ(09 §11.2)
+				for (int32_t v = 0; v < TILE_VARIANT_COUNT; ++v) {
+					const std::string floorBase = "md_floor_" + std::to_string(v);
+					RegisterArtMesh(FLOOR_MESH_NAMES[v], FLOOR_OBJ_PATH, floorBase.c_str());
+				}
+				for (int32_t k = 0; k < WALL_KIND_COUNT; ++k) {
+					// 絵の基底名はメッシュ名と同じ(md_wall_N / md_wall_broken_N)
+					auto* wallMesh = RegisterArtMesh(WALL_MESH_NAMES[k], BOX_OBJ_PATH, WALL_MESH_NAMES[k]);
+					if (wallMesh != nullptr) {
+						wallMesh->SetMaterialFlag(aq::graphics::PBRFlag_OccluderFade, true);   // 主人公とカメラの間なら透かす
+						wallMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS, WALL_SPECULAR);   // 粗さはマップが持つ。鏡面の強さだけ抑える
+					}
+				}
+				auto* ceilingMesh = RegisterArtMesh(CEILING_MESH_NAME, BOX_OBJ_PATH, "md_ceiling");
+				if (ceilingMesh != nullptr) {
+					ceilingMesh->SetCastShadow(false);   // 落とすと上からの光が全部遮られ、主人公の影も消える(09 §3)
+				}
+
+				std::vector<aq::ecs::InstancePoint> floorPoints[TILE_VARIANT_COUNT];
+				std::vector<aq::ecs::InstancePoint> wallPoints [WALL_KIND_COUNT];
+				std::vector<aq::ecs::InstancePoint> ceilingPoints;
+				uint32_t                            floorCount = 0;
+
+				// 階段の奥の壁のマス(09 §17)。階段を置かないとき(タイトル)は無し
+				const int32_t stairsFront = hasStairs ? FindStairsFront(data) : 0;
+				const int32_t stairsBackX = hasStairs ? data.stairsX - DIRECTION_DX[stairsFront] : -1;
+				const int32_t stairsBackY = hasStairs ? data.stairsY - DIRECTION_DY[stairsFront] : -1;
+				for (int32_t y = 0; y < data.height; ++y) {
+					for (int32_t x = 0; x < data.width; ++x) {
+						const int32_t variant = TileVariant(x, y);
+						const float   bright  = TILE_VARIANT_BRIGHTNESS[variant];
+						aq::ecs::InstancePoint point;
+						point.color = aq::math::Vector4(bright, bright, bright, 1.0f);
+						if (IsWallTile(data.TileAt(x, y))) {
+							if (x == stairsBackX && y == stairsBackY) { continue; }   // 階段の入口のある壁は、階段のモデルが持つ
+							point.position.Set(data.TileCenterX(x), data.wallHeight * 0.5f, data.TileCenterZ(y));
+							point.scale.Set(tileSize, data.wallHeight, tileSize);
+							wallPoints[WallKind(x, y)].push_back(point);
+						} else {
+							// 階段のマスは床を張らない(穴と段のモデルが入る。09 §17)
+							if (!hasStairs || data.TileAt(x, y) != 'G') {
+								point.position.Set(data.TileCenterX(x), -FLOOR_THICKNESS * 0.5f, data.TileCenterZ(y));
+								point.scale.Set(tileSize, FLOOR_THICKNESS, tileSize);
+								floorPoints[variant].push_back(point);
+								++floorCount;
+							}
+
+							// 天井: 床のマス(扉のマスを含む)の真上に板を置く。下面が wallHeight
+							aq::ecs::InstancePoint ceiling;
+							ceiling.position.Set(data.TileCenterX(x), data.wallHeight + CEILING_THICKNESS * 0.5f, data.TileCenterZ(y));
+							ceiling.scale.Set(tileSize, CEILING_THICKNESS, tileSize);
+							ceiling.color = CEILING_COLOR;
+							ceilingPoints.push_back(ceiling);
+						}
+					}
+				}
+				aq::StartupMarkf("[md] %s: floor=%u ceiling=%u", logPrefix, floorCount, static_cast<uint32_t>(ceilingPoints.size()));
+				{
+					uint32_t wallCount = 0;
+					for (int32_t k = 0; k < WALL_KIND_COUNT; ++k) { wallCount += static_cast<uint32_t>(wallPoints[k].size()); }
+					const uint32_t brokenCount = static_cast<uint32_t>(wallPoints[TILE_VARIANT_COUNT].size() + wallPoints[TILE_VARIANT_COUNT + 1].size());
+					aq::StartupMarkf("[md] %s: walls=%u broken=%u", logPrefix, wallCount, brokenCount);   // 自動確認用(09 §11.9)
+				}
+
+				// 点が 1 つも無い種類のエンティティは作らない
+				for (int32_t v = 0; v < TILE_VARIANT_COUNT; ++v) {
+					if (!floorPoints[v].empty()) {
+						worldEntities_.push_back(CreateInstancedBoxes("MDFloor", FLOOR_MESH_NAMES[v], std::move(floorPoints[v])));
+					}
+				}
+				for (int32_t k = 0; k < WALL_KIND_COUNT; ++k) {
+					if (!wallPoints[k].empty()) {
+						worldEntities_.push_back(CreateInstancedBoxes("MDWalls", WALL_MESH_NAMES[k], std::move(wallPoints[k])));
+					}
+				}
+				if (!ceilingPoints.empty()) {
+					worldEntities_.push_back(CreateInstancedBoxes("MDCeiling", CEILING_MESH_NAME, std::move(ceilingPoints)));
+				}
+			}
+
+			// 壁の松明(09 §11.9.3)。本体と炎をどちらも一覧に入れ、ほかのワールドの物と同じ経路で壊す。
+			{
+				const uint32_t torchCount = PlaceTorches(data, worldEntities_);
+				aq::StartupMarkf("[md] %s: torches=%u", logPrefix, torchCount);   // 自動確認用(09 §11.9.5)
+			}
+
+			// 部屋の隅のがれき(09 §11.9.3)。種類ごとに 1 体のインスタンス描画で、床・壁と同じくベイクする。当たりは持たない。
+			{
+				for (int32_t k = 0; k < RUBBLE_KIND_COUNT; ++k) {
+					RegisterArtMesh(RUBBLE_MESH_NAMES[k], RUBBLE_OBJ_PATHS[k], RUBBLE_ART_BASE_NAME);
+				}
+				std::vector<aq::ecs::InstancePoint> rubblePoints[RUBBLE_KIND_COUNT];
+				const uint32_t rubbleCount = PlaceRubble(data, rubblePoints);
+				aq::StartupMarkf("[md] %s: rubble=%u", logPrefix, rubbleCount);   // 自動確認用(09 §11.9.5)
+				for (int32_t k = 0; k < RUBBLE_KIND_COUNT; ++k) {
+					if (!rubblePoints[k].empty()) {
+						// モデルは ±0.5 の中に収まる(md_rubble_N.obj)ので、床・壁と同じ境界の箱でよい
+						worldEntities_.push_back(CreateInstancedBoxes("MDRubble", RUBBLE_MESH_NAMES[k], std::move(rubblePoints[k])));
+					}
+				}
+			}
+		}
+
+
+		void DungeonFlow::SetupWitchModel(aq::ecs::Entity& entity)
+		{
+			auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+			transform->scale.Set(1.0f, 1.0f, 1.0f);   // FBX は書き出しで大きさを合わせてある
+
+			// 影は主人公だけが落とす(02 §8.2)。SetShaderType は SetModelPath より前に呼ぶ。
+			auto* skeletalMesh = entity.GetComponent<aq::ecs::SkeletalMeshComponent>();
+			skeletalMesh->SetShaderType(aq::graphics::SkeletalMesh::ShaderType::SkeletalPBRLit);
+			skeletalMesh->SetModelLocalMatrix(aq::math::Matrix4x4::Identity);   // ufbx が左手系 Y 上に直す。既定の Z 上の補正はかけない
+			skeletalMesh->SetMetallicRoughnessPath(PLAYER_MR_PATH);
+			skeletalMesh->SetNormalMapPath(PLAYER_NORMAL_PATH);
+			skeletalMesh->SetModelPath(PLAYER_MODEL_PATH, PLAYER_TEXTURE_PATH);
+			skeletalMesh->GetSkeletalMesh()->SetCastShadow(true);
+			skeletalMesh->GetSkeletalMesh()->SetReceiveShadow(true);
+			skeletalMesh->GetSkeletalMesh()->SetReceivesDecal(false);
+			skeletalMesh->GetSkeletalMesh()->SetMaterialFlag(aq::graphics::MatFlag_Toon, true);   // 陰を段に分ける(09 §10)
+
+			// 切り替えは PlayerAnimationSystem。ここでは候補を登録して待機から始める。
+			auto* animation = entity.GetComponent<aq::ecs::AnimationComponent>();
+			animation->AddAnimation(ecs::PLAYER_ANIM_IDLE,   PLAYER_IDLE_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_WALK,   PLAYER_WALK_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_RUN,    PLAYER_RUN_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_ATTACK, PLAYER_ATTACK_PATH);   // 通常攻撃・魔法は出した瞬間に 1 回流す(PlayerAnimationSystem)
+			animation->AddAnimation(ecs::PLAYER_ANIM_CAST,   PLAYER_CAST_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_DODGE,    PLAYER_DODGE_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_BACKSTEP, PLAYER_BACKSTEP_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_GRAND_CAST, PLAYER_GRAND_CAST_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_CAST_MID,   PLAYER_CAST_MID_PATH);
+			animation->AddAnimation(ecs::PLAYER_ANIM_CAST_GRAND, PLAYER_CAST_GRAND_PATH);
+			animation->RequestLoadAll();   // 初めての回避で姿勢が止まらないよう、先に読む
+			animation->Play(aqHash32(ecs::PLAYER_ANIM_IDLE), true, 0.0f);
+
+			// 揺れもの(09 §13)。読めなければエラーを出し、揺れなしで続ける(設定の無い SpringBoneComponent は何もしない)
+			{
+				aq::ecs::SpringBoneSettings springSettings;
+				std::string                 springError;
+				const aq::util::JsonValue   springJson = aq::util::JsonParser::ParseFile(PLAYER_SPRING_PATH);
+				if (aq::ecs::ParseSpringBoneSettings(springJson, springSettings, springError)) {
+					entity.GetComponent<aq::ecs::SpringBoneComponent>()->SetSettings(springSettings);
+					aq::StartupMarkf("[md] spring: chains=%u colliders=%u",
+					                 static_cast<uint32_t>(springSettings.chains.size()), static_cast<uint32_t>(springSettings.colliders.size()));
+				} else {
+					aq::StartupMarkf("[md] spring: error %s (%s)", springError.c_str(), PLAYER_SPRING_PATH);
+				}
+			}
 		}
 
 
@@ -691,102 +902,8 @@ namespace app
 			const DungeonData& data     = *dungeon;
 			const float        tileSize = data.tileSize;
 
-			// 床と壁と天井(02 §3.3)。全マスを床か壁のインスタンス点にし、見た目の種類(09 §11.1)ごとに 1 体にまとめる。
-			// 扉のマスは床にし、その上に扉の箱を別に置く(開いたら沈めるので、下に床が要る)。
-			{
-				// 床・壁・天井は別のメッシュにする(材質と影の設定はメッシュ単位。09 §3)。名前レジストリが持つので、2 回目以降は既存を返す。
-				// 絵のアセット(OBJ・PNG)は LoadingState が読み終えてから呼ぶ(09 §11.2)
-				for (int32_t v = 0; v < TILE_VARIANT_COUNT; ++v) {
-					const std::string floorBase = "md_floor_" + std::to_string(v);
-					RegisterArtMesh(FLOOR_MESH_NAMES[v], FLOOR_OBJ_PATH, floorBase.c_str());
-				}
-				for (int32_t k = 0; k < WALL_KIND_COUNT; ++k) {
-					// 絵の基底名はメッシュ名と同じ(md_wall_N / md_wall_broken_N)
-					auto* wallMesh = RegisterArtMesh(WALL_MESH_NAMES[k], BOX_OBJ_PATH, WALL_MESH_NAMES[k]);
-					if (wallMesh != nullptr) {
-						wallMesh->SetMaterialFlag(aq::graphics::PBRFlag_OccluderFade, true);   // 主人公とカメラの間なら透かす
-						wallMesh->SetPBRMaterial(BOX_METALLIC, BOX_ROUGHNESS, WALL_SPECULAR);   // 粗さはマップが持つ。鏡面の強さだけ抑える
-					}
-				}
-				auto* ceilingMesh = RegisterArtMesh(CEILING_MESH_NAME, BOX_OBJ_PATH, "md_ceiling");
-				if (ceilingMesh != nullptr) {
-					ceilingMesh->SetCastShadow(false);   // 落とすと上からの光が全部遮られ、主人公の影も消える(09 §3)
-				}
-
-				std::vector<aq::ecs::InstancePoint> floorPoints[TILE_VARIANT_COUNT];
-				std::vector<aq::ecs::InstancePoint> wallPoints [WALL_KIND_COUNT];
-				std::vector<aq::ecs::InstancePoint> ceilingPoints;
-				uint32_t                            floorCount = 0;
-				for (int32_t y = 0; y < data.height; ++y) {
-					for (int32_t x = 0; x < data.width; ++x) {
-						const int32_t variant = TileVariant(x, y);
-						const float   bright  = TILE_VARIANT_BRIGHTNESS[variant];
-						aq::ecs::InstancePoint point;
-						point.color = aq::math::Vector4(bright, bright, bright, 1.0f);
-						if (IsWallTile(data.TileAt(x, y))) {
-							point.position.Set(data.TileCenterX(x), data.wallHeight * 0.5f, data.TileCenterZ(y));
-							point.scale.Set(tileSize, data.wallHeight, tileSize);
-							wallPoints[WallKind(x, y)].push_back(point);
-						} else {
-							point.position.Set(data.TileCenterX(x), -FLOOR_THICKNESS * 0.5f, data.TileCenterZ(y));
-							point.scale.Set(tileSize, FLOOR_THICKNESS, tileSize);
-							floorPoints[variant].push_back(point);
-							++floorCount;
-
-							// 天井: 床のマス(扉のマスを含む)の真上に板を置く。下面が wallHeight
-							aq::ecs::InstancePoint ceiling;
-							ceiling.position.Set(data.TileCenterX(x), data.wallHeight + CEILING_THICKNESS * 0.5f, data.TileCenterZ(y));
-							ceiling.scale.Set(tileSize, CEILING_THICKNESS, tileSize);
-							ceiling.color = CEILING_COLOR;
-							ceilingPoints.push_back(ceiling);
-						}
-					}
-				}
-				aq::StartupMarkf("[md] world: floor=%u ceiling=%u", floorCount, static_cast<uint32_t>(ceilingPoints.size()));
-				{
-					uint32_t wallCount = 0;
-					for (int32_t k = 0; k < WALL_KIND_COUNT; ++k) { wallCount += static_cast<uint32_t>(wallPoints[k].size()); }
-					const uint32_t brokenCount = static_cast<uint32_t>(wallPoints[TILE_VARIANT_COUNT].size() + wallPoints[TILE_VARIANT_COUNT + 1].size());
-					aq::StartupMarkf("[md] world: walls=%u broken=%u", wallCount, brokenCount);   // 自動確認用(09 §11.9)
-				}
-
-				// 点が 1 つも無い種類のエンティティは作らない
-				for (int32_t v = 0; v < TILE_VARIANT_COUNT; ++v) {
-					if (!floorPoints[v].empty()) {
-						worldEntities_.push_back(CreateInstancedBoxes("MDFloor", FLOOR_MESH_NAMES[v], std::move(floorPoints[v])));
-					}
-				}
-				for (int32_t k = 0; k < WALL_KIND_COUNT; ++k) {
-					if (!wallPoints[k].empty()) {
-						worldEntities_.push_back(CreateInstancedBoxes("MDWalls", WALL_MESH_NAMES[k], std::move(wallPoints[k])));
-					}
-				}
-				if (!ceilingPoints.empty()) {
-					worldEntities_.push_back(CreateInstancedBoxes("MDCeiling", CEILING_MESH_NAME, std::move(ceilingPoints)));
-				}
-			}
-
-			// 壁の松明(09 §11.9.3)。本体と炎をどちらも一覧に入れ、ほかのワールドの物と同じ経路で壊す。
-			{
-				const uint32_t torchCount = PlaceTorches(data, worldEntities_);
-				aq::StartupMarkf("[md] world: torches=%u", torchCount);   // 自動確認用(09 §11.9.5)
-			}
-
-			// 部屋の隅のがれき(09 §11.9.3)。種類ごとに 1 体のインスタンス描画で、床・壁と同じくベイクする。当たりは持たない。
-			{
-				for (int32_t k = 0; k < RUBBLE_KIND_COUNT; ++k) {
-					RegisterArtMesh(RUBBLE_MESH_NAMES[k], RUBBLE_OBJ_PATHS[k], RUBBLE_ART_BASE_NAME);
-				}
-				std::vector<aq::ecs::InstancePoint> rubblePoints[RUBBLE_KIND_COUNT];
-				const uint32_t rubbleCount = PlaceRubble(data, rubblePoints);
-				aq::StartupMarkf("[md] world: rubble=%u", rubbleCount);   // 自動確認用(09 §11.9.5)
-				for (int32_t k = 0; k < RUBBLE_KIND_COUNT; ++k) {
-					if (!rubblePoints[k].empty()) {
-						// モデルは ±0.5 の中に収まる(md_rubble_N.obj)ので、床・壁と同じ境界の箱でよい
-						worldEntities_.push_back(CreateInstancedBoxes("MDRubble", RUBBLE_MESH_NAMES[k], std::move(rubblePoints[k])));
-					}
-				}
-			}
+			// 床と壁と天井 → 壁の松明 → 部屋の隅のがれき(02 §3.3。09 §11.9.3)
+			BuildStage(data, "world", true);
 
 			// 宝箱と階段の印と扉。宝箱の中身は chests 配列の魔法 ID を魔法表の添字にして持たせる(開けるのは InteractSystem)。
 			// 扉はマスごとに 1 体(同じ扉 ID が複数マスにまたがる)。開く条件の部屋は rooms の添字にして持たせる(開けるのは DoorSystem)。
@@ -842,13 +959,44 @@ namespace app
 						chest->magicIndex = magicIndex;
 						chest->opened     = false;
 						chest->lidHandle  = lid.GetHandle();
+
+						// 強い魔法の宝箱には光を立てる(14 §4)。
+						const int32_t level = (magicIndex >= 0) ? magicTable->magics[static_cast<uint32_t>(magicIndex)].level : 1;
+						if (level >= 2) {
+							auto glow = context.CreateEntity<aq::ecs::ParticleEmitterComponent>();
+							glow.GetComponent<aq::ecs::TransformComponent>()->position = aq::math::Vector3(position.x, 0.0f, position.z);
+							glow.GetComponent<aq::ecs::ParticleEmitterComponent>()->SetAsset((level == 2) ? ecs::CHEST_GLOW_LEVEL2_PATH : ecs::CHEST_GLOW_LEVEL3_PATH);
+							chest->glowHandle = glow.GetHandle();
+							worldEntities_.push_back(glow.GetHandle());
+						}
 						worldEntities_.push_back(entity.GetHandle());
 					} else if (tile == 'G') {
-						const aq::math::Vector3 position(data.TileCenterX(x), STAIRS_HEIGHT * 0.5f, data.TileCenterZ(y));
-						const aq::math::Vector3 size(tileSize * STAIRS_SIZE_RATE, STAIRS_HEIGHT, tileSize * STAIRS_SIZE_RATE);
-						auto entity = CreateMarkerModel<ecs::StairsComponent>("MDStairs", "stairs", position, size,
+						const aq::math::Vector3 position(data.TileCenterX(x), 0.0f, data.TileCenterZ(y));
+						const int32_t           d = FindStairsFront(data);
+						aq::math::Vector3       front(data.TileCenterX(x + DIRECTION_DX[d]) - position.x, 0.0f, data.TileCenterZ(y + DIRECTION_DY[d]) - position.z);
+						front.Normalize();
+						auto entity = CreateMarkerModel<ecs::StairsComponent>("MDStairs", "stairs", position, STAIRS_MODEL_SCALE,
 						                                                      STAIRS_OBJ_PATH, STAIRS_TEXTURE_PATH, STAIRS_NORMAL_PATH);
+						auto* stairsMesh = entity.GetComponent<aq::ecs::StaticMeshComponent>()->GetStaticMesh();
+						stairsMesh->SetMaterialFlag(aq::graphics::MatFlag_Toon, false);          // 隣の壁と同じ描き方にそろえる(壁の面を含むため)
+						stairsMesh->SetMaterialFlag(aq::graphics::MatFlag_OccluderFade, true);   // 壁と同じく透かす(09 §3)
+						entity.GetComponent<aq::ecs::TransformComponent>()->rotation.SetRotation(aq::math::Vector3::Up, std::atan2(front.x, front.z));
 						worldEntities_.push_back(entity.GetHandle());
+
+						// 入口の左右の松明。その側の壁が続いていて、前が床のときだけ付ける(部屋の隅では付けない)
+						for (int32_t side = 0; side < DIRECTION_COUNT; ++side) {
+							if (DIRECTION_DX[side] * DIRECTION_DX[d] + DIRECTION_DY[side] * DIRECTION_DY[d] != 0) { continue; }
+							const int32_t sx = x + DIRECTION_DX[side];
+							const int32_t sy = y + DIRECTION_DY[side];
+							if (IsWallTile(data.TileAt(sx, sy)) || !IsWallTile(data.TileAt(sx - DIRECTION_DX[d], sy - DIRECTION_DY[d]))) { continue; }
+
+							aq::math::Vector3 across(data.TileCenterX(sx) - position.x, 0.0f, data.TileCenterZ(sy) - position.z);
+							across.Normalize();
+							const float             back = tileSize * 0.5f - TORCH_WALL_GAP;
+							const aq::math::Vector3 mount(position.x + across.x * STAIRS_TORCH_X - front.x * back, STAIRS_TORCH_Y,
+							                              position.z + across.z * STAIRS_TORCH_X - front.z * back);
+							CreateTorch(mount, front, STAIRS_TORCH_SERIAL + side, worldEntities_);
+						}
 					}
 				}
 			}
@@ -899,6 +1047,10 @@ namespace app
 					skeletalMesh->SetModelLocalMatrix(aq::math::Matrix4x4::Identity);   // ufbx が左手系 Y 上に直す。既定の Z 上の補正はかけない
 					if (!def.model.metallicRoughness.empty()) { skeletalMesh->SetMetallicRoughnessPath(def.model.metallicRoughness.c_str()); }
 					if (!def.model.normal.empty())            { skeletalMesh->SetNormalMapPath(def.model.normal.c_str()); }
+					if (!def.model.emissive.empty()) {
+						skeletalMesh->SetEmissiveMapPath(def.model.emissive.c_str());
+						skeletalMesh->GetSkeletalMesh()->SetEmissiveScale(def.model.emissiveScale);
+					}
 					skeletalMesh->SetModelPath(def.model.file.c_str(), def.model.albedo.c_str());
 					skeletalMesh->GetSkeletalMesh()->SetCastShadow(true);
 					skeletalMesh->GetSkeletalMesh()->SetReceiveShadow(true);
@@ -922,8 +1074,9 @@ namespace app
 					auto* animation = entity.GetComponent<aq::ecs::AnimationComponent>();
 					animation->AddAnimation(ecs::ENEMY_ANIM_IDLE, (def.model.file + "#" + def.model.animIdle).c_str());
 					animation->AddAnimation(ecs::ENEMY_ANIM_MOVE, (def.model.file + "#" + def.model.animMove).c_str());
-					if (!def.model.animAttack.empty()) {
-						animation->AddAnimation(ecs::ENEMY_ANIM_ATTACK, (def.model.file + "#" + def.model.animAttack).c_str());
+					for (uint32_t attackNo = 0; attackNo < static_cast<uint32_t>(def.attacks.size()); ++attackNo) {
+						if (def.attacks[attackNo].anim.empty()) { continue; }
+						animation->AddAnimation(ecs::ENEMY_ANIM_ATTACKS[attackNo], (def.model.file + "#" + def.attacks[attackNo].anim).c_str());
 					}
 					animation->RequestLoadAll();
 
@@ -953,7 +1106,7 @@ namespace app
 				}
 
 				// 最初の色(colorState の初期値 Base。属性の表示色)。以後は色の種類が変わるときだけ EnemyAISystem が書く。
-				ecs::ApplyEnemyColor(entity, ecs::EnemyColorState::Base, attribute, attributeTable.get());
+				ecs::ApplyEnemyColor(entity, ecs::EnemyColorState::Base, attribute, attributeTable.get(), def.model.tint);
 
 				auto* enemy = entity.GetComponent<ecs::EnemyComponent>();
 				enemy->defIndex   = defIndex;
@@ -965,6 +1118,10 @@ namespace app
 				if (def.model.HasModel()) { enemy->currentAnimHash = aqHash32(ecs::ENEMY_ANIM_IDLE); }   // 上で待機を流し始めた
 				enemy->homeX      = x;
 				enemy->homeZ      = z;
+
+				// 最初の攻撃を選ぶ。種を時刻から作り、遊ぶたびに順番を変える
+				const uint64_t ticks = static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
+				ecs::InitializeEnemyAttack(*enemy, def, static_cast<uint32_t>(ticks ^ (ticks >> 32)) ^ ((i + 1u) * 2654435761u));
 
 				entity.GetComponent<ecs::MoverComponent>()->radius = def.radius;
 				entity.GetComponent<ecs::AttackIntentComponent>()->owner = ecs::AttackOwner::Enemy;
@@ -989,47 +1146,14 @@ namespace app
 					ecs::NotificationComponent,
 					ecs::AttackIntentComponent,
 					ecs::MagicInventoryComponent,
+					ecs::DodgeComponent,
+					ecs::MagicCastComponent,
 					ecs::InteractComponent>();
 
 				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
 				transform->position = startPosition;
-				transform->scale.Set(1.0f, 1.0f, 1.0f);   // FBX は書き出しで大きさを合わせてある
-
-				// 影は主人公だけが落とす(02 §8.2)。SetShaderType は SetModelPath より前に呼ぶ。
-				auto* skeletalMesh = entity.GetComponent<aq::ecs::SkeletalMeshComponent>();
-				skeletalMesh->SetShaderType(aq::graphics::SkeletalMesh::ShaderType::SkeletalPBRLit);
-				skeletalMesh->SetModelLocalMatrix(aq::math::Matrix4x4::Identity);   // ufbx が左手系 Y 上に直す。既定の Z 上の補正はかけない
-				skeletalMesh->SetMetallicRoughnessPath(PLAYER_MR_PATH);
-				skeletalMesh->SetNormalMapPath(PLAYER_NORMAL_PATH);
-				skeletalMesh->SetModelPath(PLAYER_MODEL_PATH, PLAYER_TEXTURE_PATH);
-				skeletalMesh->GetSkeletalMesh()->SetCastShadow(true);
-				skeletalMesh->GetSkeletalMesh()->SetReceiveShadow(true);
-				skeletalMesh->GetSkeletalMesh()->SetReceivesDecal(false);
-				skeletalMesh->GetSkeletalMesh()->SetMaterialFlag(aq::graphics::MatFlag_Toon, true);   // 陰を段に分ける(09 §10)
-
-				// 切り替えは PlayerAnimationSystem。ここでは候補を登録して待機から始める。
-				auto* animation = entity.GetComponent<aq::ecs::AnimationComponent>();
-				animation->AddAnimation(ecs::PLAYER_ANIM_IDLE,   PLAYER_IDLE_PATH);
-				animation->AddAnimation(ecs::PLAYER_ANIM_WALK,   PLAYER_WALK_PATH);
-				animation->AddAnimation(ecs::PLAYER_ANIM_RUN,    PLAYER_RUN_PATH);
-				animation->AddAnimation(ecs::PLAYER_ANIM_ATTACK, PLAYER_ATTACK_PATH);   // 通常攻撃・魔法は出した瞬間に 1 回流す(PlayerAnimationSystem)
-				animation->AddAnimation(ecs::PLAYER_ANIM_CAST,   PLAYER_CAST_PATH);
-				animation->Play(aqHash32(ecs::PLAYER_ANIM_IDLE), true, 0.0f);
+				SetupWitchModel(entity);
 				entity.GetComponent<ecs::PlayerComponent>()->currentAnimHash = aqHash32(ecs::PLAYER_ANIM_IDLE);
-
-				// 揺れもの(09 §13)。読めなければエラーを出し、揺れなしで続ける(設定の無い SpringBoneComponent は何もしない)
-				{
-					aq::ecs::SpringBoneSettings springSettings;
-					std::string                 springError;
-					const aq::util::JsonValue   springJson = aq::util::JsonParser::ParseFile(PLAYER_SPRING_PATH);
-					if (aq::ecs::ParseSpringBoneSettings(springJson, springSettings, springError)) {
-						entity.GetComponent<aq::ecs::SpringBoneComponent>()->SetSettings(springSettings);
-						aq::StartupMarkf("[md] spring: chains=%u colliders=%u",
-						                 static_cast<uint32_t>(springSettings.chains.size()), static_cast<uint32_t>(springSettings.colliders.size()));
-					} else {
-						aq::StartupMarkf("[md] spring: error %s (%s)", springError.c_str(), PLAYER_SPRING_PATH);
-					}
-				}
 
 				entity.GetComponent<ecs::MoverComponent>()->radius = growth->radius;
 
@@ -1045,7 +1169,13 @@ namespace app
 				stats->meleeCooldown   = 0.0f;
 
 				// 魔法は持たずに始める(所持もスロットも空。選択中はスロット 1)。
-				entity.GetComponent<ecs::MagicInventoryComponent>()->inventory = rules::MagicInventory();
+				// 評価用の startMagics があれば、宝箱と同じ割り当て(rules::AcquireMagic)で最初から持たせる。
+				auto& startInventory = entity.GetComponent<ecs::MagicInventoryComponent>()->inventory;
+				startInventory = rules::MagicInventory();
+				for (const std::string& magicId : data.startMagics) {
+					const int32_t magicIndex = magicTable->IndexOf(magicId);
+					if (magicIndex >= 0) { rules::AcquireMagic(startInventory, magicIndex); }
+				}
 				entity.GetComponent<ecs::InteractComponent>()->stairsTriggered = false;
 
 				entity.GetComponent<ecs::AttackIntentComponent>()->owner = ecs::AttackOwner::Player;
@@ -1071,7 +1201,7 @@ namespace app
 				ecs::DungeonCameraSystem::SetupMainCamera();
 				{
 					const auto* cameraComponent = entity.GetComponent<ecs::DungeonCameraComponent>();
-					ecs::DungeonCameraSystem::ApplyToMainCamera(startPosition, cameraComponent->yaw, cameraComponent->pitchDeg, nullptr);
+					ecs::DungeonCameraSystem::ApplyToMainCamera(startPosition, cameraComponent->yaw, cameraComponent->pitchDeg, nullptr, dungeon->wallHeight);
 				}
 			}
 
@@ -1127,6 +1257,88 @@ namespace app
 		}
 
 
+		bool DungeonFlow::IsPlayerModelReady() const
+		{
+			auto&       context = aq::ecs::EntityContext::Get();
+			const auto* session = context.GetSingletonComponent<const ecs::DungeonSessionComponent>();
+			if (session == nullptr || !context.IsValid(session->playerHandle)) { return false; }
+
+			const auto* mesh = context.GetComponent<aq::ecs::SkeletalMeshComponent>(session->playerHandle);
+			return mesh != nullptr && mesh->IsCompleted();
+		}
+
+
+		bool DungeonFlow::CreateTitleWorld(const std::shared_ptr<const DungeonData>& dungeon,
+		                                   const std::vector<std::shared_ptr<aq::res::ResourceBase>>& artResources)
+		{
+			if (!dungeon) { return false; }
+
+			auto& context = aq::ecs::EntityContext::Get();
+
+			auto* session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_);
+			auto* result  = context.GetComponent<ecs::DungeonResultComponent>(sessionHandle_);
+			if (session == nullptr || result == nullptr) { return false; }
+
+			const DungeonData& data = *dungeon;
+
+			// 床と壁と天井 → 壁の松明 → 部屋の隅のがれき(ログの接頭辞はタイトル用)
+			BuildStage(data, "title", false);   // タイトルの G は向きの目印だけで、階段は置かない
+
+			// 魔女(S のマスの中心に立ち、G の方を向く。TransformComponent は CreateEntity が既定で付ける)。
+			// 向きの取り決めは松明と同じ(Y 軸回りに +θ 回すと (0, 0, 1) は (sinθ, 0, cosθ) へ向く)
+			aq::ecs::EntityHandle witchHandle;
+			{
+				const float dirX = data.TileCenterX(data.stairsX) - data.TileCenterX(data.startX);
+				const float dirZ = data.TileCenterZ(data.stairsY) - data.TileCenterZ(data.startY);
+				const float yaw  = std::atan2(dirX, dirZ);
+
+				auto entity = context.CreateEntity<
+					aq::ecs::SkeletalMeshComponent,
+					aq::ecs::AnimationComponent,
+					aq::ecs::SpringBoneComponent>();
+
+				auto* transform = entity.GetComponent<aq::ecs::TransformComponent>();
+				transform->position = aq::math::Vector3(data.TileCenterX(data.startX), 0.0f, data.TileCenterZ(data.startY));
+				transform->rotation.SetRotation(aq::math::Vector3::Up, yaw);
+				SetupWitchModel(entity);
+#ifdef AQ_DEBUG_IMGUI
+				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDTitleWitch");
+#endif
+				witchHandle = entity.GetHandle();
+				worldEntities_.push_back(witchHandle);
+			}
+
+			// カメラ。DungeonCameraComponent は作らない(位置は TitleState が同じフレームのうちに書く)
+			ecs::DungeonCameraSystem::SetupMainCamera();
+
+			// ライト(CreateWorld と同じ。メインスレッドの System の外なので System を直接触ってよい)
+			SetupLights();
+			if (auto* torchLightSystem = context.GetSystem<ecs::TorchLightSystem>()) {
+				torchLightSystem->ResetSlots();
+			}
+
+			// セッションと結果(IsGameplayActive() を true にするため)。CreateEntity でチャンクが動いていることがあるので、ポインタは取り直す。
+			session = context.GetComponent<ecs::DungeonSessionComponent>(sessionHandle_);
+			result  = context.GetComponent<ecs::DungeonResultComponent>(sessionHandle_);
+			context.SetPausedMask(0);
+			if (session == nullptr || result == nullptr) { return false; }
+
+			session->dungeon      = dungeon;
+			session->playerHandle = witchHandle;
+			BuildBlockedTiles(data, session->blockedTiles);
+			if (auto* doorGrid = context.GetComponent<ecs::DoorGridComponent>(sessionHandle_)) {
+				doorGrid->blockedTiles = session->blockedTiles;   // タイトルのマップに扉は無い
+			}
+			artResources_ = artResources;   // ワールドの間だけ持つ(DestroyWorld で放す)
+
+			result->result    = ecs::DungeonResult::None;
+			result->killCount = 0;
+
+			aq::StartupMarkf("[md] title: world created entities=%d", static_cast<int32_t>(worldEntities_.size()));
+			return true;
+		}
+
+
 		void DungeonFlow::DestroyWorld()
 		{
 			if (worldEntities_.empty()) { return; }
@@ -1154,6 +1366,10 @@ namespace app
 					context.RequestDestroyEntity(entity.GetHandle());
 				});
 			aq::ecs::Foreach<ecs::EffectComponent>([&context](const aq::ecs::Entity& entity, ecs::EffectComponent*)
+				{
+					context.RequestDestroyEntity(entity.GetHandle());
+				});
+			aq::ecs::Foreach<ecs::MagicScatterComponent>([&context](const aq::ecs::Entity& entity, ecs::MagicScatterComponent*)
 				{
 					context.RequestDestroyEntity(entity.GetHandle());
 				});
@@ -1186,6 +1402,23 @@ namespace app
 
 			// 絵のアセットの持ち物を放す(破棄が確定してから。メッシュ側の参照が無くなってから消える)
 			artResources_.clear();
+		}
+
+
+		void DungeonFlow::AddWorldEntity(const aq::ecs::EntityHandle handle)
+		{
+			worldEntities_.push_back(handle);
+		}
+
+
+		void DungeonFlow::SetSceneLightScale(const float scale)
+		{
+			auto& lights = aq::graphics::LightManager::Get();
+			lights.SetAmbientIntensity(AMBIENT_INTENSITY * scale);
+
+			aq::math::Vector3 direction = DIRECTIONAL_DIRECTION;
+			direction.Normalize();
+			lights.SetDirectionalLight(0, direction, DIRECTIONAL_COLOR, DIRECTIONAL_INTENSITY * scale);
 		}
 
 

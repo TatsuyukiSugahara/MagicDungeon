@@ -10,6 +10,9 @@
     <Filter Include="Flow">
       <UniqueIdentifier>{e39ecd30-5990-473a-9b16-1691c0fd1ba2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Debug">
+      <UniqueIdentifier>{5f2a7c14-3d8e-4b6a-9e47-c1b0d2a86f35}</UniqueIdentifier>
+    </Filter>
     <Filter Include="UI">
       <UniqueIdentifier>{f1f5c0a6-a6f6-4b7f-9e0b-50035f3dabdf}</UniqueIdentifier>
     </Filter>
@@ -34,8 +37,23 @@
     <ClCompile Include="Application\Flow\DungeonStates.cpp">
       <Filter>Flow</Filter>
     </ClCompile>
+    <ClCompile Include="Application\Flow\ArtLoader.cpp">
+      <Filter>Flow</Filter>
+    </ClCompile>
     <ClCompile Include="Application\Flow\QuitConfirm.cpp">
       <Filter>Flow</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\Flow\TitleIntro.cpp">
+      <Filter>Flow</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\Debug\MagicDebugPanel.cpp">
+      <Filter>Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\UI\ButtonPrompt.cpp">
+      <Filter>UI</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\UI\UiMotion.cpp">
+      <Filter>UI</Filter>
     </ClCompile>
     <ClCompile Include="Application\UI\MagicDungeonScreens.cpp">
       <Filter>UI</Filter>
@@ -72,6 +90,9 @@
     </ClCompile>
     <ClCompile Include="Application\Data\GrowthTable.cpp">
       <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Application\Rules\Dodge.cpp">
+      <Filter>Rules</Filter>
     </ClCompile>
     <ClCompile Include="Application\Rules\Combat.cpp">
       <Filter>Rules</Filter>
@@ -148,8 +169,23 @@
     <ClInclude Include="Application\Flow\DungeonStates.h">
       <Filter>Flow</Filter>
     </ClInclude>
+    <ClInclude Include="Application\Flow\ArtLoader.h">
+      <Filter>Flow</Filter>
+    </ClInclude>
     <ClInclude Include="Application\Flow\QuitConfirm.h">
       <Filter>Flow</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Flow\TitleIntro.h">
+      <Filter>Flow</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Debug\MagicDebugPanel.h">
+      <Filter>Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\UI\ButtonPrompt.h">
+      <Filter>UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\UI\UiMotion.h">
+      <Filter>UI</Filter>
     </ClInclude>
     <ClInclude Include="Application\UI\MagicDungeonScreens.h">
       <Filter>UI</Filter>
@@ -231,6 +267,9 @@
     </ClInclude>
     <ClInclude Include="Application\Data\GrowthTable.h">
       <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Application\Rules\Dodge.h">
+      <Filter>Rules</Filter>
     </ClInclude>
     <ClInclude Include="Application\Rules\Combat.h">
       <Filter>Rules</Filter>

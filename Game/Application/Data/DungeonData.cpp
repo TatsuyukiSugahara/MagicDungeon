@@ -128,6 +128,17 @@ namespace app
 			if (sCount != 1) { return Fail(path, "map", "スタート S がちょうど 1 つではありません(" + std::to_string(sCount) + " 個)", error); }
 			if (gCount != 1) { return Fail(path, "map", "階段 G がちょうど 1 つではありません(" + std::to_string(gCount) + " 個)", error); }
 
+			// 階段の入口は壁のアーチなので、壁を背にして、その反対側が床であること(09 §17)
+			{
+				const int32_t x        = d.stairsX;
+				const int32_t y        = d.stairsY;
+				const bool    left     = d.TileAt(x - 1, y) == '#';
+				const bool    right    = d.TileAt(x + 1, y) == '#';
+				const bool    top      = d.TileAt(x, y - 1) == '#';
+				const bool    bottom   = d.TileAt(x, y + 1) == '#';
+				if (left == right && top == bottom) { return Fail(path, "map", "階段 G が壁を背にしていません(向かい合う 2 辺の片方が壁、もう片方が床)", error); }
+			}
+
 			// ---- rooms ----
 			const JsonValue* rooms = nullptr;
 			if (!GetOptionalArray(root, "rooms", path, rooms, error)) { return false; }
@@ -243,6 +254,16 @@ namespace app
 					if (!enemy.room.empty() && !HasRoom(d, enemy.room)) { return Fail(path, name + ".room", "rooms に無い部屋 ID '" + enemy.room + "' です", error); }
 				}
 				d.enemies.push_back(enemy);
+			}
+
+			// ---- startMagics(評価用。魔法 ID の配列。存在確認は魔法表を読む側) ----
+			const JsonValue* startMagics = nullptr;
+			if (!GetOptionalArray(root, "startMagics", path, startMagics, error)) { return false; }
+			for (uint32_t i = 0; startMagics && i < startMagics->Size(); ++i)
+			{
+				const JsonValue& v = (*startMagics)[i];
+				if (!v.IsString() || v.AsString().empty()) { return Fail(path, "startMagics[" + std::to_string(i) + "]", "空でない文字列ではありません", error); }
+				d.startMagics.push_back(v.AsString());
 			}
 
 			out = std::move(d);

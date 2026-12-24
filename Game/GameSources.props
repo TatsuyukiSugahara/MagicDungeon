@@ -12,9 +12,14 @@
     <ClCompile Include="Application\GameModule.cpp" />
     <ClCompile Include="Application\GameInput.cpp" />
     <ClCompile Include="Application\MagicDungeonModule.cpp" />
+    <ClCompile Include="Application\Flow\ArtLoader.cpp" />
     <ClCompile Include="Application\Flow\DungeonFlow.cpp" />
     <ClCompile Include="Application\Flow\DungeonStates.cpp" />
     <ClCompile Include="Application\Flow\QuitConfirm.cpp" />
+    <ClCompile Include="Application\Flow\TitleIntro.cpp" />
+    <ClCompile Include="Application\Debug\MagicDebugPanel.cpp" />
+    <ClCompile Include="Application\UI\ButtonPrompt.cpp" />
+    <ClCompile Include="Application\UI\UiMotion.cpp" />
     <ClCompile Include="Application\UI\MagicDungeonScreens.cpp" />
     <ClCompile Include="Application\Data\DungeonData.cpp" />
     <ClCompile Include="Application\ECS\DungeonCameraSystem.cpp" />
@@ -29,6 +34,7 @@
     <ClCompile Include="Application\Data\FxDef.cpp" />
     <ClCompile Include="Application\Data\GrowthTable.cpp" />
     <ClCompile Include="Application\Rules\Combat.cpp" />
+    <ClCompile Include="Application\Rules\Dodge.cpp" />
     <ClCompile Include="Application\ECS\EnemyAISystem.cpp" />
     <ClCompile Include="Application\ECS\CombatSystem.cpp" />
     <ClCompile Include="Application\ECS\PlayerHealthSystem.cpp" />
@@ -53,9 +59,14 @@
     <ClInclude Include="Application\GameAction.h" />
     <ClInclude Include="Application\GameInput.h" />
     <ClInclude Include="Application\MagicDungeonModule.h" />
+    <ClInclude Include="Application\Flow\ArtLoader.h" />
     <ClInclude Include="Application\Flow\DungeonFlow.h" />
     <ClInclude Include="Application\Flow\DungeonStates.h" />
     <ClInclude Include="Application\Flow\QuitConfirm.h" />
+    <ClInclude Include="Application\Flow\TitleIntro.h" />
+    <ClInclude Include="Application\Debug\MagicDebugPanel.h" />
+    <ClInclude Include="Application\UI\ButtonPrompt.h" />
+    <ClInclude Include="Application\UI\UiMotion.h" />
     <ClInclude Include="Application\UI\MagicDungeonScreens.h" />
     <ClInclude Include="Application\stdafx.h" />
     <ClInclude Include="Application\Utility.h" />
@@ -88,6 +99,7 @@
     <ClInclude Include="Application\Data\FxDef.h" />
     <ClInclude Include="Application\Data\GrowthTable.h" />
     <ClInclude Include="Application\Rules\Combat.h" />
+    <ClInclude Include="Application\Rules\Dodge.h" />
     <ClInclude Include="Application\ECS\CombatComponents.h" />
     <ClInclude Include="Application\Rules\Growth.h" />
     <ClInclude Include="Application\Data\MagicTable.h" />

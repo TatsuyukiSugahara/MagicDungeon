@@ -22,12 +22,17 @@ namespace app
 				int32_t        height   = 0;
 				float          tileSize = 1.0f;
 
+				/** 表のほかに、もう 1 マスだけ通れなくするマス(歩けないが、弾とカメラは通す階段の穴。09 §17)。-1 なら無し */
+				int32_t extraX = -1;
+				int32_t extraZ = -1;
+
 
 				/** マスが通れないか。範囲外と表が無いときは通れない */
 				bool IsBlocked(const int32_t cx, const int32_t cz) const
 				{
 					if (blocked == nullptr) { return true; }
 					if (cx < 0 || cz < 0 || cx >= width || cz >= height) { return true; }
+					if (cx == extraX && cz == extraZ) { return true; }
 					return blocked[cz * width + cx] != 0;
 				}
 			};
@@ -64,6 +69,39 @@ namespace app
 			                                     const float x, const float z,
 			                                     const float moveX, const float moveZ,
 			                                     const float radius);
+
+
+			/**
+			 * 線を飛ばして、最初に当たった壁の面(07 §11)
+			 */
+			struct GridRayHit
+			{
+				bool    hit      = false;
+				float   x        = 0.0f;   // 当たった点 X
+				float   z        = 0.0f;   // 当たった点 Z
+				float   normalX  = 0.0f;   // 面の向き(壁から外へ)。X か Z のどちらかが ±1
+				float   normalZ  = 0.0f;
+				float   distance = 0.0f;   // 始点からの距離 [m]
+				int32_t cellX    = 0;      // 当たったマス(GridMap の並び)
+				int32_t cellZ    = 0;
+			};
+
+
+			/**
+			 * (x, z) から向き (dirX, dirZ) へ線を飛ばし、最初に入る通れないマスの面を返す(07 §11)。
+			 * 始点が通れないマスの中・maxDistance までに当たらない・向きが 0 のときは hit = false。
+			 * 状態を持たない純粋な関数。
+			 * @param dirX, dirZ  向き(長さは 1 でなくてよい)
+			 * @param maxDistance 線の長さ [m]
+			 */
+			GridRayHit RaycastGrid(const GridMap& grid, const float x, const float z, const float dirX, const float dirZ, const float maxDistance);
+
+
+			/**
+			 * 2 点の間に通れないマスが無いか(魔法を壁越しに当てない。14 §3.2)。始点が通れないマスの中なら false。
+			 * 状態を持たない純粋な関数。
+			 */
+			bool IsLineClear(const GridMap& grid, const float fromX, const float fromZ, const float toX, const float toZ);
 
 
 			/**

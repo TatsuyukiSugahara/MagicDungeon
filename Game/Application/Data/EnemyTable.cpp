@@ -52,8 +52,16 @@ namespace app
 			}
 
 
-			/** fx を読む(08 §4)。windup の lifetime は予備動作の長さ(windupTime)以上であること */
-			bool ReadEnemyFx(const JsonValue& v, const float windupTime, const std::string& path, const std::string& prefix, EnemyFx& out, std::string& error)
+			/** 予備動作の演出の lifetime が、予備動作の長さ以上であることを確かめる */
+			bool CheckWindupFx(const FxDef& fx, const float windupTime, const std::string& path, const std::string& fxPrefix, std::string& error)
+			{
+				if (!fx.IsSet() || fx.lifetime >= windupTime) { return true; }
+				return Fail(path, fxPrefix + "windup.lifetime", "予備動作の長さ windup(" + std::to_string(windupTime) + ")以上ではありません", error);
+			}
+
+
+			/** fx を読む(08 §4)。予備動作と攻撃の瞬間のものは attack へ入れる */
+			bool ReadEnemyFx(const JsonValue& v, const std::string& path, const std::string& prefix, EnemyFx& out, EnemyAttackDef& attack, std::string& error)
 			{
 				if (!v.Contains("fx")) { return true; }
 				const JsonValue& fx = v["fx"];
@@ -66,14 +74,9 @@ namespace app
 				if (fx.Contains("hit")    && !ReadFxDef(fx, "hit",    true, path, p, out.hit,    error)) { return false; }
 				if (fx.Contains("guard")  && !ReadFxDef(fx, "guard",  true, path, p, out.guard,  error)) { return false; }
 				if (fx.Contains("defeat") && !ReadFxDef(fx, "defeat", true, path, p, out.defeat, error)) { return false; }
-				if (fx.Contains("windup") && !ReadFxDef(fx, "windup", true, path, p, out.windup, error)) { return false; }
-				if (fx.Contains("attack") && !ReadFxDef(fx, "attack", true, path, p, out.attack, error)) { return false; }
-
-				if (out.windup.IsSet() && out.windup.lifetime < windupTime)
-				{
-					return Fail(path, p + "windup.lifetime", "予備動作の長さ windup(" + std::to_string(windupTime) + ")以上ではありません", error);
-				}
-				return true;
+				if (fx.Contains("windup") && !ReadFxDef(fx, "windup", true, path, p, attack.fxWindup, error)) { return false; }
+				if (fx.Contains("attack") && !ReadFxDef(fx, "attack", true, path, p, attack.fxAttack, error)) { return false; }
+				return CheckWindupFx(attack.fxWindup, attack.windup, path, p, error);
 			}
 
 
@@ -143,15 +146,15 @@ namespace app
 			}
 
 
-			/** model を読む(03 §5.2)。model・anims の中の知らない項目名はエラー */
-			bool ReadEnemyModel(const JsonValue& v, const std::string& path, const std::string& prefix, EnemyModelDef& out, std::string& error)
+			/** model を読む(03 §5.2)。攻撃のアニメは attack へ入れる。model・anims の中の知らない項目名はエラー */
+			bool ReadEnemyModel(const JsonValue& v, const std::string& path, const std::string& prefix, EnemyModelDef& out, EnemyAttackDef& attack, std::string& error)
 			{
 				if (!v.Contains("model")) { return true; }
 				const JsonValue& model = v["model"];
 				const std::string p = prefix + "model.";
 				if (!model.IsObject()) { return Fail(path, prefix + "model", "オブジェクトではありません", error); }
 
-				static const std::vector<std::string> KEYS = { "file", "albedo", "metallicRoughness", "normal", "anims", "pattern", "spring" };
+				static const std::vector<std::string> KEYS = { "file", "albedo", "metallicRoughness", "normal", "anims", "pattern", "spring", "tint", "height", "emissive", "emissiveScale" };
 				if (!CheckKeys(model, KEYS, path, p, error)) { return false; }
 
 				EnemyModelDef def;
@@ -160,6 +163,18 @@ namespace app
 				if (!ReadOptionalString(model, "metallicRoughness", path, p, def.metallicRoughness, error)) { return false; }
 				if (!ReadOptionalString(model, "normal", path, p, def.normal, error)) { return false; }
 				if (model.Contains("spring") && !ReadRequiredNonEmptyString(model, "spring", path, p, def.spring, error)) { return false; }
+
+				if (model.Contains("emissive") && !ReadRequiredNonEmptyString(model, "emissive", path, p, def.emissive, error)) { return false; }
+				if (!ReadOptionalNumber(model, "emissiveScale", path, p, def.emissiveScale, error)) { return false; }
+				if (!(def.emissiveScale >= 0.0f)) { return Fail(path, p + "emissiveScale", "0 以上の数値ではありません", error); }
+				if (model.Contains("tint")) {
+					if (!ReadRequiredNumber(model, "tint", path, p, def.tint, error)) { return false; }
+					if (!(def.tint >= 0.0f && def.tint <= 1.0f)) { return Fail(path, p + "tint", "0〜1 の範囲ではありません", error); }
+				}
+				if (model.Contains("height")) {
+					if (!ReadRequiredNumber(model, "height", path, p, def.height, error)) { return false; }
+					if (!(def.height > 0.0f)) { return Fail(path, p + "height", "0 より大きくありません", error); }
+				}
 
 				if (!ReadEnemyPattern(model, path, p, def.pattern, error)) { return false; }
 
@@ -173,9 +188,97 @@ namespace app
 
 				if (!ReadRequiredNonEmptyString(anims, "idle", path, ap, def.animIdle, error)) { return false; }
 				if (!ReadRequiredNonEmptyString(anims, "move", path, ap, def.animMove, error)) { return false; }
-				if (anims.Contains("attack") && !ReadRequiredNonEmptyString(anims, "attack", path, ap, def.animAttack, error)) { return false; }
+				if (anims.Contains("attack") && !ReadRequiredNonEmptyString(anims, "attack", path, ap, attack.anim, error)) { return false; }
 
 				out = std::move(def);
+				return true;
+			}
+
+
+			/** attacks の 1 要素を読む(03 §5.3) */
+			bool ReadEnemyAttack(const JsonValue& v, const bool hasModel, const std::string& path, const std::string& p, EnemyAttackDef& out, std::string& error)
+			{
+				static const std::vector<std::string> KEYS = { "id", "shape", "range", "angle", "windup", "recovery", "power", "weight", "anim", "fx" };
+				if (!CheckKeys(v, KEYS, path, p, error)) { return false; }
+
+				if (!ReadRequiredNonEmptyString(v, "id", path, p, out.id, error)) { return false; }
+
+				std::string shape;
+				if (!ReadRequiredString(v, "shape", path, p, shape, error)) { return false; }
+				if (shape == "Fan") {
+					if (!ReadRequiredNumber(v, "angle", path, p, out.angle, error)) { return false; }
+					if (!(out.angle > 0.0f && out.angle <= 180.0f)) { return Fail(path, p + "angle", "0 より大きく 180 以下ではありません", error); }
+				} else if (shape == "Circle") {
+					if (v.Contains("angle")) { return Fail(path, p + "angle", "shape が Circle のときは書けません", error); }
+				} else {
+					return Fail(path, p + "shape", "Circle か Fan ではありません('" + shape + "')", error);
+				}
+
+				if (!ReadRequiredNumber(v, "range", path, p, out.range, error)) { return false; }
+				if (!ReadRequiredNumber(v, "windup", path, p, out.windup, error)) { return false; }
+				if (!ReadOptionalNumber(v, "recovery", path, p, out.recovery, error)) { return false; }
+				if (!ReadOptionalNumber(v, "power", path, p, out.power, error)) { return false; }
+				if (!ReadOptionalNumber(v, "weight", path, p, out.weight, error)) { return false; }
+				if (!(out.range > 0.0f))     { return Fail(path, p + "range", "0 より大きい数値ではありません", error); }
+				if (!(out.windup > 0.0f))    { return Fail(path, p + "windup", "0 より大きい数値ではありません", error); }
+				if (!(out.recovery >= 0.0f)) { return Fail(path, p + "recovery", "0 以上の数値ではありません", error); }
+				if (!(out.power >= 0.0f))    { return Fail(path, p + "power", "0 以上の数値ではありません", error); }
+				if (!(out.weight > 0.0f))    { return Fail(path, p + "weight", "0 より大きい数値ではありません", error); }
+
+				if (v.Contains("anim")) {
+					if (!hasModel) { return Fail(path, p + "anim", "model の無い敵には書けません", error); }
+					if (!ReadRequiredNonEmptyString(v, "anim", path, p, out.anim, error)) { return false; }
+				}
+
+				if (v.Contains("fx")) {
+					const JsonValue&  fx = v["fx"];
+					const std::string fp = p + "fx.";
+					if (!fx.IsObject()) { return Fail(path, p + "fx", "オブジェクトではありません", error); }
+					static const std::vector<std::string> FX_KEYS = { "windup", "attack" };
+					if (!CheckKeys(fx, FX_KEYS, path, fp, error)) { return false; }
+					if (fx.Contains("windup") && !ReadFxDef(fx, "windup", true, path, fp, out.fxWindup, error)) { return false; }
+					if (fx.Contains("attack") && !ReadFxDef(fx, "attack", true, path, fp, out.fxAttack, error)) { return false; }
+					if (!CheckWindupFx(out.fxWindup, out.windup, path, fp, error)) { return false; }
+				}
+				return true;
+			}
+
+
+			/**
+			 * attacks を読んで e.attacks に入れる(09 §16.3.1)。無ければ、敵の項目から作った single を 1 つ入れる。
+			 * 両方を書くと、どちらが効くか分からないのでエラーにする
+			 */
+			bool ReadEnemyAttacks(const JsonValue& v, const EnemyAttackDef& single, const std::string& path, const std::string& prefix, EnemyDef& e, std::string& error)
+			{
+				if (!v.Contains("attacks")) {
+					e.attacks.push_back(single);
+					return true;
+				}
+
+				const char* const BOTH = "attacks と一緒には書けません";
+				for (const char* key : { "attackRange", "windup", "recovery" }) {
+					if (v.Contains(key)) { return Fail(path, prefix + key, BOTH, error); }
+				}
+				if (single.fxWindup.IsSet()) { return Fail(path, prefix + "fx.windup", BOTH, error); }
+				if (single.fxAttack.IsSet()) { return Fail(path, prefix + "fx.attack", BOTH, error); }
+				if (!single.anim.empty())    { return Fail(path, prefix + "model.anims.attack", BOTH, error); }
+
+				const JsonValue& list = v["attacks"];
+				if (!list.IsArray()) { return Fail(path, prefix + "attacks", "配列ではありません", error); }
+				if (list.Size() < 1 || list.Size() > MAX_ENEMY_ATTACK_COUNT) {
+					return Fail(path, prefix + "attacks", "1〜" + std::to_string(MAX_ENEMY_ATTACK_COUNT) + " 個ではありません", error);
+				}
+				for (uint32_t i = 0; i < list.Size(); ++i) {
+					const std::string item = prefix + "attacks[" + std::to_string(i) + "]";
+					if (!list[i].IsObject()) { return Fail(path, item, "オブジェクトではありません", error); }
+
+					EnemyAttackDef attack;
+					if (!ReadEnemyAttack(list[i], e.model.HasModel(), path, item + ".", attack, error)) { return false; }
+					for (const EnemyAttackDef& other : e.attacks) {
+						if (other.id == attack.id) { return Fail(path, item + ".id", "id '" + attack.id + "' が重複しています", error); }
+					}
+					e.attacks.push_back(std::move(attack));
+				}
 				return true;
 			}
 		}
@@ -216,19 +319,27 @@ namespace app
 				// 省略できる項目。radius は省略時に scale × 0.5
 				e.radius = e.scale * 0.5f;
 				if (!ReadOptionalNumber(v, "radius", path, prefix, e.radius, error)) { return false; }
-				if (!ReadOptionalNumber(v, "attackRange", path, prefix, e.attackRange, error)) { return false; }
-				if (!ReadOptionalNumber(v, "windup", path, prefix, e.windup, error)) { return false; }
+				EnemyAttackDef single;   // attacks を書かない敵の、ただ 1 つの攻撃
+				if (!ReadOptionalNumber(v, "attackRange", path, prefix, single.range, error)) { return false; }
+				if (!ReadOptionalNumber(v, "windup", path, prefix, single.windup, error)) { return false; }
 				if (!ReadOptionalNumber(v, "attackCooldown", path, prefix, e.attackCooldown, error)) { return false; }
 				if (!ReadOptionalNumber(v, "staggerTime", path, prefix, e.staggerTime, error)) { return false; }
+				if (!ReadOptionalNumber(v, "recovery", path, prefix, single.recovery, error)) { return false; }
+				if (v.Contains("unflinching")) {
+					if (!v["unflinching"].IsBool()) { return Fail(path, prefix + "unflinching", "真偽値ではありません", error); }
+					e.unflinching = v["unflinching"].AsBool();
+				}
 
 				if (e.hp <= 0.0f)        { return Fail(path, prefix + "hp", "0 より大きい数値ではありません", error); }
 				if (e.moveSpeed <= 0.0f) { return Fail(path, prefix + "moveSpeed", "0 より大きい数値ではありません", error); }
 				if (e.scale <= 0.0f)     { return Fail(path, prefix + "scale", "0 より大きい数値ではありません", error); }
 				if (e.radius <= 0.0f)    { return Fail(path, prefix + "radius", "0 より大きい数値ではありません", error); }
+				if (!(single.recovery >= 0.0f)) { return Fail(path, prefix + "recovery", "0 以上の数値ではありません", error); }
 				if (e.shape != "Sphere" && e.shape != "Box") { return Fail(path, prefix + "shape", "Sphere か Box ではありません('" + e.shape + "')", error); }
 
-				if (!ReadEnemyFx(v, e.windup, path, prefix, e.fx, error)) { return false; }
-				if (!ReadEnemyModel(v, path, prefix, e.model, error)) { return false; }
+				if (!ReadEnemyFx(v, path, prefix, e.fx, single, error)) { return false; }
+				if (!ReadEnemyModel(v, path, prefix, e.model, single, error)) { return false; }
+				if (!ReadEnemyAttacks(v, single, path, prefix, e, error)) { return false; }
 
 				table.enemies.push_back(e);
 			}
