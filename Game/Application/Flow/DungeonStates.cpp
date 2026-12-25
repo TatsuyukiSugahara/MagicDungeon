@@ -116,6 +116,25 @@ namespace app
 			/** 通知欄の 1 行が消えるまでの時間 [秒](04 §2) */
 			static constexpr float NOTIFICATION_LIFETIME = 4.0f;
 
+			/** 詠唱の音を消す長さ [秒](14 §5.4): 放ったとき / やめた・結果が出たとき */
+			static constexpr float CHARGE_FADE_RELEASE = 0.03f;
+			static constexpr float CHARGE_FADE_CANCEL  = 0.10f;
+
+
+			/** 魔法の音を鳴らす。先に読んであるので、ここの Load は同じものを返すだけ。file が空なら何もしない */
+			aq::sound::SoundHandle PlayMagicSound(const std::string& file, const char* kind, const std::string& magicId)
+			{
+				aq::sound::SoundHandle handle;
+				if (file.empty() || !aq::sound::SoundEngine::IsAvailable()) { return handle; }
+
+				const auto clip = aq::res::ResourceManager::Get().Load<aq::sound::SoundClip>(file.c_str());
+				if (clip && clip->IsCompleted()) { handle = aq::sound::SoundEngine::Get().Play(clip, aq::sound::SoundBusId::SE); }
+
+				// 自動確認用。書式は固定(14 §5.4)。
+				aq::StartupMarkf("[md] sound: play kind=%s magic=%s ok=%d", kind, magicId.c_str(), handle.IsValid() ? 1 : 0);
+				return handle;
+			}
+
 			/** 見出しのフォント(MagicDungeonHeading.textstyle.json の fontPath と同じ) */
 			static constexpr const char* HEADING_FONT_PATH = "Assets/Font/ZenAntique/atlas.json";
 
@@ -802,6 +821,11 @@ namespace app
 			for (const MagicDef& magic : magicTable_->magics) {
 				if (magic.mark.IsSet()) { extraResources_.push_back(manager.Load<aq::res::GPUResource>(magic.mark.texture.c_str())); }   // 壁の痕(07 §11)
 			}
+			for (const MagicDef& magic : magicTable_->magics) {
+				for (const std::string* file : { &magic.sound.charge, &magic.sound.cast, &magic.sound.hit }) {
+					if (!file->empty()) { extraResources_.push_back(manager.Load<aq::sound::SoundClip>(file->c_str())); }   // 魔法の音(14 §5.4)
+				}
+			}
 			if (!growth_->dodge.justSound.empty()) { extraResources_.push_back(manager.Load<aq::sound::SoundClip>(growth_->dodge.justSound.c_str())); }
 			extraResources_.erase(std::remove(extraResources_.begin(), extraResources_.end(), nullptr), extraResources_.end());
 			aq::StartupMarkf("[md] fx: extra=%d", static_cast<int32_t>(extraResources_.size()));
@@ -834,6 +858,10 @@ namespace app
 			menuRepeatX_.Reset();
 			menuRepeatY_.Reset();
 			quitConfirm_.Reset();
+			chargeMagic_       = -1;
+			chargeSound_       = {};
+			soundPaused_       = false;
+			if (auto* sound = aq::ecs::EntityContext::Get().GetSingletonComponent<ecs::MagicSoundComponent>()) { sound->Clear(); }
 			ResetCastView();
 		}
 
@@ -841,6 +869,12 @@ namespace app
 		void InGameState::OnExit(DungeonFlow& /*flow*/)
 		{
 			ResetCastView();
+
+			// 倒されたフレームは、まだ唱えている状態のままここへ来る。詠唱の音を残さない(14 §5.4)。
+			const auto* session = aq::ecs::EntityContext::Get().GetSingletonComponent<const ecs::DungeonSessionComponent>();
+			StopChargeSound((session != nullptr) ? session->magicTable.get() : nullptr, "Result", CHARGE_FADE_CANCEL);
+			if (soundPaused_ && aq::sound::SoundEngine::IsAvailable()) { aq::sound::SoundEngine::Get().ResumeBus(aq::sound::SoundBusId::SE); }
+			soundPaused_ = false;
 
 			// クリア / ゲームオーバー / タイトルへ戻るときに、トリガーを硬いまま残さない(10 §2.4)。
 			auto& input = GameInput::Get();
@@ -1020,6 +1054,52 @@ namespace app
 			veils_[static_cast<int32_t>(HudVeil::Fire)]  = blaze;
 			veils_[static_cast<int32_t>(HudVeil::Volt)]  = volt;
 			torches->SetMagicLight(position, aq::math::Vector3(color.x, color.y, color.z), intensity, MAGIC_LIGHT_RANGE);
+		}
+
+
+		void InGameState::StopChargeSound(const MagicTable* magicTable, const char* reason, const float fadeSeconds)
+		{
+			if (chargeMagic_ < 0) { return; }
+
+			if (chargeSound_.IsValid() && aq::sound::SoundEngine::IsAvailable()) { aq::sound::SoundEngine::Get().FadeOut(chargeSound_, fadeSeconds); }
+			// 自動確認用。書式は固定(14 §5.4)。
+			aq::StartupMarkf("[md] sound: stop magic=%s reason=%s",
+			                 (magicTable != nullptr) ? magicTable->magics[static_cast<uint32_t>(chargeMagic_)].id.c_str() : "?", reason);
+			chargeMagic_ = -1;
+			chargeSound_ = {};
+		}
+
+
+		void InGameState::UpdateMagicSound(const ecs::DungeonSessionComponent& session, const bool resultDecided)
+		{
+			auto&       context = aq::ecs::EntityContext::Get();
+			const auto* cast    = context.GetComponent<ecs::MagicCastComponent>(session.playerHandle);
+			auto*       sound   = context.GetSingletonComponent<ecs::MagicSoundComponent>();
+			if (cast == nullptr || sound == nullptr || !session.magicTable) { return; }
+
+			const auto& magics = session.magicTable->magics;
+
+			// 詠唱の音を先に消す(放ったフレームは、放った音と入れ替わる)。
+			if (resultDecided) {
+				StopChargeSound(session.magicTable.get(), "Result", CHARGE_FADE_CANCEL);
+			} else if (cast->magicIndex != chargeMagic_) {
+				const bool released = cast->releasedIndex == chargeMagic_ && cast->releasedTime <= 0.0f;   // 放ったフレームは 0
+				StopChargeSound(session.magicTable.get(), released ? "Release" : "Cancel", released ? CHARGE_FADE_RELEASE : CHARGE_FADE_CANCEL);
+			}
+
+			ecs::MagicSoundEvent event;
+			while (sound->Pop(event)) {
+				if (event.magicIndex < 0 || event.magicIndex >= static_cast<int32_t>(magics.size())) { continue; }
+				const MagicDef& def = magics[static_cast<uint32_t>(event.magicIndex)];
+				const bool      hit = event.kind == ecs::MagicSoundKind::Hit;
+				PlayMagicSound(hit ? def.sound.hit : def.sound.cast, hit ? "hit" : "cast", def.id);
+			}
+
+			if (!resultDecided && cast->IsCasting() && chargeMagic_ < 0) {
+				const MagicDef& def = magics[static_cast<uint32_t>(cast->magicIndex)];
+				chargeMagic_ = cast->magicIndex;
+				chargeSound_ = PlayMagicSound(def.sound.charge, "charge", def.id);
+			}
 		}
 
 
@@ -1279,6 +1359,15 @@ namespace app
 					hud->SetVeils(veils_);
 					UpdateHud(*hud, *session, paused, paused ? 0.0f : dt);
 					hud->SetNotifications(notices_, noticeCount_);
+				}
+
+				// 音は最後。このフレームに鳴らしたものも含めて、メニューと終了の確認の間は止める(PauseBus は今鳴っているものだけを止める。14 §5.4)。
+				UpdateMagicSound(*session, resultDecided);
+				if (paused != soundPaused_ && aq::sound::SoundEngine::IsAvailable()) {
+					soundPaused_ = paused;
+					if (paused) { aq::sound::SoundEngine::Get().PauseBus(aq::sound::SoundBusId::SE); }
+					else        { aq::sound::SoundEngine::Get().ResumeBus(aq::sound::SoundBusId::SE); }
+					aq::StartupMarkf("[md] sound: paused=%d", paused ? 1 : 0);
 				}
 			}
 

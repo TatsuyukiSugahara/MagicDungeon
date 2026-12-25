@@ -645,12 +645,13 @@ namespace app
 			screens.Register<GameOverScreen>(SCREEN_GAMEOVER, "Assets/MagicDungeon/UI/GameOver.screen.json");
 
 			// セッションエンティティ(1 体だけ)。ワールドを作り直しても残し、中身だけ入れ替える(02 §3.1)。
-			// 扉の状態を足した通れないマスの表(DoorGridComponent。02 §4)も、ここに載せる。
+			// 扉の状態を足した通れないマスの表(DoorGridComponent。02 §4)と、鳴らしてほしい魔法の音(MagicSoundComponent。14 §5.4)も、ここに載せる。
 			{
 				auto entity = aq::ecs::EntityContext::Get().CreateEntity<
 					ecs::DungeonSessionComponent,
 					ecs::DungeonResultComponent,
-					ecs::DoorGridComponent>();
+					ecs::DoorGridComponent,
+					ecs::MagicSoundComponent>();
 #ifdef AQ_DEBUG_IMGUI
 				entity.GetComponent<aq::ecs::EntityDebugTag>()->SetName("MDSession");
 #endif

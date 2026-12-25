@@ -77,6 +77,73 @@ namespace app
 
 
 
+			/** 音を鳴らす出来事の種類(14 §5.4)。詠唱の音は MagicCastComponent から分かるので、ここには無い */
+			enum class MagicSoundKind : uint8_t
+			{
+				Cast,   // 放った
+				Hit,    // 弾が消えた
+			};
+
+
+			/** 音を鳴らす出来事 1 件 */
+			struct MagicSoundEvent
+			{
+				int8_t         magicIndex = -1;   // MagicTable の添字
+				MagicSoundKind kind       = MagicSoundKind::Cast;
+			};
+
+
+			/**
+			 * 鳴らしてほしい魔法の音(14 §5.4)。セッションエンティティに載せる(プレイヤーはコンポーネントの数が上限に近い)。決まりは NotificationComponent と同じ:
+			 * 積むのは System(PlayerControlSystem・ProjectileSystem・CombatSystem。一列につながり、同時には動かない)、
+			 * 取り出して鳴らすのはメインスレッドの InGameState だけ。System の中で SoundEngine を呼ばない。
+			 */
+			class MagicSoundComponent : public aq::ecs::IComponent
+			{
+				ecsComponent(app::md::ecs::MagicSoundComponent);
+
+			public:
+				static constexpr uint32_t EVENT_COUNT = 8;
+
+				/** 出来事。添字は 通し番号 % EVENT_COUNT */
+				MagicSoundEvent events[EVENT_COUNT];
+
+				/** 積んだ数(System だけが書く)と、取り出した数(メインスレッドだけが書く) */
+				uint32_t writeCount = 0;
+				uint32_t readCount  = 0;
+
+
+			public:
+				/** 積む(System 側)。埋まっていたら捨てる */
+				void Push(const int32_t magicIndex, const MagicSoundKind kind)
+				{
+					if (writeCount - readCount >= EVENT_COUNT) { return; }
+
+					events[writeCount % EVENT_COUNT] = { static_cast<int8_t>(magicIndex), kind };
+					++writeCount;
+				}
+
+				/** 1 件取り出す(メインスレッド側)。無ければ false */
+				bool Pop(MagicSoundEvent& out)
+				{
+					if (readCount == writeCount) { return false; }
+
+					out = events[readCount % EVENT_COUNT];
+					++readCount;
+					return true;
+				}
+
+				/** 溜まっているものを捨てる(メインスレッド側。前のワールドの分を鳴らさない) */
+				void Clear() { readCount = writeCount; }
+
+				/** 実行時だけに使うので永続フィールドは無い(02 §3) */
+				template <typename V>
+				void Reflect(V&) {}
+			};
+
+
+
+
 			/**
 			 * 飛んでいる魔法の弾(02 §3.3)。PlayerControlSystem が作成の遅延コマンドで作るので、撃った次のフレームから飛ぶ。
 			 * 動かすのは ProjectileSystem、命中は CombatSystem。見た目は同じエンティティの BoxStaticMeshComponent。

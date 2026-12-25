@@ -207,6 +207,8 @@ namespace app
 
 				const MagicDef& def = magicTable->magics[static_cast<uint32_t>(magicIndex)];
 				RequestFx(def.fx.hit, FxKind::Hit, def.id.c_str(), position, 0.0f);
+
+				if (auto* sound = aq::ecs::EntityContext::Get().GetSingletonComponent<MagicSoundComponent>()) { sound->Push(magicIndex, MagicSoundKind::Hit); }
 			}
 
 

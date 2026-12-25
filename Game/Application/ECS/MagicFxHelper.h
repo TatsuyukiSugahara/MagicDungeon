@@ -58,7 +58,7 @@ namespace app
 
 			/**
 			 * 弾が消えた位置に、その魔法の hit を出す(07 D-6)。弾の `consumed` を立てた場所(ProjectileSystem と CombatSystem)で呼ぶ。
-			 * 魔法が表に無い・hit の指定がなければ何もしない。
+			 * 当たった音も頼む(14 §5.4)。魔法が表に無ければ何もしない。hit の指定がなければ演出は出さない。
 			 */
 			void RequestProjectileHitFx(const MagicTable* magicTable, const int32_t magicIndex, const aq::math::Vector3& position);
 

@@ -1087,6 +1087,36 @@ static void TestMagicTable()
 	CHECK(LoadsOk(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"fx\": { \"target\": { \"file\": \"a\", \"lifetime\": 1 } }"))));
 	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"fx\": { \"charge\": { \"file\": \"a\", \"lifetime\": 1 } }")), "fx.charge"));
 
+	// 音(14 §5.4)
+	CHECK(LoadsOk(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"castTime\": 1, \"sound\": { \"charge\": \"a\", \"cast\": \"b\" }"))));
+	CHECK(LoadsOk(MagicJson(MagicEntry("Fire", "Projectile", "\"speed\": 1, \"range\": 3, \"radius\": 1, \"sound\": { \"cast\": \"a\", \"hit\": \"b\" }"))));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"sound\": 1")), "sound"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"sound\": { \"x\": \"a\" }")), "sound.x"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"sound\": { \"cast\": \"\" }")), "sound.cast"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"sound\": { \"cast\": 1 }")), "sound.cast"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"sound\": { \"charge\": \"a\" }")), "sound.charge"));
+	CHECK(MagicFails(MagicJson(MagicEntry("Light", "Nova", "\"range\": 3, \"sound\": { \"hit\": \"a\" }")), "sound.hit"));
+
+	// 実データ: 18 種すべてに放つ音があり、書いた wav がすべてある
+	{
+		MagicTable  real;
+		std::string soundError;
+		CHECK(LoadMagicTable(DataPath("Magic.json"), real, soundError));
+		for (const MagicDef& magic : real.magics)
+		{
+			CHECK(!magic.sound.cast.empty());
+			CHECK(magic.sound.charge.empty() == (magic.castTime <= 0.0f));
+			CHECK(magic.sound.hit.empty() == (magic.shape != MagicShape::Projectile));
+			for (const std::string* file : { &magic.sound.charge, &magic.sound.cast, &magic.sound.hit })
+			{
+				if (file->empty()) { continue; }
+				std::FILE* fp = std::fopen((g_gameDir + "/" + *file).c_str(), "rb");
+				CHECK(fp != nullptr);
+				if (fp != nullptr) { std::fclose(fp); }
+			}
+		}
+	}
+
 	CHECK(t.IndexOf("Nothing") == -1);
 	CHECK(t.IndexOf("FireBall") == 0 && t.IndexOf("DarkOrb") == 5);
 

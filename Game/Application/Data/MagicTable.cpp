@@ -121,6 +121,26 @@ namespace app
 			}
 
 
+			/** sound を読む。使えない項目はエラー(03 §2.3) */
+			bool ReadSound(const JsonValue& v, const MagicShape shape, const bool hasCastTime, const std::string& path, const std::string& prefix, MagicSound& out, std::string& error)
+			{
+				if (!v.Contains("sound")) { return true; }
+				const JsonValue& sound = v["sound"];
+				const std::string p = prefix + "sound.";
+				if (!sound.IsObject()) { return Fail(path, prefix + "sound", "オブジェクトではありません", error); }
+				if (!CheckKeys(sound, { "charge", "cast", "hit" }, path, p, error)) { return false; }
+				if (sound.Contains("charge") && !hasCastTime) { return Fail(path, p + "charge", "castTime が 0 の魔法では使えません", error); }
+				if (sound.Contains("hit") && shape != MagicShape::Projectile) { return Fail(path, p + "hit", "Projectile 以外では使えません", error); }
+
+				const struct { const char* key; std::string* file; } items[] = { { "charge", &out.charge }, { "cast", &out.cast }, { "hit", &out.hit } };
+				for (const auto& item : items)
+				{
+					if (!sound.Contains(item.key)) { continue; }
+					if (!ReadRequiredString(sound, item.key, path, p, *item.file, error)) { return false; }
+					if (item.file->empty()) { return Fail(path, p + item.key, "空の文字列です", error); }
+				}
+				return true;
+			}
 		}
 
 
@@ -133,7 +153,7 @@ namespace app
 
 			static const std::vector<std::string> ALLOWED = {
 				"id", "name", "attribute", "shape", "power", "mpCost", "cooldown", "speed", "range", "radius", "angle", "fx", "mark",
-				"level", "castTime", "width", "blast" };
+				"level", "castTime", "width", "blast", "sound" };
 
 			const JsonValue& list = root["magics"];
 			MagicTable table;
@@ -208,6 +228,7 @@ namespace app
 
 				if (!ReadFx(v, m.shape, m.castTime > 0.0f, path, prefix, m.fx, error)) { return false; }
 				if (!ReadMark(v, m.shape, path, prefix, m.mark, error)) { return false; }
+				if (!ReadSound(v, m.shape, m.castTime > 0.0f, path, prefix, m.sound, error)) { return false; }
 
 				table.magics.push_back(m);
 			}

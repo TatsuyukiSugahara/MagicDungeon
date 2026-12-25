@@ -450,6 +450,7 @@ namespace app
 							const float castDirZ = std::cos(castYaw);
 							if (!IsDebugInfiniteMp()) { stats->mp -= mpCost; }   // デバッグの MP 無限なら減らさない
 							inventory.cooldown[ownedIndex] = def.cooldown;
+							if (auto* sound = aq::ecs::EntityContext::Get().GetSingletonComponent<MagicSoundComponent>()) { sound->Push(magicIndex, MagicSoundKind::Cast); }
 
 							// 属性は読み込みのあとで解いたもの(セッションの magicAttributes)。色は Attribute.json の colors。
 							const Attribute attribute = (magicIndex < static_cast<int32_t>(magicAttributes.size()))

@@ -47,6 +47,15 @@ namespace app
 		};
 
 
+		/** 魔法の音のファイル(03 §2.3、14 §5.4)。空なら鳴らさない。charge は詠唱のある魔法、cast は全形、hit は Projectile */
+		struct MagicSound
+		{
+			std::string charge;   // 唱えている間
+			std::string cast;     // 放ったとき
+			std::string hit;      // 弾が消えたとき
+		};
+
+
 		/** 魔法が壁に残す痕(03 §2.2、07 §11)。texture が空なら「指定なし」(痕を残さない) */
 		struct MagicMark
 		{
@@ -82,6 +91,7 @@ namespace app
 			float blast = 0.0f;      // Projectile: 爆発の半径 [m]。0 なら爆発せず、当たった 1 体だけ(14 §3.2)
 			MagicFx fx;              // エフェクト(省略可。03 §2.1)
 			MagicMark mark;          // 壁に残す痕(省略可。03 §2.2)
+			MagicSound sound;        // 音(省略可。03 §2.3)
 		};
 
 
@@ -143,6 +153,7 @@ namespace app
 		 * fx は省略可。あれば、形に使える項目(Projectile: cast・body・hit、Cone / Nova: cast・area)だけで、知らない項目名・使えない項目はエラー。
 		 * 各項目は file(空でない文字列)と lifetime(0 より大きい数)が必須。body は file だけで、lifetime を書いたらエラー /
 		 * mark は省略可(Nova では使えない)。あれば texture(空でない文字列)と size・lifetime(0 より大きい数)が必須。delay(0 以上)は Cone だけ /
+		 * sound は省略可。あれば charge(castTime が 0 より大きい魔法だけ)・cast・hit(Projectile だけ)のどれかで、空でない文字列 /
 		 * 知らない項目名はエラー(綴りの間違いを黙って無視しない)。形に使わない項目を書いてもエラーにはしない(無視する)。
 		 */
 		bool LoadMagicTable(const std::string& path, MagicTable& out, std::string& error);

@@ -182,6 +182,13 @@ namespace app
 			float             blastTime_  = -1.0f;
 			int32_t           blastMagic_ = -1;
 
+			/** 詠唱の音(14 §5.4)。唱えている魔法(MagicTable の添字。-1 なら無し)と、鳴らしている音 */
+			int32_t                chargeMagic_ = -1;
+			aq::sound::SoundHandle chargeSound_;
+
+			/** メニューか終了の確認のために、効果音を止めているか */
+			bool soundPaused_ = false;
+
 			/** かかった時間 [秒]。魔法メニューかゲーム終了の確認を開いている間は数えない(クリア画面に出す) */
 			float elapsed_ = 0.0f;
 
@@ -200,6 +207,12 @@ namespace app
 			 * 見せるものが無くなったフレームに、すべて元へ戻す。止まっている間は呼ばない(そのまま保つ)
 			 */
 			void UpdateCastView(const ecs::DungeonSessionComponent& session, const float dt);
+
+			/** 魔法の音(14 §5.4): 放った・当たった音を鳴らし、詠唱の音を始める・消す。結果が出ていたら詠唱の音は消す */
+			void UpdateMagicSound(const ecs::DungeonSessionComponent& session, const bool resultDecided);
+
+			/** 詠唱の音を消す(鳴らしていなければ何もしない)。reason はログ用 */
+			void StopChargeSound(const MagicTable* magicTable, const char* reason, const float fadeSeconds);
 
 			/** 部屋の明るさ・画角・魔法の光を元へ戻す */
 			void ResetCastView();
